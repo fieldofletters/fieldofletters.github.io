@@ -50,16 +50,6 @@
   "inUkraine": false
  },
  {
-  "id": "cuckoo",
-  "file": "cuckoo.mp3",
-  "loop": false,
-  "species": "Common cuckoo",
-  "latin": "Cuculus canorus",
-  "author": "British Library",
-  "licence": "CC BY-SA 4.0",
-  "inUkraine": false
- },
- {
   "id": "stork",
   "file": "stork.mp3",
   "loop": false,
@@ -80,16 +70,6 @@
   "inUkraine": false
  },
  {
-  "id": "nightingale",
-  "file": "nightingale.mp3",
-  "loop": false,
-  "species": "Thrush nightingale",
-  "latin": "Luscinia luscinia",
-  "author": "Yu Moskalenko",
-  "licence": "CC BY-SA 4.0",
-  "inUkraine": true
- },
- {
   "id": "frogs",
   "file": "frogs.mp3",
   "loop": true,
@@ -107,16 +87,6 @@
   "latin": "Chorthippus parallelus",
   "author": "Baudewijn Odé",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
- },
- {
-  "id": "crickets",
-  "file": "crickets.mp3",
-  "loop": true,
-  "species": "Field cricket",
-  "latin": "Gryllus campestris",
-  "author": "BioAcoustica",
-  "licence": "CC BY 3.0",
   "inUkraine": false
  },
  {

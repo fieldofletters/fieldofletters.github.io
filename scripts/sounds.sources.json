@@ -78,21 +78,6 @@
   "loop": false
  },
  {
-  "id": "cuckoo",
-  "species": "Common cuckoo",
-  "latin": "Cuculus canorus",
-  "what": "song; Frensham Great Pond, Surrey, England",
-  "author": "British Library",
-  "licence": "CC BY-SA 4.0",
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Common_Cuckoo_(Cuculus_canorus)_(W1CDR0001463_BD1).ogg",
-  "url": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Common_Cuckoo_%28Cuculus_canorus%29_%28W1CDR0001463_BD1%29.ogg",
-  "filter": "highpass=f=300,lowpass=f=3500",
-  "trim": null,
-  "inUkraine": false,
-  "loop": false
- },
- {
   "id": "stork",
   "species": "White stork",
   "latin": "Ciconia ciconia",
@@ -123,24 +108,6 @@
   "loop": false
  },
  {
-  "id": "nightingale",
-  "species": "Thrush nightingale",
-  "latin": "Luscinia luscinia",
-  "what": "song; Ivano-Rybalchanska section, Black Sea Biosphere Reserve, Ukraine",
-  "author": "Yu Moskalenko",
-  "licence": "CC BY-SA 4.0",
-  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
-  "page": "https://commons.wikimedia.org/wiki/File:Luscinia_luscinia.wav",
-  "url": "https://upload.wikimedia.org/wikipedia/commons/f/f6/Luscinia_luscinia.wav",
-  "filter": "highpass=f=800,afftdn=nr=10",
-  "trim": [
-   20,
-   70
-  ],
-  "inUkraine": true,
-  "loop": false
- },
- {
   "id": "frogs",
   "species": "Edible frog",
   "latin": "Pelophylax kl. esculentus",
@@ -167,24 +134,6 @@
   "url": "https://upload.wikimedia.org/wikipedia/commons/5/5c/Chorthippus_parallelus_-_sound.oga",
   "filter": "highpass=f=3000,afftdn=nr=10",
   "trim": null,
-  "inUkraine": false,
-  "loop": true
- },
- {
-  "id": "crickets",
-  "species": "Field cricket",
-  "latin": "Gryllus campestris",
-  "what": "song; BioAcoustica recording 432/2, 28 May 1987 (bio.acousti.ca/node/9706)",
-  "author": "BioAcoustica",
-  "licence": "CC BY 3.0",
-  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
-  "page": "https://commons.wikimedia.org/wiki/File:BioAcoustica_432_2_Gryllus_campestris_656r1b.flac",
-  "url": "https://upload.wikimedia.org/wikipedia/commons/6/60/BioAcoustica_432_2_Gryllus_campestris_656r1b.flac",
-  "filter": "highpass=f=2500",
-  "trim": [
-   6,
-   44
-  ],
   "inUkraine": false,
   "loop": true
  },

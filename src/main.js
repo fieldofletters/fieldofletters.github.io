@@ -200,7 +200,8 @@ function setPaused(p) {
 gate.addEventListener('click', () => {
   if (!audio) {
     const engineKind = params.get('engine') || 'deere'; // deere, ursus (recordings) or synth
-    audio = startAudio({ sources: SOURCES.filter((n) => !REPLACED.includes(n)), sampledEngine: engineKind !== 'synth' });
+    // (the synthesised crickets are field crickets, out of season by late July: the bush-cricket recording has the dusk)
+    audio = startAudio({ sources: SOURCES.filter((n) => !REPLACED.includes(n) && n !== 'crickets'), sampledEngine: engineKind !== 'synth' });
     if (engineKind !== 'synth') engineSound = createEngineSound(audio.ctx, audio.soundscape.master, engineKind);
     // field recordings, each sounding from where its animal is
     fieldSound = createFieldSound(audio.ctx, audio.soundscape.master, { spots: wildlife.spots, heightAt, woodAt, inField, streamX, streamRange: STREAM_RANGE });

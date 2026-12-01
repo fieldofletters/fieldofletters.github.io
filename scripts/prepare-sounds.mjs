@@ -57,6 +57,6 @@ const credits = ['# Field recordings', '',
   'Each clip is an excerpt of the recording named below: reduced to one channel, filtered to the animal\'s own band, levelled and re-encoded. The clips are shared under the same licence as their source.', '',
   '| Clip | Species | Recording | Author | Licence |', '|---|---|---|---|---|',
   ...sources.map((s) => `| ${s.id}.mp3 | ${s.species}${s.latin ? ` (*${s.latin}*)` : ''} | [${s.what}](${s.page}) | ${s.author} | [${s.licence}](${s.licenceUrl}) |`), '',
-  `Recorded in Ukraine: ${sources.filter((s) => s.inUkraine).map((s) => s.species).join(', ') || 'none'}. The other animals are the same species recorded elsewhere in Europe, because a search of Wikimedia Commons found no openly licensed recording of them from Ukraine. The tractor in the game is of the MTZ-80 kind; no openly licensed recording of one was found, so its engine is a different tractor's.`, ''];
+  `Recorded in Ukraine: ${sources.filter((s) => s.inUkraine).map((s) => s.species).join(', ') || 'none'}. The animals are the species of the place recorded elsewhere in Europe, because a search of Wikimedia Commons found no openly licensed recording of them from Ukraine. The tractor in the game is of the MTZ-80 kind; no openly licensed recording of one was found, so its engine is a different tractor's.`, ''];
 fs.writeFileSync(path.join(outDir, 'CREDITS.md'), credits.join('\n'));
 console.log(`total ${(fs.readdirSync(outDir).filter((f) => f.endsWith('.mp3')).reduce((n, f) => n + fs.statSync(path.join(outDir, f)).size, 0) / 1048576).toFixed(1)} MB`);

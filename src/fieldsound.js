@@ -2,7 +2,7 @@
 //
 // Each voice is a real recording (public/sounds, credited in public/sounds/CREDITS.md) played
 // from a point in the world through its own panner: the skylark from where the bird is
-// hanging, the storks from the streamside, the cuckoo from the wood. The listener is the
+// hanging, the storks from the streamside, the oriole from the wood. The listener is the
 // camera, so turning your head turns the sound, and driving toward a voice brings it closer.
 //
 // The synthesised soundscape (audio.js) still supplies the wind, the tractor, the crop going
@@ -22,7 +22,8 @@ const dusk = (d) => smooth(0.3, 0.75, d);
 const morning = (d, h) => day(d) * (1 - 0.6 * smooth(10, 14, h) * (1 - smooth(17, 19, h)));
 const edges = (d, h) => Math.max(dusk(d), 1 - smooth(5.5, 7.5, h)); // dusk, and the hour after dawn
 
-// Where each voice lives and how it behaves.
+// Where each voice lives and how it behaves. Only what is in voice on 20 July: the cuckoo and
+// the nightingale have fallen silent by then, and the field cricket's season is over.
 //   ref     distance in metres at which the recording plays at its own level
 //   loop    plays without a break (choruses, the lark's unbroken song)
 //   phrase  seconds of the recording heard at a time, then a silence of `gap` seconds
@@ -33,15 +34,12 @@ const VOICES = {
   yellowhammer: { place: 'edge', r: [40, 140], phrase: [7, 14], gap: [8, 30], move: 4, ref: 24, gain: 0.7, when: morning, synth: 'yellowhammer' },
   songbird: { place: 'verge', r: [25, 80], phrase: [8, 16], gap: [12, 45], move: 3, ref: 18, gain: 0.6, when: morning },
   oriole: { place: 'wood', r: [0, 0], phrase: [6, 12], gap: [20, 70], move: 2, ref: 120, gain: 0.8, when: morning },
-  cuckoo: { place: 'wood', r: [0, 0], phrase: [6, 14], gap: [40, 120], move: 2, ref: 90, gain: 0.8, when: morning },
   stork: { spot: 'stork-meadow', phrase: [4, 8], gap: [50, 160], ref: 90, gain: 0.7, when: day },
   corncrake: { place: 'stream', phrase: [8, 18], gap: [10, 40], move: 5, ref: 90, gain: 0.7, when: edges },
-  nightingale: { place: 'wood', r: [0, 0], phrase: [10, 22], gap: [6, 25], move: 6, ref: 150, gain: 0.85, when: edges },
   // (no recording yet: the tawny owl that was tried was mostly hiss, so the synthesised one plays)
   owl: { place: 'wood', r: [0, 0], phrase: [5, 10], gap: [30, 90], move: 2, ref: 110, gain: 0.45, when: (d) => smooth(0.7, 1, d), synth: 'owl' },
   frogs: { place: 'stream', loop: true, ref: 70, gain: 0.6, when: dusk },
   grasshoppers: { place: 'verge', r: [6, 22], loop: true, copies: 3, ref: 7, gain: 0.5, when: day, synth: 'hoppers' },
-  crickets: { place: 'verge', r: [8, 30], loop: true, copies: 3, ref: 9, gain: 0.55, when: dusk, synth: 'crickets' },
   bushcricket: { place: 'edge', r: [20, 70], loop: true, copies: 2, ref: 14, gain: 0.4, when: (d, h) => Math.max(dusk(d), 0.5 * smooth(15, 18, h)) },
 };
 
