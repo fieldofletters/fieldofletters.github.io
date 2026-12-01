@@ -24,9 +24,9 @@ const QUALITY_LEVELS = { auto: phone ? 0.5 : coarse ? 0.75 : 1, low: 0.5, medium
 const qualityName = store.get('sf-quality') in QUALITY_LEVELS ? store.get('sf-quality') : 'auto';
 const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || QUALITY_LEVELS[qualityName])));
 let musicOn = store.get('sf-music') !== 'off';
-const shadowR = quality >= 1 ? 27 : 18;
+const shadowR = quality >= 1 ? 22 : 16;
 const MAX_PIXEL_RATIO = quality >= 1 ? 2 : quality >= 0.75 ? 1.6 : 1.35;
-const SHADOW_EVERY = 3;
+const SHADOW_EVERY = 2;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.domElement.id = 'view';
@@ -44,7 +44,7 @@ const HAZE_DAY = new THREE.Color('#c3d0d6');
 const haze = HAZE_DAY.clone();
 scene.fog = new THREE.FogExp2(haze, 0.00016);
 
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 60000);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 60000);
 // hold the horizontal view steady so a portrait phone sees as much field as a wide monitor does sky
 function fitCamera() {
   const aspect = window.innerWidth / window.innerHeight;
@@ -199,6 +199,7 @@ const sunView = windUniforms.uSunView.value;
 const focus = new THREE.Vector3();
 let frames = 0;
 let frameNo = 0;
+let slowSeconds = 0;
 let fpsT = 0;
 const stats = { fps: 0 };
 const down = (...codes) => codes.some((c) => keys.has(c));
@@ -266,7 +267,7 @@ function frame() {
   }
 
   // the shadow pass is the costliest part of the frame; every third frame is plenty
-  renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : SHADOW_EVERY + 2) === 0;
+  renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 3) === 0;
   renderer.render(scene, camera);
 
   frames++;
@@ -275,7 +276,10 @@ function frame() {
     stats.fps = Math.round(frames / fpsT);
     // ease the resolution down on slower machines
     const pr = renderer.getPixelRatio();
-    if (stats.fps < 40 && pr > 0.75 && t > 4) renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
+    if (stats.fps < 34 && pr > 1 && t > 6 && ++slowSeconds >= 3) {
+      slowSeconds = 0;
+      renderer.setPixelRatio(Math.max(1, pr - 0.25));
+    } else if (stats.fps >= 34) slowSeconds = 0;
     frames = 0;
     fpsT = 0;
   }

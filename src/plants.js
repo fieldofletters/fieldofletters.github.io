@@ -89,9 +89,9 @@ function headCards(g, F, tintJitter) {
   const { n, u, w, C } = F;
   const tint = [tintJitter, tintJitter, tintJitter];
   const corner = (a, b, off) => comb(C, u, a * HEAD_R, w, b * HEAD_R, n, off);
-  const front = (a, b) => [corner(a, b, 0.004), cellUV(CELLS.headFront, 0.5 + a * 0.5, 0.5 - b * 0.5), tint, 0, n];
+  const front = (a, b) => [corner(a, b, 0.014), cellUV(CELLS.headFront, 0.5 + a * 0.5, 0.5 - b * 0.5), tint, 0, n];
   const nb = mul(n, -1);
-  const back = (a, b) => [corner(a, b, -0.004), cellUV(CELLS.headBack, 0.5 - a * 0.5, 0.5 - b * 0.5), tint, 0, nb];
+  const back = (a, b) => [corner(a, b, -0.014), cellUV(CELLS.headBack, 0.5 - a * 0.5, 0.5 - b * 0.5), tint, 0, nb];
   g.quad(front(-1, -1), front(1, -1), front(1, 1), front(-1, 1));
   g.quad(back(-1, -1), back(1, -1), back(1, 1), back(-1, 1));
 }
