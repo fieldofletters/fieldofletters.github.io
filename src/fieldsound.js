@@ -176,6 +176,7 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
         continue;
       }
       v.level.gain.setTargetAtTime(want, now, 1.5);
+      v.want = want; // kept here too: reading an AudioParam back mid-ramp is not dependable everywhere
 
       // where it is
       if (def.spot) {
@@ -238,7 +239,7 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
     heard.length = 0;
     for (const v of voices) {
       if (!v.buffer) continue;
-      const level = v.level.gain.value;
+      const level = v.want || 0;
       if (level < 0.02 || !(v.def.loop ? v.src : now >= v.from && now <= v.until)) continue;
       const p = v.panner, x = p.positionX ? p.positionX.value : v.pos?.x ?? 0, y = p.positionY ? p.positionY.value : v.pos?.y ?? 0, z = p.positionZ ? p.positionZ.value : v.pos?.z ?? 0;
       const d = Math.hypot(x - listener.x, y - listener.y, z - listener.z);

@@ -140,7 +140,8 @@ export function buildTrees(scene, mat, quality = 1) {
     m.compose(new THREE.Vector3(x, heightAt(x, z) - 0.3, z), q, new THREE.Vector3(w, h, w));
     set.list.push({ m: m.clone(), tint });
     // within reach of the tractor the trunk is solid (about a fortieth of the tree's height across)
-    if (Math.abs(x) < 1700 && Math.abs(z) < 1700) addObstacle(x, z, Math.max(0.22, w * 0.024));
+    // The distant model has no stem and its leaves reach the ground, so the camera keeps out of it.
+    if (Math.abs(x) < 1700 && Math.abs(z) < 1700) addObstacle(x, z, Math.max(0.22, w * 0.024), set === sets[2] ? w * 0.3 : 0);
   };
   const tintOf = (i, j) => {
     const a = hash2(i, j, 21);

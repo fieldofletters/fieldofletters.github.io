@@ -729,7 +729,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       revs = clamp(+revs || 0, 0, 1.6);
       load = clamp(+load || 0, 0, 1);
       const f = 20 + revs * 31; // firing rate, Hz
-      osc.frequency.setTargetAtTime(f / 4, t, 0.18);
+      if (on) osc.frequency.setTargetAtTime(f / 4, t, 0.18); // once stopped, the dying sag is left alone
       jitter.gain.setTargetAtTime((f / 4) * 0.012, t, 0.2);
       tone.frequency.setTargetAtTime(330 + revs * 240 + load * 480, t, 0.25);
       knock.gain.setTargetAtTime(0.22 + load * 0.45 + revs * 0.08, t, 0.2);
@@ -739,7 +739,8 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
         running = on;
         if (on) {
           cooling = -1;
-          crank(t);
+          if (started) crank(t); // not on the first start: the game opens with it already idling
+          started = true;
         } else {
           // the last few turns as it dies: the firing rate sags before the sound is gone
           osc.frequency.cancelScheduledValues(t);
@@ -770,7 +771,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     };
     // Hot metal ticking as it cools: quick, dry, high pings from the manifold and the stack,
     // close together at first and thinning out over a couple of minutes.
-    let running = false;
+    let running = false, started = false;
     let cooling = -1; // audio-clock time the engine stopped, or -1
     voice('cooling', 0, (t0) => {
       if (cooling < 0 || t0 < cooling) return t0 + 0.4;

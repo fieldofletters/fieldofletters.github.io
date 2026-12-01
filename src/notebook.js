@@ -78,7 +78,7 @@ const CSS = `
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
 const HOLD_HEAR = 3.5; // seconds facing a voice before it is written down
-const HOLD_SEE = 2.0;
+const HOLD_SEE = 3.0;
 const CONE = 0.42; // radians either side of where the camera looks, on the compass only
 
 export function createNotebook({ store, clockText, onWrite }) {
@@ -116,18 +116,20 @@ export function createNotebook({ store, clockText, onWrite }) {
         const credit = e.heard && author.get(p.sound) ? ` Recording: ${author.get(p.sound)}.` : '';
         return `<li class="${fresh === p.id ? 'new' : ''}">${ink(p.kind)}<div><div class="uk" lang="uk">${p.uk}</div><div class="en">${p.en} · <em>${p.latin}</em></div><div class="note">${notes.join('; ')}.${credit}</div></div></li>`;
       }).join('')}</ul>
-      <p class="close"><span class="keys">N closes the notebook</span></p>`;
+      <p class="close">${matchMedia('(pointer: coarse)').matches ? 'tap to close' : 'N closes the notebook'}</p>`;
   };
 
-  let open = false;
+  let open = false, openedAt = 0;
   const setOpen = (v) => {
     open = v;
+    if (v) openedAt = performance.now();
     if (v) render();
     book.classList.toggle('on', v);
     if (!v) fresh = null;
   };
   book.addEventListener('click', (e) => {
     e.stopPropagation();
+    if (performance.now() - openedAt < 500) return; // the tap that opened it also lands here
     setOpen(false);
   });
 
@@ -167,13 +169,13 @@ export function createNotebook({ store, clockText, onWrite }) {
   };
 
   // listening: engine off and at rest. sounding: from fieldSound. yaw: where the camera looks.
-  function update(dt, { camera, yaw, focus, listening, sounding, spots, hour, quietFor }) {
+  function update(dt, { camera, yaw, focus, listening, sounding, spots, hour, quietFor, speed = 0 }) {
     wallNow += dt;
     // ---- seen: anything watched for a moment, inside its own sighting distance
     let best = null;
     for (const s of spots) {
       const page = bySpot.get(s.id);
-      if (!page || pages[page.id]?.seen) continue;
+      if (!page || pages[page.id]?.seen || speed > 1.5) continue; // watching needs the tractor near enough still
       const d = camera.position.distanceTo(s.position);
       if (d > s.radius || bearingOff(camera, yaw, s.position.x, s.position.z) > CONE) continue;
       if (!best || d < best.d) best = { page, d };
@@ -194,9 +196,9 @@ export function createNotebook({ store, clockText, onWrite }) {
       for (const v of sounding) {
         const page = bySound.get(v.id);
         if (!page || pages[page.id]?.heard || v.loud < 0.012) continue;
-        // a voice right overhead has no bearing to speak of: looking anywhere will do
+        // only a voice steeply overhead has no bearing to speak of; everything else must be faced
         const flat = Math.hypot(v.x - camera.position.x, v.z - camera.position.z);
-        if (flat > 25 && bearingOff(camera, yaw, v.x, v.z) > CONE) continue;
+        if (v.y - camera.position.y < flat && bearingOff(camera, yaw, v.x, v.z) > CONE) continue;
         if (!pick || v.loud > pick.v.loud) pick = { page, v };
       }
     }

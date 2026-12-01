@@ -319,7 +319,7 @@ function frame() {
       pitch += (Math.atan2(ay, Math.hypot(ax, az)) - pitch) * k;
       camera.position.lerp(titlePos, k);
     }
-    pushOut(camera.position, 0.7); // the camera goes round a trunk, not through it
+    pushOut(camera.position, 0.7, true); // the camera goes round a trunk or a low crown, not through it
     camera.position.y = Math.max(camera.position.y, heightAt(camera.position.x, camera.position.z) + 0.5);
   }
   camera.rotation.set(pitch, yaw, 0);
@@ -355,7 +355,7 @@ function frame() {
     }
   }
   if (!paused && started) {
-    notebook.update(dt, { camera, yaw, focus, listening: atRest && !!fieldSound, sounding: fieldSound ? fieldSound.sounding(camera.position) : [], spots: wildlife.spots, hour, quietFor });
+    notebook.update(dt, { camera, yaw, focus, listening: atRest && !!fieldSound, sounding: fieldSound ? fieldSound.sounding(camera.position) : [], spots: wildlife.spots, hour, quietFor, speed: Math.abs(ts.speed) });
   }
 
   // the shadow pass is the costliest part of the frame; every third frame is plenty
