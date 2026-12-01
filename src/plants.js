@@ -12,7 +12,7 @@ const smooth = (a, b, v) => {
   return t * t * (3 - 2 * t);
 };
 // The lower canopy sits in the shade of its neighbours.
-const ao = (y) => 0.3 + 0.7 * smooth(0.15, 1.35, y);
+const ao = (y) => 0.5 + 0.5 * smooth(0.1, 1.3, y);
 const shade = (c, y) => mul(c, ao(y));
 
 function stemPath(rnd, tilt, neckSteps = 6) {
@@ -269,7 +269,8 @@ export class SunflowerField {
   constructor(scene, material, { quality = 1 } = {}) {
     this.scene = scene;
     this.material = material;
-    this.radii = [17 * quality, 56 * quality, 150 * Math.sqrt(quality)];
+    this.radii = [13 * quality, 48 * quality, 145 * Math.sqrt(quality)];
+    this.shadowRadius = 38;
     this.geoms = [0, 1, 2].map((lod) => [0, 1].map((v) => buildPlant(100 + v * 37, lod)));
     this.chunks = new Map();
     this.last = new THREE.Vector2(1e9, 1e9);
@@ -280,6 +281,7 @@ export class SunflowerField {
 
   makeChunk(cx, cz) {
     const lists = [[], []];
+    const tints = [[], []];
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
@@ -302,8 +304,14 @@ export class SunflowerField {
         const girth = size * (0.92 + hash2(gi, gj, 10) * 0.2);
         s.set(girth, size, girth);
         m.compose(p, q, s);
-        const list = lists[hash2(gi, gj, 11) < 0.5 ? 0 : 1];
+        const vi = hash2(gi, gj, 11) < 0.5 ? 0 : 1;
+        const list = lists[vi];
         for (let i = 0; i < 16; i++) list.push(m.elements[i]);
+        // no two plants are quite the same green; patches of the field run paler or darker
+        const patch = hash2(gi >> 4, gj >> 6, 12) * 0.14;
+        const lum = 0.84 + hash2(gi, gj, 13) * 0.24 + patch;
+        const warm = hash2(gi, gj, 14);
+        tints[vi].push(lum * (0.96 + warm * 0.12), lum, lum * (0.9 + (1 - warm) * 0.16));
       }
     }
     const x = (cx + 0.5) * CHUNK;
@@ -312,6 +320,8 @@ export class SunflowerField {
       x,
       z,
       attrs: lists.map((l) => (l.length ? new THREE.InstancedBufferAttribute(new Float32Array(l), 16) : null)),
+      tints: tints.map((l) => (l.length ? new THREE.InstancedBufferAttribute(new Float32Array(l), 3) : null)),
+      shadow: false,
       meshes: [[], [], []],
       lod: -1,
       sphere: new THREE.Sphere(new THREE.Vector3(x, heightAt(x, z) + 1, z), CHUNK * 0.75 + 2),
@@ -331,6 +341,10 @@ export class SunflowerField {
         if (!attr) continue;
         const mesh = new THREE.InstancedMesh(this.geoms[lod][v], this.material, attr.count);
         mesh.instanceMatrix = attr;
+        mesh.instanceColor = chunk.tints[v];
+        mesh.receiveShadow = true;
+        mesh.castShadow = chunk.shadow && lod < 2;
+        mesh.customDepthMaterial = this.material.userData.depth;
         mesh.boundingSphere = chunk.sphere;
         mesh.matrixAutoUpdate = false;
         this.group.add(mesh);
@@ -373,6 +387,11 @@ export class SunflowerField {
         continue;
       }
       this.setLod(chunk, d < this.radii[0] ? 0 : d < this.radii[1] ? 1 : d < R ? 2 : -1);
+      const sh = d < this.shadowRadius + CHUNK;
+      if (sh !== chunk.shadow) {
+        chunk.shadow = sh;
+        for (let l = 0; l < 2; l++) for (const mesh of chunk.meshes[l]) mesh.castShadow = sh;
+      }
     }
   }
 }

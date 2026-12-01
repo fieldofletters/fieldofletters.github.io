@@ -11,6 +11,8 @@ export function buildSky(sunDir) {
   u.mieCoefficient.value = 0.006;
   u.mieDirectionalG.value = 0.82;
   u.sunPosition.value.copy(sunDir);
+  // sunlit cumulus should read white, not lavender
+  sky.material.fragmentShader = sky.material.fragmentShader.replace('vec3 cloudColor = skyAmbient + sunColor * shade;', 'vec3 cloudColor = skyAmbient * 0.55 + sunColor * shade * 1.7;');
   if (u.cloudCoverage) {
     u.cloudScale.value = 0.00042;
     u.cloudCoverage.value = 0.3; // fair-weather cumulus

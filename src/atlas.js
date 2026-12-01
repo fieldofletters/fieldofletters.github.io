@@ -6,9 +6,9 @@ import { mulberry } from './world.js';
 // texels keep a sensible colour (no dark fringes when mip-mapped).
 const CELL = 512;
 const COLS = 4;
-const ROWS = 2;
+const ROWS = 3;
 
-export const CELLS = { headFront: 0, headBack: 1, leaf: 2, solid: 3, grass: 4, petal: 5, flower: 6, plant: 7 };
+export const CELLS = { headFront: 0, headBack: 1, leaf: 2, solid: 3, grass: 4, petal: 5, flower: 6, plant: 7, spray: 8 };
 
 // u, v in [0,1] inside a cell; v = 0 is the top of the painted image.
 export function cellUV(cell, u, v) {
@@ -329,6 +329,38 @@ export function buildAtlas() {
         ctx.closePath();
         ctx.fillStyle = isMask ? '#fff' : `rgb(${62 * shade},${108 * shade},${38 * shade})`;
         ctx.fill();
+      });
+    }
+  });
+
+  // 8: a spray of tree leaves
+  cell(CELLS.spray, '#3d6a26', () => {
+    const rnd = mulberry(61);
+    for (let i = 0; i < 150; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = Math.sqrt(rnd()) * 215;
+      const x = 256 + Math.cos(a) * r;
+      const y = 256 + Math.sin(a) * r;
+      const len = 26 + rnd() * 24;
+      const rot = rnd() * Math.PI;
+      const l = 0.6 + rnd() * 0.6;
+      both((ctx, isMask) => {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, len, len * 0.5, 0, 0, Math.PI * 2);
+        ctx.fillStyle = isMask ? '#fff' : `rgb(${Math.round(60 * l)},${Math.round(108 * l)},${Math.round(36 * l)})`;
+        ctx.fill();
+        if (!isMask) {
+          ctx.strokeStyle = 'rgba(150,190,100,0.35)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-len, 0);
+          ctx.lineTo(len, 0);
+          ctx.stroke();
+        }
+        ctx.restore();
       });
     }
   });

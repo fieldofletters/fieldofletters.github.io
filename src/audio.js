@@ -48,16 +48,17 @@ export function startAudio() {
   rustleGain.gain.value = 0.02;
   noise().connect(rustleBP).connect(rustleHP).connect(rustleGain).connect(master);
 
-  const gust = () => {
+  // driven every frame from the same gust field that bends the plants
+  let lastWind = 0;
+  const setWind = (g) => {
     const t = ctx.currentTime;
-    const g = Math.random();
-    windGain.gain.setTargetAtTime(0.09 + g * 0.2, t, 1.6);
-    windLP.frequency.setTargetAtTime(260 + g * 520, t, 1.8);
-    rustleGain.gain.setTargetAtTime(0.008 + g * g * 0.05, t, 1.2);
-    rustleBP.frequency.setTargetAtTime(2600 + g * 1800, t, 1.5);
-    setTimeout(gust, rand(1800, 5200));
+    if (t - lastWind < 0.12) return;
+    lastWind = t;
+    windGain.gain.setTargetAtTime(0.07 + g * 0.24, t, 0.5);
+    windLP.frequency.setTargetAtTime(240 + g * 560, t, 0.6);
+    rustleGain.gain.setTargetAtTime(0.006 + g * g * 0.05, t, 0.3);
+    rustleBP.frequency.setTargetAtTime(2500 + g * 1900, t, 0.5);
   };
-  gust();
 
   // --- grasshoppers: bursts of fast dry pulses, each insect in its own place
   const hopper = (freq, panV, level) => {
@@ -193,8 +194,47 @@ export function startAudio() {
   };
   setTimeout(quail, 9000);
 
+  // --- tractor: a slow-revving diesel
+  const eng = ctx.createGain();
+  eng.gain.value = 0;
+  const engLP = ctx.createBiquadFilter();
+  engLP.type = 'lowpass';
+  engLP.frequency.value = 220;
+  const e1 = ctx.createOscillator();
+  const e2 = ctx.createOscillator();
+  e1.type = 'sawtooth';
+  e2.type = 'square';
+  const e2g = ctx.createGain();
+  e2g.gain.value = 0.35;
+  e1.connect(engLP);
+  e2.connect(e2g).connect(engLP);
+  // valve clatter: noise chopped at the firing rate
+  const clat = ctx.createGain();
+  clat.gain.value = 0;
+  const clatBP = ctx.createBiquadFilter();
+  clatBP.type = 'bandpass';
+  clatBP.frequency.value = 1300;
+  clatBP.Q.value = 0.8;
+  const chop = ctx.createGain();
+  chop.gain.value = 0.05;
+  e1.connect(chop).connect(clat.gain);
+  noise().connect(clatBP).connect(clat).connect(eng);
+  engLP.connect(eng).connect(master);
+  e1.start();
+  e2.start();
+  const setEngine = (on, revs, load) => {
+    const t = ctx.currentTime;
+    const f = 21 + revs * 34;
+    e1.frequency.setTargetAtTime(f, t, 0.15);
+    e2.frequency.setTargetAtTime(f * 2.01, t, 0.15);
+    engLP.frequency.setTargetAtTime(170 + revs * 260 + load * 120, t, 0.2);
+    eng.gain.setTargetAtTime(on ? 0.2 + load * 0.1 : 0, t, on ? 0.25 : 0.5);
+  };
+
   return {
     ctx,
+    setWind,
+    setEngine,
     setPaused(paused) {
       master.gain.setTargetAtTime(paused ? 0.25 : 0.9, ctx.currentTime, 0.5);
     },
