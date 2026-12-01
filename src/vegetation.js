@@ -92,6 +92,10 @@ const WIND_PROJECT = /* glsl */ `
   mvPosition.xyz = sway( mvPosition.xyz, sfOrigin.xyz, position.y, aFlex );
   #ifdef SF_WORLD
     vWxz = mvPosition.xz;
+    { // contact shading: less sky reaches the foot of the canopy
+      float sfH = clamp( position.y * 1.5, 0.0, 1.0 );
+      vSfAO = 0.68 + 0.32 * sfH * ( 2.0 - sfH );
+    }
   #endif
   mvPosition = viewMatrix * mvPosition;
   gl_Position = projectionMatrix * mvPosition;
@@ -108,7 +112,7 @@ export function makeVegetationMaterial(atlas) {
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, windUniforms);
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', `#include <common>\n#define SF_WORLD\nvarying vec2 vWxz;\n${WIND_PARS}`)
+      .replace('#include <common>', `#include <common>\n#define SF_WORLD\nvarying vec2 vWxz;\nvarying float vSfAO;\n${WIND_PARS}`)
       .replace('#include <project_vertex>', WIND_PROJECT);
     shader.fragmentShader = shader.fragmentShader
       .replace(
@@ -119,22 +123,55 @@ export function makeVegetationMaterial(atlas) {
         uniform float uTime;
         uniform vec2 uWind;
         varying vec2 vWxz;
+        varying float vSfAO;
+        float sfCloud;
         ${CLOUD_GLSL}`
+      )
+      .replace(
+        '#include <lights_lambert_pars_fragment>',
+        `#include <lights_lambert_pars_fragment>
+        // Leaf lighting. directLight.color arrives already masked by the shadow map and is
+        // black after sunset, so nothing here can glow at night.
+        void RE_Direct_Sf( const in IncidentLight directLight, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
+          float nv = dot( geometryNormal, geometryViewDir );
+          float side = nv < 0.0 ? -1.0 : 1.0; // which face of the leaf we are looking at
+          float nl = dot( geometryNormal, directLight.direction ) * side;
+          // soft wrapped diffuse on the lit face
+          float wrap = saturate( nl * 0.74 + 0.24 );
+          // light coming through the blade: only when the sun is behind the face we see,
+          // strongest looking straight toward the sun
+          float vl = saturate( dot( geometryViewDir, -directLight.direction ) );
+          float thru = saturate( 0.18 - nl * 0.82 ) * ( 0.14 + 0.8 * vl * vl );
+          // broad, weak sheen off upward-facing cuticle
+          float up = saturate( dot( geometryNormal, viewMatrix[ 1 ].xyz ) * side );
+          float nh = saturate( dot( geometryNormal, normalize( directLight.direction + geometryViewDir ) ) * side );
+          nh *= nh; nh *= nh; nh *= nh;
+          vec3 albedo = BRDF_Lambert( material.diffuseColor );
+          reflectedLight.directDiffuse += directLight.color * ( sfCloud * ( 0.5 + 0.5 * vSfAO ) ) *
+            ( albedo * ( wrap + vec3( 1.0, 1.08, 0.36 ) * thru ) + up * nh * saturate( nl ) * 0.03 );
+        }
+        void RE_IndirectDiffuse_Sf( const in vec3 irradiance, const in vec3 geometryPosition, const in vec3 geometryNormal, const in vec3 geometryViewDir, const in vec3 geometryClearcoatNormal, const in LambertMaterial material, inout ReflectedLight reflectedLight ) {
+          // sky light, occluded low in the canopy, with a faint grazing sheen from the sky
+          float nv = dot( geometryNormal, geometryViewDir );
+          float f = 1.0 - abs( nv );
+          float up = saturate( dot( geometryNormal, viewMatrix[ 1 ].xyz ) * ( nv < 0.0 ? -1.0 : 1.0 ) );
+          reflectedLight.indirectDiffuse += irradiance * vSfAO * ( BRDF_Lambert( material.diffuseColor ) + up * f * f * 0.02 );
+        }
+        #undef RE_Direct
+        #undef RE_IndirectDiffuse
+        #define RE_Direct RE_Direct_Sf
+        #define RE_IndirectDiffuse RE_IndirectDiffuse_Sf`
       )
       .replace(
         '#include <normal_fragment_begin>',
         `#include <normal_fragment_begin>
-        normal = normalize( vNormal ); // foliage: light both faces alike`
-      )
-      .replace(
-        '#include <aomap_fragment>',
-        `float sfCloud = cloudShade( vWxz );
-        reflectedLight.directDiffuse *= sfCloud;
         {
-          // light transmitted through thin leaves and ray florets
-          float through = max( dot( -normal, uSunView ), 0.0 );
-          reflectedLight.directDiffuse += diffuseColor.rgb * uSunCol * through * 0.34 * sfCloud;
-        }`
+          // foliage: one normal for both faces (the lighting picks the face), roughened by
+          // the albedo's own relief so veins and florets catch the light unevenly
+          float sfLum = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );
+          normal = normalize( vNormal - clamp( vec3( dFdx( sfLum ), dFdy( sfLum ), 0.0 ) * 6.0, -0.3, 0.3 ) );
+        }
+        sfCloud = cloudShade( vWxz );`
       );
   };
   // matching depth pass so shadows sway and lie down with the plants
