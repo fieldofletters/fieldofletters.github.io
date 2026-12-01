@@ -143,7 +143,7 @@ function soyGeometry(detail) {
   for (let k = 0; k < n; k++) card(g, tile('soy'), 0, 0, (k / n) * Math.PI + 0.2, 0.32, 0.66, k % 2 ? 0.05 : -0.05, base, top, 1, 0.7);
   if (detail) {
     // the top of the canopy, for looking down on from the cab
-    const c = (sx, sz) => [[sx * 0.27, 0.5 + sx * 0.04 + sz * 0.03, sz * 0.27], tileUV('soy', 0.5 + sx * 0.5, 0.5 + sz * 0.5), [0.95, 1.02, 0.9], 0.7, UP];
+    const c = (sx, sz) => [[sx * 0.27, 0.5 + sx * 0.04 + sz * 0.03, sz * 0.27], tileUV('soy', 0.5 + sx * 0.5, 0.5 + sz * 0.5), [0.66, 0.72, 0.6], 0.7, UP];
     g.quad(c(-1, -1), c(1, -1), c(1, 1), c(-1, 1));
   }
   return g.build();
