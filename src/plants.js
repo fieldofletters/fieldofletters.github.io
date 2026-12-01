@@ -142,7 +142,7 @@ function headDetailed(g, F, rnd, past) {
   const rad = (a, k) => comb(n, u, Math.cos(a) * k, w, Math.sin(a) * k);
   // disc: dished in the middle, a raised ring of open florets, then falling
   // away under the rays. Past bloom the seeds swell and the face domes out.
-  const SEG = 14;
+  const SEG = 10;
   const prof = past
     ? [
         [0.0, 0.026, 0],
@@ -205,16 +205,20 @@ function headDetailed(g, F, rnd, past) {
       const A = row(0, 0, 0);
       const B = row(0.5, bendMid, twist * 0.45);
       const D = row(1, bendTip, twist);
-      g.quad(A[0], A[1], B[1], B[0]);
-      g.quad(B[0], B[1], D[1], D[0]);
+      // the outer whorl bends at its middle; the shorter inner one is near enough straight
+      if (layer) g.quad(A[0], A[1], D[1], D[0]);
+      else {
+        g.quad(A[0], A[1], B[1], B[0]);
+        g.quad(B[0], B[1], D[1], D[0]);
+      }
     }
   }
   // ruff of pointed green bracts showing between and beyond the ray bases
-  const NB = 18;
+  const NB = 13;
   const buv = cellUV(CELLS.solid, 0.5, 0.5);
   for (let i = 0; i < NB; i++) {
     const a = ((i + (rnd() - 0.5) * 0.5) / NB) * Math.PI * 2;
-    const hw = 0.19 + rnd() * 0.05;
+    const hw = 0.26 + rnd() * 0.06;
     const tipR = 0.118 + rnd() * 0.03;
     const tipOff = -0.012 + (rnd() - 0.6) * 0.03;
     const g0 = 0.82 + rnd() * 0.3;
@@ -231,7 +235,7 @@ function headDetailed(g, F, rnd, past) {
     g.tri([mid, buv, tipC, 0, nn], [br, buv, base, 0, nb], [tip, buv, tipC, 0.3, nn]);
   }
   // green back: a deep bowl of overlapping bracts running into the neck
-  const BS = 12;
+  const BS = 8;
   const backN = (a, k) => comb(mul(n, -1), u, Math.cos(a) * k, w, Math.sin(a) * k);
   const ringsB = [
     [0.02, -0.046, 0.5],
@@ -293,12 +297,11 @@ function leaves(g, path, rnd, count, detailed) {
       const p0 = ps(S, 0.007, 0);
       const p1 = ps(pm, 0.0055, 0.1);
       const p2 = ps(B, 0.0045, 0.2);
+      // (one ribbon: a stalk seven millimetres thick does not need the second, crossed one)
       g.quad(p0[0], p0[1], p1[1], p1[0]);
       g.quad(p1[0], p1[1], p2[1], p2[0]);
-      g.quad(p0[2], p0[3], p1[3], p1[2]);
-      g.quad(p1[2], p1[3], p2[3], p2[2]);
-      // blade: five rows along a drooping midrib, cupped about it, with wavy margins
-      const ROWS = 5;
+      // blade: four rows along a drooping midrib, cupped about it, with wavy margins
+      const ROWS = 4;
       const rows = [];
       let c = B;
       for (let r = 0; r < ROWS; r++) {
@@ -348,7 +351,7 @@ function buildPlant(seed, lod) {
   const path = stemPath(rnd, tilt, lod === 0 ? 5 : 3);
   const F = headFrame(path, tilt);
   if (lod === 0) {
-    stem(g, path, 8, 5, true);
+    stem(g, path, 6, 5, true);
     leaves(g, path, rnd, 16, true);
     headDetailed(g, F, rnd, past);
   } else if (lod === 1) {
@@ -386,7 +389,7 @@ export class SunflowerField {
   constructor(scene, material, { quality = 1 } = {}) {
     this.scene = scene;
     this.material = material;
-    this.radii = [11 * quality, 40 * quality, 130 * Math.sqrt(quality)];
+    this.radii = [9.5 * quality, 40 * quality, 130 * Math.sqrt(quality)];
     this.shadowRadius = 38;
     this.geoms = [0, 1, 2].map((lod) => [0, 1].map((v) => buildPlant(100 + v * 37, lod)));
     this.chunks = new Map();
