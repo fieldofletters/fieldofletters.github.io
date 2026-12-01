@@ -9,7 +9,7 @@ import meta from './data/site.json';
 const bin = await (await fetch(new URL('./data/site.bin', import.meta.url))).arrayBuffer();
 
 export const SITE = {
-  lat: meta.site.lat, // near Lisna Slobidka, north of Kolomyia, Ivano-Frankivsk Oblast
+  lat: meta.site.lat, // near Lisna Slobidka, 12 km north-north-west of Kolomyia, Ivano-Frankivsk Oblast
   lon: meta.site.lon,
   elevation: meta.site.elevation, // metres above sea level at the origin
   // 20 July, 08:30 Kyiv summer time (UTC+3)

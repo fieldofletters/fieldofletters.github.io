@@ -4,7 +4,8 @@ import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeom
 import { heightAt, inField, FIELD, VERGE_HALF, TRACK_HALF, sunVector } from './world.js';
 import { pushOut } from './obstacles.js';
 
-// A plain, slightly old, well-loved mid-size farm tractor (no particular make).
+// A plain, slightly old, well-loved mid-size farm tractor. It is no particular make, but it
+// has the wheelbase and tyre sizes of an MTZ-80, and audio.js gives it that tractor's engine.
 // Forward is -Z; the origin sits on the ground under the middle of the rear axle.
 // Everything is built in code: the static parts are merged into one mesh per
 // material, the small moving parts share one rigid-skinned mesh.

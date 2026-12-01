@@ -19,7 +19,7 @@ Open the printed local URL, click to enter, and turn the sound on.
 
 | | |
 |---|---|
-| Place | 48.6262° N, 24.9768° E, 371 m above sea level: a farm track through ploughland beside Lisna Slobidka, about 10 km north of Kolomyia, on the plain between the Dniester and the Carpathians |
+| Place | 48.6262° N, 24.9768° E, 371 m above sea level: a farm track through ploughland beside Lisna Slobidka, about 12 km north-north-west of Kolomyia, on the plain between the Dniester and the Carpathians |
 | Time | 20 July, 08:30 Kyiv time. The sun position is computed for that place and moment: almost due east, 26° above the horizon |
 | Crop | Oilseed sunflower in 70 cm rows at about 50 000 plants per hectare, 1.6 to 1.9 m tall, in full bloom |
 | Heads | All face east. Sunflowers stop tracking the sun once they flower and stay turned to the east |
@@ -37,7 +37,7 @@ Geometry, textures and sky are procedural. The land itself is baked from open da
 
 What is real and what is not: the heights, the tree cover, the stream's course and the horizon are measured. The satellite map says this land is cropland, and the track is on the map (the real one wanders up to 9 m from our straight line). Which crop grows here in a given year, the size of our field, the patchwork of neighbouring crops and every individual tree are invented.
 
-Late July as the bloom date is an estimate: field reports put flowering in central and southern Ukraine in mid-July, and the cooler west runs somewhat later. Skylark and quail are both recorded as common breeding birds in western Ukraine.
+Late July as the bloom date is an estimate: field reports put flowering in central and southern Ukraine in mid-July, and the cooler west runs somewhat later. Skylark and quail are both recorded as common breeding birds in western Ukraine. Not every voice here keeps to the calendar: by 20 July the cuckoo and the nightingale have usually fallen silent, the field cricket is at the end of its season, and frogs chorus far less than in May. They are kept for the place rather than the date.
 
 The recordings (`public/sounds`, credited in [`public/sounds/CREDITS.md`](public/sounds/CREDITS.md)) are openly licensed: CC BY-SA, CC BY or public domain. Only the thrush nightingale was recorded in Ukraine (Black Sea Biosphere Reserve); a search of Wikimedia Commons found no openly licensed Ukrainian recording of the others, so they are the same species recorded elsewhere in Europe. `node scripts/prepare-sounds.mjs` rebuilds the clips from the sources listed in `scripts/sounds.sources.json`.
 

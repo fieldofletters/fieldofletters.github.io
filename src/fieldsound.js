@@ -60,7 +60,6 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
   // 1 normally; smaller once the engine has been off a while and the birds in the crop and
   // on the verge have settled nearer. It only takes effect when a voice next chooses a place.
   let near = 1;
-  const P = { x: 0, y: 0, z: 0 };
   const around = (f, r0, r1, ok) => {
     for (let k = 0; k < 24; k++) {
       const a = Math.random() * TAU, r = rand(r0, r1);

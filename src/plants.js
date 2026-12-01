@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CELLS, cellUV } from './atlas.js';
-import { Geo, add, mul, mix3, comb } from './vegetation.js';
+import { Geo, mul, mix3, comb } from './vegetation.js';
 import { heightAt, inField, hash2, mulberry, ROW_SPACING, PLANT_SPACING } from './world.js';
 
 // A sunflower is modelled facing +X (east): once in bloom the heads stop

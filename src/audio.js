@@ -132,14 +132,6 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     amps.forEach((a, i) => (imag[i + 1] = a));
     return ctx.createPeriodicWave(real, imag);
   };
-  const hold = (p, t) => {
-    if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t);
-    else {
-      const v = p.value;
-      p.cancelScheduledValues(t);
-      p.setValueAtTime(v, t);
-    }
-  };
 
   const noiseBuf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 5), ctx.sampleRate);
   {
@@ -693,7 +685,8 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       lastEng = t;
       revs = clamp(+revs || 0, 0, 1.6);
       load = clamp(+load || 0, 0, 1);
-      // Two firings a turn: about 650 rpm at idle is 22 a second, the governed 2200 rpm is 73.
+      // Two firings a turn: the governed 2200 rpm (the D-240's rated speed) is 73 a second. Idle is
+      // taken as about 650 rpm, 22 a second: a usual figure for such an engine, not a published one.
       const f = 22 + Math.min(1, revs) * 51; // firing rate, Hz
       if (on) osc.frequency.setTargetAtTime(f / 4, t, 0.18); // once stopped, the dying sag is left alone
       jitter.gain.setTargetAtTime((f / 4) * 0.012, t, 0.2);

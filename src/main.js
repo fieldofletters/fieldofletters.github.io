@@ -119,7 +119,7 @@ const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
 
-// --- walking, driving and looking
+// --- driving and looking
 const state = { yaw: Math.PI / 2 + 0.35, pitch: -0.3, dist: 9, idle: 0, cab: false };
 if (params.has('x')) tractor.state.x = parseFloat(params.get('x'));
 if (params.has('z')) tractor.state.z = parseFloat(params.get('z'));
@@ -362,7 +362,7 @@ function frame() {
     notebook.update(dt, { camera, yaw, focus, listening: atRest && !!fieldSound, sounding: fieldSound ? fieldSound.sounding(camera.position) : [], spots: wildlife.spots, hour, quietFor, speed: Math.abs(ts.speed) });
   }
 
-  // the shadow pass is the costliest part of the frame; every third frame is plenty
+  // the shadow map is redrawn every frame at full detail (SHADOW_EVERY frames otherwise): skipping frames flickered
   renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 1) === 0;
   postfx.render();
 
