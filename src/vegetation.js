@@ -66,8 +66,9 @@ const WIND_PARS = /* glsl */ `
     world.y -= dot(d, d) * bend * 0.4;
     float fl = flex * (0.2 + g);
     world.xz += uWind * fl * 0.03;
-    world.y += fl * 0.02 * sin(uTime * 6.1 + world.x * 7.0 + world.z * 5.0 + localY * 9.0);
-    world.xz += fl * 0.012 * vec2(sin(uTime * 4.7 + world.z * 6.0), cos(uTime * 4.1 + world.x * 6.0));
+    // slow, small flutter: fast flutter turned distant leaves into flicker
+    world.y += fl * 0.008 * sin(uTime * 2.3 + origin.x * 1.7 + origin.z * 1.3 + localY * 4.0);
+    world.xz += fl * 0.005 * vec2(sin(uTime * 1.9 + origin.z * 1.1), cos(uTime * 1.7 + origin.x * 1.1));
     // driven over: laid flat along the direction of travel
     vec4 tr = texture2D(uTrample, (origin.xz - uTrampleRect.xy) * uTrampleRect.zw);
     float down = smoothstep(0.25, 0.75, tr.b);
@@ -169,7 +170,7 @@ export function makeVegetationMaterial(atlas) {
           // foliage: one normal for both faces (the lighting picks the face), roughened by
           // the albedo's own relief so veins and florets catch the light unevenly
           float sfLum = dot( diffuseColor.rgb, vec3( 0.3, 0.6, 0.1 ) );
-          normal = normalize( vNormal - clamp( vec3( dFdx( sfLum ), dFdy( sfLum ), 0.0 ) * 6.0, -0.3, 0.3 ) );
+          normal = normalize( vNormal ); // screen-space normal noise shimmered on distant plants
         }
         sfCloud = cloudShade( vWxz );`
       );
