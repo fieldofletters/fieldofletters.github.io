@@ -73,11 +73,41 @@ export function buildAtlas() {
     m.restore();
   };
 
+  const rgbs = (r, g, b, s = 1) => `rgb(${Math.round(r * s)},${Math.round(g * s)},${Math.round(b * s)})`;
+  // Fill a path on both canvases. On the colour canvas it can cast a soft shadow
+  // on what lies beneath, and `shade` then paints detail clipped to the shape.
+  const shape = (path, fill, shade, shadow) => {
+    both((ctx, isMask) => {
+      ctx.save();
+      ctx.beginPath();
+      path(ctx);
+      if (isMask) {
+        ctx.fillStyle = '#fff';
+        ctx.fill();
+      } else {
+        if (shadow) {
+          ctx.shadowColor = shadow;
+          ctx.shadowBlur = 8;
+          ctx.shadowOffsetY = 2;
+        }
+        ctx.fillStyle = typeof fill === 'function' ? fill(ctx) : fill;
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        if (shade) {
+          ctx.clip();
+          shade(ctx);
+        }
+      }
+      ctx.restore();
+    });
+  };
+
   // Ray florets, shared by the front and the back of the head so silhouettes match.
   const petals = (mirror, tintBack) => {
     const rnd = mulberry(7);
+    const det = mulberry(mirror ? 8 : 9);
     const layers = [
-      { n: 21, len: 0.92, off: 0.0, shade: 0.88 },
+      { n: 21, len: 0.92, off: 0.0, shade: 0.86 },
       { n: 21, len: 1.0, off: 0.5, shade: 1.0 },
     ];
     for (const L of layers) {
@@ -87,42 +117,76 @@ export function buildAtlas() {
         const len = (190 + rnd() * 50) * L.len;
         const wid = 26 + rnd() * 10;
         const curl = (rnd() - 0.5) * 0.25 * (mirror ? -1 : 1);
-        both((ctx, isMask) => {
-          ctx.save();
-          ctx.translate(256, 256);
-          ctx.rotate(a);
-          ctx.beginPath();
+        const s = L.shade * (0.93 + rnd() * 0.1);
+        const outline = (ctx) => {
           ctx.moveTo(60, -wid * 0.5);
           ctx.bezierCurveTo(130, -wid * 1.05, len * 0.8, -wid * 0.7 + curl * 60, len, curl * 80);
           ctx.bezierCurveTo(len * 0.8, wid * 0.7 + curl * 60, 130, wid * 1.05, 60, wid * 0.5);
           ctx.closePath();
-          if (isMask) {
-            ctx.fillStyle = '#fff';
-          } else {
-            const g = ctx.createLinearGradient(60, 0, len, 0);
-            const s = L.shade * (0.93 + rnd() * 0.1);
-            const col = (r, gg, b) => `rgb(${Math.round(r * s)},${Math.round(gg * s)},${Math.round(b * s)})`;
+        };
+        const lit = det() < 0.5 ? 1 : -1; // which flank catches the light
+        const brown = det() < 0.16;
+        shape(
+          (ctx) => {
+            ctx.translate(256, 256);
+            ctx.rotate(a);
+            outline(ctx);
+          },
+          (ctx) => {
+            const g = ctx.createLinearGradient(122, 0, len, 0);
             if (tintBack) {
-              g.addColorStop(0, col(196, 176, 40));
-              g.addColorStop(1, col(236, 204, 46));
+              g.addColorStop(0, rgbs(168, 164, 50, s));
+              g.addColorStop(0.35, rgbs(222, 196, 48, s));
+              g.addColorStop(1, rgbs(238, 208, 58, s));
             } else {
-              g.addColorStop(0, col(240, 160, 6));
-              g.addColorStop(0.3, col(255, 200, 12));
-              g.addColorStop(1, col(255, 224, 40));
+              g.addColorStop(0, rgbs(204, 100, 2, s));
+              g.addColorStop(0.13, rgbs(236, 146, 6, s));
+              g.addColorStop(0.4, rgbs(255, 194, 12, s));
+              g.addColorStop(0.82, rgbs(255, 220, 42, s));
+              g.addColorStop(1, rgbs(248, 204, 36, s));
             }
-            ctx.fillStyle = g;
-          }
-          ctx.fill();
-          if (!isMask) {
-            ctx.strokeStyle = tintBack ? 'rgba(120,120,20,0.35)' : 'rgba(190,110,0,0.4)';
-            ctx.lineWidth = 1.5;
+            return g;
+          },
+          (ctx) => {
+            // the ligule is folded lengthwise: one flank lit, the other in shade
+            const gw = ctx.createLinearGradient(0, -wid * lit, 0, wid * lit);
+            gw.addColorStop(0, tintBack ? 'rgba(90,96,10,0.3)' : 'rgba(150,66,0,0.32)');
+            gw.addColorStop(0.36, tintBack ? 'rgba(250,240,150,0.14)' : 'rgba(255,244,140,0.2)');
+            gw.addColorStop(0.58, 'rgba(255,220,60,0)');
+            gw.addColorStop(1, tintBack ? 'rgba(80,90,10,0.38)' : 'rgba(136,58,0,0.4)');
+            ctx.fillStyle = gw;
+            ctx.fillRect(40, -90, 320, 180);
+            // pleats
+            for (let j = -3; j <= 3; j++) {
+              const o = j / 3;
+              const passes = [
+                [0, tintBack ? 'rgba(100,104,16,0.42)' : 'rgba(170,86,0,0.42)', 1.3],
+                [1.7, tintBack ? 'rgba(250,236,140,0.3)' : 'rgba(255,240,130,0.4)', 1.1],
+              ];
+              for (const [d, col, lw] of passes) {
+                ctx.strokeStyle = col;
+                ctx.lineWidth = j === 0 ? lw * 1.3 : lw;
+                ctx.beginPath();
+                ctx.moveTo(62, o * wid * 0.42 + d);
+                ctx.bezierCurveTo(130, o * wid * 0.92 + d, len * 0.8, o * wid * 0.52 + curl * 60 + d, len * 0.985, curl * 79 + o * 1.5);
+                ctx.stroke();
+              }
+            }
+            if (brown) {
+              const gt = ctx.createRadialGradient(len, curl * 80, 0, len, curl * 80, 20);
+              gt.addColorStop(0, 'rgba(130,74,12,0.6)');
+              gt.addColorStop(1, 'rgba(130,74,12,0)');
+              ctx.fillStyle = gt;
+              ctx.fillRect(len - 24, curl * 80 - 24, 48, 48);
+            }
             ctx.beginPath();
-            ctx.moveTo(70, 0);
-            ctx.quadraticCurveTo(len * 0.6, curl * 30, len * 0.96, curl * 78);
+            outline(ctx);
+            ctx.strokeStyle = tintBack ? 'rgba(96,100,14,0.5)' : 'rgba(150,72,0,0.5)';
+            ctx.lineWidth = 1.8;
             ctx.stroke();
-          }
-          ctx.restore();
-        });
+          },
+          tintBack ? 'rgba(70,74,8,0.5)' : 'rgba(120,52,0,0.55)',
+        );
       }
     }
   };
@@ -130,85 +194,194 @@ export function buildAtlas() {
   // 0: flowering head, front
   cell(CELLS.headFront, '#f0b40a', () => {
     petals(false, false);
-    both((ctx, isMask) => {
-      ctx.beginPath();
-      ctx.arc(256, 256, 128, 0, Math.PI * 2);
-      if (isMask) ctx.fillStyle = '#fff';
-      else {
+    shape(
+      (ctx) => ctx.arc(256, 256, 128, 0, Math.PI * 2),
+      (ctx) => {
         const g = ctx.createRadialGradient(256, 256, 0, 256, 256, 128);
-        g.addColorStop(0, '#4f4a1c');
-        g.addColorStop(0.45, '#4a3712');
-        g.addColorStop(0.72, '#5b3a0e');
-        g.addColorStop(0.9, '#8a5a10');
-        g.addColorStop(1, '#a8720c');
-        ctx.fillStyle = g;
-      }
-      ctx.fill();
-    });
-    // Fibonacci packing of disc florets
+        g.addColorStop(0, '#5a5a24');
+        g.addColorStop(0.3, '#473d16');
+        g.addColorStop(0.56, '#33240c');
+        g.addColorStop(0.8, '#5e3c0e');
+        g.addColorStop(1, '#6e460e');
+        return g;
+      },
+      null,
+      'rgba(90,40,0,0.7)',
+    );
+    // Disc florets on a Fibonacci lattice, each a small lit bump. From the centre out:
+    // tight green buds, dark unopened florets, a raised ring in pollen, spent florets.
     const rnd = mulberry(11);
-    for (let k = 0; k < 1700; k++) {
-      const r = Math.sqrt(k / 1700) * 124;
+    const N = 1300;
+    const R = 125;
+    for (let k = 0; k < N; k++) {
+      const r = Math.sqrt((k + 0.5) / N) * R;
       const t = k * 2.39996323;
       const x = 256 + Math.cos(t) * r;
       const y = 256 + Math.sin(t) * r;
-      const ring = r / 124;
-      const open = ring > 0.62; // outer florets have opened and carry pollen
-      c.fillStyle = open
-        ? `rgba(${200 + rnd() * 40},${140 + rnd() * 40},20,${0.55 + rnd() * 0.3})`
-        : `rgba(${30 + rnd() * 40},${24 + rnd() * 26},8,${0.5 + rnd() * 0.3})`;
+      const ring = r / R + 0.03 * Math.sin(t * 3 + 1) + 0.02 * Math.sin(t * 7) + (rnd() - 0.5) * 0.03;
+      const v = 0.82 + rnd() * 0.36;
+      let size = 2.1 + (r / R) * 1.1;
+      let body, top;
+      if (ring < 0.3) {
+        body = rgbs(92, 96, 40, v);
+        top = rgbs(150, 152, 78, v);
+      } else if (ring < 0.57) {
+        const f = (ring - 0.3) / 0.27;
+        body = rgbs(84 - f * 30, 70 - f * 34, 28 - f * 14, v);
+        top = rgbs(136 - f * 30, 110 - f * 36, 48 - f * 16, v);
+      } else if (ring < 0.86) {
+        size *= 1.22;
+        body = rgbs(190, 124, 18, v);
+        top = rgbs(250, 204, 60, v);
+      } else {
+        body = rgbs(104, 64, 16, v);
+        top = rgbs(176, 122, 36, v);
+      }
+      c.fillStyle = 'rgba(14,8,0,0.6)';
       c.beginPath();
-      c.arc(x, y, open ? 2.3 : 1.9, 0, Math.PI * 2);
+      c.ellipse(x + 1.1, y + 1.4, size * 1.15, size * 0.9, t, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = body;
+      c.beginPath();
+      c.ellipse(x, y, size * 1.1, size * 0.82, t, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = top;
+      c.beginPath();
+      c.arc(x - 0.7, y - 0.8, size * 0.45, 0, Math.PI * 2);
       c.fill();
     }
+    // loose pollen over the open ring
+    for (let i = 0; i < 520; i++) {
+      const a = rnd() * Math.PI * 2;
+      const r = R * (0.6 + rnd() * 0.36);
+      c.fillStyle = `rgba(${236 + rnd() * 19},${180 + rnd() * 50},${30 + rnd() * 60},${0.5 + rnd() * 0.4})`;
+      c.beginPath();
+      c.arc(256 + Math.cos(a) * r, 256 + Math.sin(a) * r, 0.7 + rnd() * 0.9, 0, 7);
+      c.fill();
+    }
+    c.save();
+    c.beginPath();
+    c.arc(256, 256, 128, 0, Math.PI * 2);
+    c.clip();
+    // the centre is dished and shades itself; the ring stands proud and catches light
+    let g = c.createRadialGradient(262, 264, 0, 258, 258, 70);
+    g.addColorStop(0, 'rgba(8,10,0,0.5)');
+    g.addColorStop(0.6, 'rgba(8,10,0,0.22)');
+    g.addColorStop(1, 'rgba(8,10,0,0)');
+    c.fillStyle = g;
+    c.fillRect(128, 128, 256, 256);
+    g = c.createLinearGradient(170, 160, 350, 360);
+    g.addColorStop(0, 'rgba(255,236,170,0.16)');
+    g.addColorStop(0.45, 'rgba(255,236,170,0)');
+    g.addColorStop(1, 'rgba(20,8,0,0.34)');
+    c.fillStyle = g;
+    c.fillRect(128, 128, 256, 256);
+    g = c.createRadialGradient(256, 256, 112, 256, 256, 129);
+    g.addColorStop(0, 'rgba(40,18,0,0)');
+    g.addColorStop(1, 'rgba(40,18,0,0.55)');
+    c.fillStyle = g;
+    c.fillRect(128, 128, 256, 256);
+    c.restore();
   });
 
   // 1: head from behind: ray backs, green bracts, receptacle
   cell(CELLS.headBack, '#7d8f2a', () => {
     petals(true, true);
     const rnd = mulberry(23);
-    both((ctx, isMask) => {
-      for (let ring = 0; ring < 3; ring++) {
-        const n = 16 + ring * 3;
-        for (let i = 0; i < n; i++) {
-          const a = ((i + ring * 0.5) / n) * Math.PI * 2;
-          const len = 172 - ring * 34 + rnd() * 14;
-          ctx.save();
-          ctx.translate(256, 256);
-          ctx.rotate(a);
-          ctx.beginPath();
+    for (let ring = 0; ring < 3; ring++) {
+      const n = 16 + ring * 3;
+      for (let i = 0; i < n; i++) {
+        const a = ((i + ring * 0.5) / n) * Math.PI * 2 + (rnd() - 0.5) * 0.08;
+        const len = 172 - ring * 34 + rnd() * 14;
+        const v = 0.9 + rnd() * 0.2;
+        const lit = Math.cos(a - 3.9); // light from the upper left
+        const tip = rnd() < 0.3;
+        const outline = (ctx) => {
           ctx.moveTo(40, -30);
-          ctx.quadraticCurveTo(len * 0.75, -26, len, 0);
-          ctx.quadraticCurveTo(len * 0.75, 26, 40, 30);
+          ctx.bezierCurveTo(len * 0.55, -33, len * 0.8, -11, len, 0);
+          ctx.bezierCurveTo(len * 0.8, 11, len * 0.55, 33, 40, 30);
           ctx.closePath();
-          ctx.fillStyle = isMask ? '#fff' : `rgb(${104 + ring * 8 + rnd() * 10},${142 + ring * 7 + rnd() * 10},${58 + rnd() * 8})`;
-          ctx.fill();
-          if (!isMask) {
-            ctx.strokeStyle = 'rgba(50,76,22,0.22)';
-            ctx.lineWidth = 1.5;
+        };
+        shape(
+          (ctx) => {
+            ctx.translate(256, 256);
+            ctx.rotate(a);
+            outline(ctx);
+          },
+          (ctx) => {
+            const g = ctx.createLinearGradient(40, 0, len, 0);
+            const b = (0.84 + ring * 0.07 + lit * 0.1) * v;
+            g.addColorStop(0, rgbs(88, 126, 50, b));
+            g.addColorStop(0.45, rgbs(112, 152, 62, b));
+            g.addColorStop(0.85, rgbs(128, 164, 68, b));
+            g.addColorStop(1, tip ? rgbs(150, 140, 70, b) : rgbs(138, 170, 76, b));
+            return g;
+          },
+          (ctx) => {
+            // keeled: one side turned to the light, the other away
+            const gw = ctx.createLinearGradient(0, -30, 0, 30);
+            gw.addColorStop(0, 'rgba(226,240,170,0.2)');
+            gw.addColorStop(0.46, 'rgba(226,240,170,0.06)');
+            gw.addColorStop(0.54, 'rgba(20,44,8,0.12)');
+            gw.addColorStop(1, 'rgba(20,44,8,0.4)');
+            ctx.fillStyle = gw;
+            ctx.fillRect(30, -40, 200, 80);
+            for (const o of [-0.55, 0, 0.55]) {
+              ctx.strokeStyle = o ? 'rgba(52,84,26,0.28)' : 'rgba(190,214,130,0.5)';
+              ctx.lineWidth = o ? 1 : 1.6;
+              ctx.beginPath();
+              ctx.moveTo(44, o * 26);
+              ctx.quadraticCurveTo(len * 0.6, o * 24, len * 0.97, 0);
+              ctx.stroke();
+            }
+            ctx.beginPath();
+            outline(ctx);
+            ctx.strokeStyle = 'rgba(36,60,16,0.5)';
+            ctx.lineWidth = 1.6;
             ctx.stroke();
-          }
-          ctx.restore();
-        }
+          },
+          'rgba(24,40,6,0.6)',
+        );
       }
-      ctx.beginPath();
-      ctx.arc(256, 256, 62, 0, Math.PI * 2);
-      ctx.fillStyle = isMask ? '#fff' : '#8fac54';
-      ctx.fill();
-    });
+    }
+    shape(
+      (ctx) => ctx.arc(256, 256, 62, 0, Math.PI * 2),
+      (ctx) => {
+        const g = ctx.createRadialGradient(244, 242, 4, 256, 256, 64);
+        g.addColorStop(0, '#a4bc68');
+        g.addColorStop(0.6, '#8aa850');
+        g.addColorStop(1, '#6c8c3a');
+        return g;
+      },
+      (ctx) => {
+        for (let i = 0; i < 70; i++) {
+          const a = rnd() * Math.PI * 2;
+          const r0 = 16 + rnd() * 20;
+          const r1 = r0 + 10 + rnd() * 22;
+          ctx.strokeStyle = i % 2 ? 'rgba(52,82,26,0.2)' : 'rgba(200,220,140,0.2)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(256 + Math.cos(a) * r0, 256 + Math.sin(a) * r0);
+          ctx.lineTo(256 + Math.cos(a) * r1, 256 + Math.sin(a) * r1);
+          ctx.stroke();
+        }
+      },
+      'rgba(24,40,6,0.6)',
+    );
   });
 
   // 2: leaf (tip at top, petiole at bottom centre)
   cell(CELLS.leaf, '#4c7a2a', () => {
-    both((ctx, isMask) => {
-      ctx.beginPath();
+    const rnd = mulberry(5);
+    const widthAt = (t) => 232 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.85) * (1 - 0.25 * t);
+    const outline = (ctx) => {
       ctx.moveTo(256, 500);
       const left = [];
       const right = [];
       for (let i = 0; i <= 40; i++) {
         const t = i / 40;
         // broad heart-shaped base tapering to a point
-        const w = 232 * Math.pow(Math.sin(Math.PI * Math.pow(t, 0.62)), 0.85) * (1 - 0.25 * t);
+        const w = widthAt(t);
         const tooth = (i % 2 ? 7 : 0) * (1 - t);
         const y = 492 - t * 480;
         left.push([256 - w - tooth, y + (1 - t) * 22 * Math.sin(Math.PI * t)]);
@@ -217,42 +390,148 @@ export function buildAtlas() {
       for (const p of left) ctx.lineTo(p[0], p[1]);
       for (const p of right.reverse()) ctx.lineTo(p[0], p[1]);
       ctx.closePath();
-      if (isMask) ctx.fillStyle = '#fff';
-      else {
+    };
+    const qp = (p, t) => {
+      const u = 1 - t;
+      return [u * u * p[0] + 2 * u * t * p[2] + t * t * p[4], u * u * p[1] + 2 * u * t * p[3] + t * t * p[5]];
+    };
+    shape(
+      outline,
+      (ctx) => {
         const g = ctx.createLinearGradient(0, 0, CELL, CELL);
-        g.addColorStop(0, '#5f9438');
-        g.addColorStop(0.5, '#51872f');
-        g.addColorStop(1, '#5a8e34');
-        ctx.fillStyle = g;
-      }
-      ctx.fill();
-    });
-    // veins
-    c.strokeStyle = 'rgba(176,206,128,0.45)';
-    c.lineCap = 'round';
-    c.lineWidth = 5;
-    c.beginPath();
-    c.moveTo(256, 500);
-    c.lineTo(256, 30);
-    c.stroke();
-    c.lineWidth = 2.5;
-    for (let i = 0; i < 7; i++) {
-      const y = 470 - i * 58;
-      for (const s of [-1, 1]) {
-        c.beginPath();
-        c.moveTo(256, y);
-        c.quadraticCurveTo(256 + s * 90, y - 50, 256 + s * (200 - i * 22), y - 96 + i * 4);
-        c.stroke();
-      }
-    }
-    // mottling
-    const rnd = mulberry(5);
-    for (let i = 0; i < 500; i++) {
-      c.fillStyle = `rgba(${20 + rnd() * 40},${50 + rnd() * 50},10,0.07)`;
-      c.beginPath();
-      c.arc(rnd() * CELL, rnd() * CELL, 4 + rnd() * 14, 0, 7);
-      c.fill();
-    }
+        g.addColorStop(0, '#5c9036');
+        g.addColorStop(0.5, '#4f842e');
+        g.addColorStop(1, '#558a32');
+        return g;
+      },
+      (ctx) => {
+        // mottling: broad soft patches, yellower and darker
+        for (let i = 0; i < 420; i++) {
+          const yellow = rnd() < 0.4;
+          ctx.fillStyle = yellow ? `rgba(${130 + rnd() * 50},${160 + rnd() * 40},50,0.05)` : `rgba(${14 + rnd() * 30},${44 + rnd() * 40},10,0.06)`;
+          ctx.beginPath();
+          ctx.arc(rnd() * CELL, rnd() * CELL, 5 + rnd() * 24, 0, 7);
+          ctx.fill();
+        }
+        // the blade folds a little along the midrib
+        const gf = ctx.createLinearGradient(0, 0, CELL, 0);
+        gf.addColorStop(0, 'rgba(0,20,0,0.1)');
+        gf.addColorStop(0.3, 'rgba(240,255,190,0.08)');
+        gf.addColorStop(0.5, 'rgba(240,255,190,0.02)');
+        gf.addColorStop(0.52, 'rgba(0,20,0,0.14)');
+        gf.addColorStop(1, 'rgba(0,20,0,0.04)');
+        ctx.fillStyle = gf;
+        ctx.fillRect(0, 0, CELL, CELL);
+        // fine reticulation: an irregular net of the smallest veins
+        const G = 44;
+        const pts = [];
+        for (let j = 0; j <= G; j++) for (let i = 0; i <= G; i++) pts.push([(i + (rnd() - 0.5) * 0.8) * (CELL / G), (j + (rnd() - 0.5) * 0.8) * (CELL / G)]);
+        for (const [d, col] of [[1, 'rgba(22,52,12,0.2)'], [0, 'rgba(172,204,120,0.24)']]) {
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 0.8;
+          ctx.beginPath();
+          for (let j = 0; j < G; j++) {
+            for (let i = 0; i < G; i++) {
+              const p = pts[j * (G + 1) + i];
+              const q = pts[j * (G + 1) + i + 1];
+              const r = pts[(j + 1) * (G + 1) + i];
+              ctx.moveTo(p[0] + d, p[1] + d);
+              ctx.lineTo(q[0] + d, q[1] + d);
+              ctx.moveTo(p[0] + d, p[1] + d);
+              ctx.lineTo(r[0] + d, r[1] + d);
+            }
+          }
+          ctx.stroke();
+        }
+        // lateral veins, each sunk in a groove, with branches running to the teeth
+        ctx.lineCap = 'round';
+        const vein = (p, w) => {
+          for (const [d, col, k] of [[1.6, 'rgba(22,50,12,0.45)', 1.5], [0, 'rgba(178,208,128,0.85)', 1]]) {
+            ctx.strokeStyle = col;
+            for (const [t1, lw] of [[1, w * 0.45], [0.6, w * 0.75], [0.28, w]]) {
+              const a = qp(p, t1 * 0.5);
+              const b = qp(p, t1);
+              ctx.lineWidth = lw * k;
+              ctx.beginPath();
+              ctx.moveTo(p[0] + d, p[1] + d);
+              ctx.quadraticCurveTo(2 * a[0] - 0.5 * (p[0] + b[0]) + d, 2 * a[1] - 0.5 * (p[1] + b[1]) + d, b[0] + d, b[1] + d);
+              ctx.stroke();
+            }
+          }
+        };
+        for (let i = 0; i < 8; i++) {
+          const y = 474 - i * 56;
+          for (const s of [-1, 1]) {
+            const ex = 256 + s * Math.max(14, 204 - i * 26);
+            const p = [256, y, 256 + s * (92 - i * 6), y - 50, ex, y - 98 + i * 5];
+            vein(p, i < 2 ? 4.2 : 3.2);
+            const nb = i === 0 ? 5 : 3;
+            for (let k = 1; k <= nb; k++) {
+              const t = k / (nb + 1.2) + 0.08;
+              const o = qp(p, t);
+              const l = (i === 0 ? 76 : 46) * (1 - t * 0.5) * (0.8 + rnd() * 0.4);
+              // branches leave on the basal side and run out to the margin
+              const ang = i === 0 ? 0.55 + k * 0.1 : 0.2;
+              const e = [o[0] + s * Math.cos(ang) * l, o[1] + Math.sin(ang) * l];
+              vein([o[0], o[1], (o[0] + e[0]) / 2 + s * 4, (o[1] + e[1]) / 2 - 6, e[0], e[1]], 1.9);
+            }
+          }
+        }
+        // midrib: a pale tapering keel with a shadow on one side
+        ctx.fillStyle = 'rgba(20,48,12,0.45)';
+        ctx.beginPath();
+        ctx.moveTo(256 - 5, 504);
+        ctx.lineTo(256 + 10, 504);
+        ctx.lineTo(258, 22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#b4d084';
+        ctx.beginPath();
+        ctx.moveTo(256 - 6, 504);
+        ctx.lineTo(256 + 6, 504);
+        ctx.lineTo(256.6, 20);
+        ctx.lineTo(255.4, 20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = 'rgba(236,246,196,0.6)';
+        ctx.beginPath();
+        ctx.moveTo(256 - 4, 504);
+        ctx.lineTo(256 - 1, 504);
+        ctx.lineTo(255.6, 60);
+        ctx.closePath();
+        ctx.fill();
+        // blemishes: necrotic spots in yellow halos, specks, a tired margin
+        for (let i = 0; i < 7; i++) {
+          const t = 0.15 + rnd() * 0.6;
+          const x = 256 + (rnd() - 0.5) * 1.6 * widthAt(t);
+          const y = 492 - t * 480;
+          const r = 2.5 + rnd() * 5;
+          const gh = ctx.createRadialGradient(x, y, r * 0.6, x, y, r * 3.2);
+          gh.addColorStop(0, 'rgba(206,200,84,0.55)');
+          gh.addColorStop(1, 'rgba(206,200,84,0)');
+          ctx.fillStyle = gh;
+          ctx.fillRect(x - 30, y - 30, 60, 60);
+          ctx.fillStyle = `rgba(${96 + rnd() * 40},${66 + rnd() * 24},26,0.85)`;
+          ctx.beginPath();
+          ctx.ellipse(x, y, r, r * (0.6 + rnd() * 0.4), rnd() * 3, 0, 7);
+          ctx.fill();
+        }
+        for (let i = 0; i < 90; i++) {
+          ctx.fillStyle = rnd() < 0.5 ? 'rgba(30,40,10,0.3)' : 'rgba(200,206,120,0.3)';
+          ctx.beginPath();
+          ctx.arc(rnd() * CELL, rnd() * CELL, 0.6 + rnd() * 1.3, 0, 7);
+          ctx.fill();
+        }
+        ctx.beginPath();
+        outline(ctx);
+        ctx.strokeStyle = 'rgba(30,62,16,0.4)';
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(150,150,60,0.35)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      },
+    );
   });
 
   // 3: solid (stems, trunks): colour comes from vertex colours
@@ -284,30 +563,72 @@ export function buildAtlas() {
 
   // 5: a single ray floret (base at bottom)
   cell(CELLS.petal, '#f6bc0a', () => {
-    both((ctx, isMask) => {
-      ctx.beginPath();
-      ctx.moveTo(256 - 70, 512);
-      ctx.bezierCurveTo(256 - 250, 380, 256 - 170, 120, 256, 6);
-      ctx.bezierCurveTo(256 + 170, 120, 256 + 250, 380, 256 + 70, 512);
-      ctx.closePath();
-      if (isMask) ctx.fillStyle = '#fff';
-      else {
+    const rnd = mulberry(53);
+    shape(
+      (ctx) => {
+        ctx.moveTo(256 - 70, 512);
+        ctx.bezierCurveTo(256 - 250, 380, 256 - 170, 120, 256, 6);
+        ctx.bezierCurveTo(256 + 170, 120, 256 + 250, 380, 256 + 70, 512);
+        ctx.closePath();
+      },
+      (ctx) => {
         const g = ctx.createLinearGradient(0, 512, 0, 0);
-        g.addColorStop(0, '#f0a006');
-        g.addColorStop(0.3, '#ffc80c');
-        g.addColorStop(1, '#ffe028');
-        ctx.fillStyle = g;
-      }
+        g.addColorStop(0, '#d87604');
+        g.addColorStop(0.14, '#f09c06');
+        g.addColorStop(0.38, '#ffc60c');
+        g.addColorStop(0.85, '#ffdf2c');
+        g.addColorStop(1, '#f6cc24');
+        return g;
+      },
+      (ctx) => {
+        // fine parallel nerves
+        for (let i = 0; i < 46; i++) {
+          const o = (i / 45 - 0.5) * 2;
+          ctx.strokeStyle = i % 2 ? 'rgba(186,104,0,0.14)' : 'rgba(255,244,150,0.16)';
+          ctx.lineWidth = 1.6 + rnd() * 1.6;
+          ctx.beginPath();
+          ctx.moveTo(256 + o * 66, 512);
+          ctx.quadraticCurveTo(256 + o * 205, 262 + rnd() * 20, 256 + o * 8, 14);
+          ctx.stroke();
+        }
+        // pleats: a shaded groove with a lit shoulder beside it
+        for (let j = -4; j <= 4; j++) {
+          const o = j / 4;
+          for (const [d, col, lw] of [[0, 'rgba(170,84,0,0.36)', 5], [6, 'rgba(255,242,140,0.34)', 4]]) {
+            ctx.strokeStyle = col;
+            ctx.lineWidth = j === 0 ? lw * 1.3 : lw;
+            ctx.beginPath();
+            ctx.moveTo(256 + o * 56 + d * 0.4, 512);
+            ctx.quadraticCurveTo(256 + o * 178 + d, 262, 256 + o * 5, 16);
+            ctx.stroke();
+          }
+        }
+        // rolled margins fall into shade
+        const gw = ctx.createLinearGradient(40, 0, 472, 0);
+        gw.addColorStop(0, 'rgba(150,66,0,0.5)');
+        gw.addColorStop(0.2, 'rgba(150,66,0,0.08)');
+        gw.addColorStop(0.42, 'rgba(255,246,160,0.14)');
+        gw.addColorStop(0.75, 'rgba(150,66,0,0.1)');
+        gw.addColorStop(1, 'rgba(140,58,0,0.55)');
+        ctx.fillStyle = gw;
+        ctx.fillRect(0, 0, CELL, CELL);
+        const gt = ctx.createRadialGradient(262, 10, 0, 262, 10, 46);
+        gt.addColorStop(0, 'rgba(150,92,14,0.5)');
+        gt.addColorStop(1, 'rgba(150,92,14,0)');
+        ctx.fillStyle = gt;
+        ctx.fillRect(200, 0, 120, 60);
+      },
+    );
+    // the tip of a ligule is minutely notched
+    both((ctx, isMask) => {
+      ctx.fillStyle = isMask ? '#000' : '#f6bc0a';
+      ctx.beginPath();
+      ctx.moveTo(259, 0);
+      ctx.lineTo(264, 30);
+      ctx.lineTo(272, 0);
+      ctx.closePath();
       ctx.fill();
     });
-    c.strokeStyle = 'rgba(200,120,0,0.3)';
-    c.lineWidth = 4;
-    for (let i = -3; i <= 3; i++) {
-      c.beginPath();
-      c.moveTo(256 + i * 18, 512);
-      c.quadraticCurveTo(256 + i * 52, 260, 256 + i * 6, 20);
-      c.stroke();
-    }
   });
 
   // 6: simple wild flower (white, tinted by vertex colour)
@@ -333,57 +654,192 @@ export function buildAtlas() {
   // 7: whole plant below the head, seen from the side (distant plants)
   cell(CELLS.plant, '#44702a', () => {
     const rnd = mulberry(47);
-    both((ctx, isMask) => {
-      ctx.fillStyle = isMask ? '#fff' : '#5f7f34';
-      ctx.fillRect(248, 0, 16, 512);
-    });
+    const det = mulberry(48);
+    shape(
+      (ctx) => ctx.rect(248, 0, 16, 512),
+      (ctx) => {
+        const g = ctx.createLinearGradient(248, 0, 264, 0);
+        g.addColorStop(0, '#6d8c3e');
+        g.addColorStop(0.35, '#7f9c4a');
+        g.addColorStop(1, '#42601f');
+        return g;
+      },
+    );
     for (let i = 0; i < 22; i++) {
       const y = 20 + i * 21 + rnd() * 10;
       const side = i % 2 ? 1 : -1;
       const len = 150 + rnd() * 95 - Math.abs(i - 10) * 5;
       const droop = 30 + rnd() * 60;
       const shade = 0.75 + rnd() * 0.4;
-      both((ctx, isMask) => {
-        ctx.beginPath();
-        ctx.moveTo(256, y);
-        ctx.quadraticCurveTo(256 + side * len * 0.5, y - 46, 256 + side * len, y + droop);
-        ctx.quadraticCurveTo(256 + side * len * 0.45, y + droop * 0.9 + 26, 256, y + 12);
-        ctx.closePath();
-        ctx.fillStyle = isMask ? '#fff' : `rgb(${62 * shade},${108 * shade},${38 * shade})`;
-        ctx.fill();
-      });
+      const under = det() < 0.3; // paler underside turned to the viewer
+      const tired = i > 15 ? (i - 15) / 7 : 0; // the lowest leaves yellow first
+      const X = (f) => 256 + side * len * f;
+      shape(
+        (ctx) => {
+          ctx.moveTo(256, y);
+          ctx.quadraticCurveTo(X(0.5), y - 46, X(1), y + droop);
+          ctx.quadraticCurveTo(X(0.45), y + droop * 0.9 + 26, 256, y + 12);
+          ctx.closePath();
+        },
+        (ctx) => {
+          const g = ctx.createLinearGradient(0, y - 24, 0, y + droop + 20);
+          const r = (under ? 86 : 62) + tired * 70;
+          const gg = (under ? 124 : 108) + tired * 26;
+          const b = under ? 56 : 38;
+          g.addColorStop(0, rgbs(r, gg, b, shade * 1.22));
+          g.addColorStop(0.55, rgbs(r, gg, b, shade));
+          g.addColorStop(1, rgbs(r, gg, b, shade * 0.62));
+          return g;
+        },
+        (ctx) => {
+          // midrib and laterals
+          const mid = [256, y + 5, X(0.5), y - 20 + droop * 0.28, X(0.97), y + droop];
+          const at = (t) => {
+            const u = 1 - t;
+            return [u * u * mid[0] + 2 * u * t * mid[2] + t * t * mid[4], u * u * mid[1] + 2 * u * t * mid[3] + t * t * mid[5]];
+          };
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(22,48,12,0.35)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(mid[0], mid[1] + 2);
+          ctx.quadraticCurveTo(mid[2], mid[3] + 2, mid[4], mid[5] + 2);
+          ctx.stroke();
+          ctx.strokeStyle = 'rgba(176,206,124,0.7)';
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.moveTo(mid[0], mid[1]);
+          ctx.quadraticCurveTo(mid[2], mid[3], mid[4], mid[5]);
+          ctx.stroke();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = 'rgba(170,200,120,0.4)';
+          for (let k = 1; k < 7; k++) {
+            const p = at(k / 7.5);
+            for (const sd of [-1, 1]) {
+              ctx.beginPath();
+              ctx.moveTo(p[0], p[1]);
+              ctx.quadraticCurveTo(p[0] + side * 14, p[1] + sd * 12, p[0] + side * 34, p[1] + sd * 26);
+              ctx.stroke();
+            }
+          }
+          // patchy light through the canopy
+          for (let k = 0; k < 9; k++) {
+            ctx.fillStyle = det() < 0.5 ? 'rgba(210,230,120,0.1)' : 'rgba(10,30,6,0.13)';
+            ctx.beginPath();
+            ctx.ellipse(X(det()), y + (det() - 0.2) * droop, 10 + det() * 22, 6 + det() * 10, det() * 3, 0, 7);
+            ctx.fill();
+          }
+        },
+        'rgba(10,28,4,0.6)',
+      );
     }
   });
 
-  // 8: a spray of tree leaves
+  // 8: a spray of tree leaves: twigs carrying alternate, pointed, veined leaves
   cell(CELLS.spray, '#3d6a26', () => {
     const rnd = mulberry(61);
-    for (let i = 0; i < 150; i++) {
+    const leaves = [];
+    const twigs = [];
+    for (let i = 0; i < 90; i++) {
       const a = rnd() * Math.PI * 2;
-      const r = Math.sqrt(rnd()) * 215;
-      const x = 256 + Math.cos(a) * r;
-      const y = 256 + Math.sin(a) * r;
-      const len = 26 + rnd() * 24;
-      const rot = rnd() * Math.PI;
-      const l = 0.6 + rnd() * 0.6;
+      const r = Math.sqrt(rnd()) * 172;
+      leaves.push({ x: 256 + Math.cos(a) * r, y: 256 + Math.sin(a) * r, dir: a + (rnd() - 0.5) * 2.4, fl: 46 + rnd() * 34, l: 0.42 + rnd() * 0.28 });
+    }
+    for (let i = 0; i < 13; i++) {
+      const a = (i / 13) * Math.PI * 2 + (rnd() - 0.5) * 0.4;
+      const L = 112 + rnd() * 54;
+      const bend = (rnd() - 0.5) * 70;
+      const x0 = 256 + Math.cos(a) * 10, y0 = 256 + Math.sin(a) * 10;
+      const x1 = 256 + Math.cos(a) * L, y1 = 256 + Math.sin(a) * L;
+      const cx = (x0 + x1) / 2 - Math.sin(a) * bend, cy = (y0 + y1) / 2 + Math.cos(a) * bend;
+      twigs.push([x0, y0, cx, cy, x1, y1]);
+      const light = 0.72 + rnd() * 0.3;
+      for (let k = 0; k < 10; k++) {
+        const t = 0.16 + (0.84 * k) / 9;
+        const u = 1 - t;
+        const side = k % 2 ? 1 : -1;
+        const tang = Math.atan2(2 * u * (cy - y0) + 2 * t * (y1 - cy), 2 * u * (cx - x0) + 2 * t * (x1 - cx));
+        leaves.push({
+          x: u * u * x0 + 2 * u * t * cx + t * t * x1,
+          y: u * u * y0 + 2 * u * t * cy + t * t * y1,
+          dir: k === 9 ? tang : tang + side * (0.6 + rnd() * 0.6),
+          fl: (50 + rnd() * 32) * (0.8 + 0.2 * Math.sin(Math.PI * t)),
+          l: light * (0.8 + rnd() * 0.5),
+        });
+      }
+    }
+    for (const p of twigs) {
       both((ctx, isMask) => {
-        ctx.save();
-        ctx.translate(x, y);
-        ctx.rotate(rot);
+        ctx.strokeStyle = isMask ? '#fff' : '#4a4028';
+        ctx.lineWidth = 3.5;
+        ctx.lineCap = 'round';
         ctx.beginPath();
-        ctx.ellipse(0, 0, len, len * 0.5, 0, 0, Math.PI * 2);
-        ctx.fillStyle = isMask ? '#fff' : `rgb(${Math.round(60 * l)},${Math.round(108 * l)},${Math.round(36 * l)})`;
-        ctx.fill();
-        if (!isMask) {
-          ctx.strokeStyle = 'rgba(150,190,100,0.35)';
-          ctx.lineWidth = 2;
-          ctx.beginPath();
-          ctx.moveTo(-len, 0);
-          ctx.lineTo(len, 0);
-          ctx.stroke();
-        }
-        ctx.restore();
+        ctx.moveTo(p[0], p[1]);
+        ctx.quadraticCurveTo(p[2], p[3], p[4], p[5]);
+        ctx.stroke();
       });
+    }
+    leaves.sort((p, q) => p.l - q.l);
+    for (const f of leaves) {
+      const w = f.fl * (0.3 + rnd() * 0.1);
+      const fl = f.fl;
+      const skew = (rnd() - 0.5) * 0.25 * fl;
+      const flip = rnd() < 0.5 ? 1 : -1;
+      const outline = (ctx) => {
+        ctx.moveTo(0, 0);
+        ctx.bezierCurveTo(fl * 0.2, -w, fl * 0.68, -w * 0.72 + skew * 0.4, fl, skew);
+        ctx.bezierCurveTo(fl * 0.68, w * 0.72 + skew * 0.4, fl * 0.2, w, 0, 0);
+        ctx.closePath();
+      };
+      shape(
+        (ctx) => {
+          ctx.translate(f.x, f.y);
+          ctx.rotate(f.dir);
+          outline(ctx);
+        },
+        (ctx) => {
+          const g = ctx.createLinearGradient(0, 0, fl, 0);
+          g.addColorStop(0, rgbs(52, 98, 32, f.l));
+          g.addColorStop(0.6, rgbs(62, 110, 36, f.l));
+          g.addColorStop(1, rgbs(76, 122, 40, f.l));
+          return g;
+        },
+        (ctx) => {
+          // one half of the blade tilts away from the light
+          ctx.fillStyle = 'rgba(6,22,4,0.2)';
+          ctx.fillRect(0, flip > 0 ? 0 : -w, fl, w);
+          const gs = ctx.createLinearGradient(0, -w * flip, 0, 0);
+          gs.addColorStop(0, 'rgba(214,236,140,0.05)');
+          gs.addColorStop(1, 'rgba(214,236,140,0.22)');
+          ctx.fillStyle = gs;
+          ctx.fillRect(0, flip > 0 ? -w : 0, fl, w);
+          ctx.lineCap = 'round';
+          ctx.strokeStyle = 'rgba(160,196,108,0.34)';
+          ctx.lineWidth = 0.9;
+          for (let k = 1; k < 7; k++) {
+            const x = (k / 7) * fl * 0.92;
+            const sk = skew * (x / fl) * (x / fl);
+            for (const sd of [-1, 1]) {
+              ctx.beginPath();
+              ctx.moveTo(x, sk);
+              ctx.quadraticCurveTo(x + fl * 0.09, sk + sd * w * 0.4, x + fl * 0.17, sk + sd * w * 0.86);
+              ctx.stroke();
+            }
+          }
+          ctx.strokeStyle = 'rgba(168,202,116,0.6)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.quadraticCurveTo(fl * 0.5, 0, fl * 0.98, skew);
+          ctx.stroke();
+          ctx.beginPath();
+          outline(ctx);
+          ctx.strokeStyle = 'rgba(14,36,8,0.4)';
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        },
+        'rgba(6,20,2,0.6)',
+      );
     }
   });
 
