@@ -10,6 +10,7 @@ import { buildTractor } from './tractor.js';
 import { makeTrample } from './trample.js';
 import { startAudio, SOURCES } from './audio.js';
 import { createFieldSound, REPLACED } from './fieldsound.js';
+import { createEngineSound } from './enginesound.js';
 import { createTouchControls } from './touch.js';
 import { heightAt, inField, woodAt, streamX, STREAM_RANGE, FIELD, TRACK_HALF } from './world.js';
 import { createWildlife } from './wildlife.js';
@@ -130,6 +131,7 @@ const keys = new Set();
 const gate = document.getElementById('gate');
 let audio = null;
 let fieldSound = null;
+let engineSound = null;
 let dragging = false;
 
 // Title shot: before the first start the camera skims the flower heads beside the track,
@@ -178,7 +180,9 @@ function setPaused(p) {
 }
 gate.addEventListener('click', () => {
   if (!audio) {
-    audio = startAudio({ sources: SOURCES.filter((n) => !REPLACED.includes(n)) });
+    const engineKind = params.get('engine') || 'deere'; // deere, ursus (recordings) or synth
+    audio = startAudio({ sources: SOURCES.filter((n) => !REPLACED.includes(n)), sampledEngine: engineKind !== 'synth' });
+    if (engineKind !== 'synth') engineSound = createEngineSound(audio.ctx, audio.soundscape.master, engineKind);
     // field recordings, each sounding from where its animal is
     fieldSound = createFieldSound(audio.ctx, audio.soundscape.master, { spots: wildlife.spots, heightAt, woodAt, inField, streamX, streamRange: STREAM_RANGE });
   }
@@ -347,6 +351,7 @@ function frame() {
     audio.setWind(gustAt(camera.position.x, camera.position.z, t));
     audio.setTimeOfDay?.(light.dusk);
     audio.setEngine(engineOn, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
+    if (!paused) engineSound?.set(engineOn, Math.min(1, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.2), Math.abs(f));
     audio.setCrop?.(paused ? 0 : cropMet);
     // what the tyres are rolling on
     const kind = landAt(tx, tz).kind;
@@ -391,4 +396,4 @@ function frame() {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { get fieldSound() { return fieldSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

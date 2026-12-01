@@ -128,5 +128,55 @@
   "author": "Andreas Plank",
   "licence": "CC BY-SA 3.0",
   "inUkraine": false
+ },
+ {
+  "id": "engine-start",
+  "file": "engine-start.mp3",
+  "loop": false,
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "engine-idle",
+  "file": "engine-idle.mp3",
+  "loop": true,
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "engine-rev",
+  "file": "engine-rev.mp3",
+  "loop": true,
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "engine-stop",
+  "file": "engine-stop.mp3",
+  "loop": false,
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "ursus-idle",
+  "file": "ursus-idle.mp3",
+  "loop": true,
+  "species": "Tractor engine (Ursus C 342 prototype)",
+  "latin": "",
+  "author": "Work With Sounds / Museum of Municipal Engineering",
+  "licence": "CC BY 4.0",
+  "inUkraine": false
  }
 ]

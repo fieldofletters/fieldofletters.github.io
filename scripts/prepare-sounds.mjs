@@ -21,7 +21,9 @@ const ff = (args) => execFileSync('ffmpeg', ['-hide_banner', '-nostdin', '-y', .
 
 const manifest = [];
 for (const s of sources) {
-  const src = path.join(cache, `${s.id}.src`);
+  // several clips can be cut from one recording, so the original is cached under its own name
+  const own = path.join(cache, `${s.id}.src`);
+  const src = fs.existsSync(own) ? own : path.join(cache, decodeURIComponent(s.url.split('/').pop()).replace(/[^A-Za-z0-9.]+/g, '_'));
   if (!fs.existsSync(src) || !fs.statSync(src).size) {
     for (let t = 0; ; t++) {
       const res = await fetch(s.url, { headers: { 'User-Agent': 'generic-client/1.0' } });
@@ -45,8 +47,8 @@ for (const s of sources) {
     // crossfaded in the middle, so the place where it wraps is continuous sound. The player
     // loops from 0.1 s to 0.1 s before the end, which is the same instant of the recording.
     const h = len / 2;
-    ff([...cut, '-i', src, '-filter_complex', `[0:a]${base},${gain},asplit[a][b];[a]atrim=start=${(h - 0.2).toFixed(3)},asetpts=PTS-STARTPTS[x];[b]atrim=end=${h.toFixed(3)},asetpts=PTS-STARTPTS[y];[x][y]acrossfade=d=1.5:c1=tri:c2=tri`, ...enc]);
-  } else ff([...cut, '-i', src, '-af', `${base},${gain},afade=t=in:d=0.3,afade=t=out:st=${(len - 0.4).toFixed(2)}:d=0.4`, ...enc]);
+    ff([...cut, '-i', src, '-filter_complex', `[0:a]${base},${gain},asplit[a][b];[a]atrim=start=${(h - 0.2).toFixed(3)},asetpts=PTS-STARTPTS[x];[b]atrim=end=${h.toFixed(3)},asetpts=PTS-STARTPTS[y];[x][y]acrossfade=d=${s.xfade ?? 1.5}:c1=tri:c2=tri`, ...enc]);
+  } else ff([...cut, '-i', src, '-af', `${base},${gain},afade=t=in:d=${s.attack ?? 0.3},afade=t=out:st=${(len - 0.4).toFixed(2)}:d=0.4`, ...enc]);
   manifest.push({ id: s.id, file, loop: !!s.loop, species: s.species, latin: s.latin, author: s.author, licence: s.licence, inUkraine: s.inUkraine });
   console.log(`${s.id.padEnd(13)} ${len.toFixed(1).padStart(5)} s  peak ${peak} dB  ${(fs.statSync(path.join(outDir, file)).size / 1024).toFixed(0)} KB`);
 }
@@ -54,7 +56,7 @@ fs.writeFileSync(path.join(here, '..', 'src', 'data', 'sounds.json'), JSON.strin
 const credits = ['# Field recordings', '',
   'Each clip is an excerpt of the recording named below: reduced to one channel, filtered to the animal\'s own band, levelled and re-encoded. The clips are shared under the same licence as their source.', '',
   '| Clip | Species | Recording | Author | Licence |', '|---|---|---|---|---|',
-  ...sources.map((s) => `| ${s.id}.mp3 | ${s.species} (*${s.latin}*) | [${s.what}](${s.page}) | ${s.author} | [${s.licence}](${s.licenceUrl}) |`), '',
-  `Recorded in Ukraine: ${sources.filter((s) => s.inUkraine).map((s) => s.species).join(', ') || 'none'}. The others are the same species recorded elsewhere in Europe, because a search of Wikimedia Commons found no openly licensed recording of them from Ukraine.`, ''];
+  ...sources.map((s) => `| ${s.id}.mp3 | ${s.species}${s.latin ? ` (*${s.latin}*)` : ''} | [${s.what}](${s.page}) | ${s.author} | [${s.licence}](${s.licenceUrl}) |`), '',
+  `Recorded in Ukraine: ${sources.filter((s) => s.inUkraine).map((s) => s.species).join(', ') || 'none'}. The other animals are the same species recorded elsewhere in Europe, because a search of Wikimedia Commons found no openly licensed recording of them from Ukraine. The tractor in the game is of the MTZ-80 kind; no openly licensed recording of one was found, so its engine is a different tractor's.`, ''];
 fs.writeFileSync(path.join(outDir, 'CREDITS.md'), credits.join('\n'));
 console.log(`total ${(fs.readdirSync(outDir).filter((f) => f.endsWith('.mp3')).reduce((n, f) => n + fs.statSync(path.join(outDir, f)).size, 0) / 1048576).toFixed(1)} MB`);

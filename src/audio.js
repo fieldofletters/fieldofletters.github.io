@@ -694,12 +694,12 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       knock.gain.setTargetAtTime(0.26 + load * 0.4 + revs * 0.1, t, 0.2);
       knockLP.frequency.setTargetAtTime(3000 + load * 1800, t, 0.25);
       clatter.gain.setTargetAtTime(0.05 + revs * 0.05 - load * 0.02, t, 0.2);
-      eng.gain.setTargetAtTime(on ? 0.24 + load * 0.09 : 0, t, on ? 0.25 : 0.5);
+      eng.gain.setTargetAtTime(on && !opts.sampledEngine ? 0.24 + load * 0.09 : 0, t, on ? 0.25 : 0.5);
       if (on !== running) {
         running = on;
         if (on) {
           cooling = -1;
-          if (started) crank(t); // not on the first start: the game opens with it already idling
+          if (started && !opts.sampledEngine) crank(t); // not on the first start: the game opens with it already idling
           started = true;
         } else {
           // the last few turns as it dies: the firing rate sags before the sound is gone
@@ -737,7 +737,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       if (cooling < 0 || t0 < cooling) return t0 + 0.4;
       const age = t0 - cooling;
       if (age > 150) { cooling = -1; return t0 + 0.4; }
-      const f = rand(2600, 5200), lv = rand(0.02, 0.05) * Math.exp(-age / 90);
+      const f = rand(2600, 5200), lv = rand(0.01, 0.026) * Math.exp(-age / 90);
       for (const [ratio, amp] of [[1, 1], [1.83, 0.5], [2.71, 0.25]]) {
         const o = ctx.createOscillator();
         o.frequency.value = f * ratio;
@@ -774,9 +774,9 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       if (at === undefined && t - lastCrop < 0.06) return;
       lastCrop = t;
       crop = clamp(+k || 0, 0, 1);
-      brush.gain.setTargetAtTime(crop * 0.05, t, 0.12);
+      brush.gain.setTargetAtTime(crop * 0.035, t, 0.12);
       brushBP.frequency.setTargetAtTime(1700 + crop * 1500, t, 0.2);
-      thrash.gain.setTargetAtTime(crop * 0.035, t, 0.15);
+      thrash.gain.setTargetAtTime(crop * 0.025, t, 0.15);
     };
     const crackBuf = (() => {
       const n = Math.floor(ctx.sampleRate * 0.06), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
@@ -789,14 +789,14 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       const src = ctx.createBufferSource();
       src.buffer = crackBuf;
       src.playbackRate.value = rand(0.55, 1.5);
-      const g = G(rand(0.03, 0.09) * (0.5 + 0.5 * crop));
+      const g = G(rand(0.018, 0.045) * (0.5 + 0.5 * crop));
       chain(src, F('bandpass', rand(700, 2100), 1.1), g, pan(rand(-0.6, 0.6)), master);
       src.start(t0);
       if (R() < 0.35) {
         const thud = ctx.createBufferSource();
         thud.buffer = crackBuf;
         thud.playbackRate.value = rand(0.2, 0.35);
-        chain(thud, F('lowpass', 240), G(rand(0.05, 0.1) * crop), master);
+        chain(thud, F('lowpass', 240), G(rand(0.03, 0.055) * crop), master);
         thud.start(t0 + rand(0, 0.02));
       }
       log.push({ name: 'crop', t: t0 });
@@ -814,7 +814,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   //   water   the stream: wash round the wheels and splashes
   let setTyres = () => {};
   if (want('tyres')) {
-    const out = G(2); // set by measurement: about 8 dB under the engine at a working pace
+    const out = G(1.1); // well under the engine: felt as the ground changing, not heard as an effect
     chain(out, duck, master);
     const layer = (hp, bpF, bpQ, lpF) => {
       const g = G(0);
@@ -855,7 +855,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       return b;
     })();
     // [events a second at full pace, band low, band high, level, playback rate low, high]
-    const EVENTS = { dirt: [16, 1200, 4200, 0.03, 0.9, 2.2], grass: [0, 0, 0, 0, 1, 1], soil: [7, 250, 900, 0.05, 0.3, 0.7], litter: [14, 1800, 5200, 0.035, 1.0, 2.4], water: [11, 700, 2600, 0.07, 0.25, 0.6] };
+    const EVENTS = { dirt: [16, 1200, 4200, 0.02, 0.9, 2.2], grass: [0, 0, 0, 0, 1, 1], soil: [7, 250, 900, 0.05, 0.3, 0.7], litter: [14, 1800, 5200, 0.035, 1.0, 2.4], water: [11, 700, 2600, 0.04, 0.25, 0.6] };
     voice('tyres', 0, (t0) => {
       const [rate, f0, f1, lv, r0, r1] = EVENTS[surface];
       if (pace < 0.04 || !rate) return t0 + 0.1;
@@ -946,7 +946,7 @@ export function startAudio(opts = {}) {
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return null;
   const ctx = new AC();
-  const s = createSoundscape(ctx, ctx.destination, { live: true, fadeIn: 4, sources: opts.sources });
+  const s = createSoundscape(ctx, ctx.destination, { live: true, fadeIn: 4, sources: opts.sources, sampledEngine: opts.sampledEngine });
   const timer = setInterval(s.tick, 150);
 
   let paused = false;

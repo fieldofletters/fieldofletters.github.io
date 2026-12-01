@@ -202,5 +202,102 @@
   "trim": null,
   "inUkraine": false,
   "loop": true
+ },
+ {
+  "id": "engine-start",
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "what": "starting; recorded by Sami Laaksonen for Work With Sounds",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:WWS_JohnDeereTractor.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/WWS_JohnDeereTractor.ogg",
+  "filter": "highpass=f=28",
+  "trim": [
+   0.9,
+   2.9
+  ],
+  "loop": false,
+  "xfade": 0.5,
+  "inUkraine": false,
+  "attack": 0.02
+ },
+ {
+  "id": "engine-idle",
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "what": "idling",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:WWS_JohnDeereTractor.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/WWS_JohnDeereTractor.ogg",
+  "filter": "highpass=f=28",
+  "trim": [
+   10.8,
+   14.8
+  ],
+  "loop": true,
+  "xfade": 0.5,
+  "inUkraine": false
+ },
+ {
+  "id": "engine-rev",
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "what": "running faster",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:WWS_JohnDeereTractor.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/WWS_JohnDeereTractor.ogg",
+  "filter": "highpass=f=28",
+  "trim": [
+   5.6,
+   8.6
+  ],
+  "loop": true,
+  "xfade": 0.5,
+  "inUkraine": false
+ },
+ {
+  "id": "engine-stop",
+  "species": "Tractor engine (John Deere 5820, 4.5 L four-cylinder diesel)",
+  "latin": "",
+  "what": "stopping",
+  "author": "Work With Sounds / Werstas",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:WWS_JohnDeereTractor.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/1/1a/WWS_JohnDeereTractor.ogg",
+  "filter": "highpass=f=28",
+  "trim": [
+   26.9,
+   29.3
+  ],
+  "loop": false,
+  "xfade": 0.5,
+  "inUkraine": false,
+  "attack": 0.02
+ },
+ {
+  "id": "ursus-idle",
+  "species": "Tractor engine (Ursus C 342 prototype)",
+  "latin": "",
+  "what": "running; National Museum of Agriculture, Szreniawa, Poland",
+  "author": "Work With Sounds / Museum of Municipal Engineering",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "page": "https://commons.wikimedia.org/wiki/File:WWS_TractorUrsusC342engine.ogg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/f/ff/WWS_TractorUrsusC342engine.ogg",
+  "filter": "highpass=f=28",
+  "trim": [
+   6,
+   11
+  ],
+  "loop": true,
+  "xfade": 0.5,
+  "inUkraine": false
  }
 ]
