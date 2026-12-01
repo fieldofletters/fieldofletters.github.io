@@ -72,7 +72,8 @@ export function buildTrees(scene, mat, quality = 1) {
   const tintOf = (i, j) => {
     const a = hash2(i, j, 21);
     const b = hash2(i, j, 22);
-    return new THREE.Color(0.7 + a * 0.5, 0.78 + b * 0.36, 0.6 + a * 0.5);
+    const g = 0.82 + b * 0.32; // keep every tint a green: red and blue never exceed it
+    return new THREE.Color(g * (0.78 + a * 0.2), g, g * (0.62 + a * 0.22));
   };
   // shelterbelt along the western and part of the northern edge of the field
   for (let z = FIELD.z0 - 20; z < FIELD.z1 + 20; z += 4.5) {
