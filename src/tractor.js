@@ -137,7 +137,7 @@ function makeTextures(aniso) {
     const S = 512;
     const map = pixels(S, S, (u, v, o) => {
       const n1 = fbm(u, v, 3, 4, 1), n2 = fbm(u, v, 14, 3, 5);
-      const chip = sstep(0.76, 0.8, fbm(u, v, 40, 3, 9)) * sstep(0.5, 0.66, n1) * 0.8;
+      const chip = sstep(0.81, 0.86, fbm(u, v, 40, 3, 9)) * sstep(0.5, 0.66, n1) * 0.5;
       const streak = fbm(u * 6, v * 0.35, 4, 2, 31);
       const sh = 0.9 + 0.13 * n1 - 0.06 * n2 - 0.05 * sstep(0.55, 0.8, streak);
       o[0] = sh + (0.5 - sh) * chip;
@@ -146,16 +146,16 @@ function makeTextures(aniso) {
     });
     const orm = pixels(S, S, (u, v, o) => {
       const n1 = fbm(u, v, 3, 4, 1), n2 = fbm(u, v, 14, 3, 5), fine = fbm(u, v, 96, 2, 3);
-      const chip = sstep(0.76, 0.8, fbm(u, v, 40, 3, 9)) * sstep(0.5, 0.66, n1) * 0.8;
+      const chip = sstep(0.81, 0.86, fbm(u, v, 40, 3, 9)) * sstep(0.5, 0.66, n1) * 0.5;
       o[0] = 0.5 - chip * 0.35;
       o[1] = 0.2 + 0.2 * n2 + 0.14 * n1 + 0.05 * fine + chip * 0.5;
       o[2] = 0;
     });
     const r = rng(7);
-    scratches(map.ctx, S, 90, 'rgba(255,255,255,0.10)', 1, r);
-    scratches(map.ctx, S, 40, 'rgba(40,30,20,0.10)', 1.2, r);
+    scratches(map.ctx, S, 40, 'rgba(255,255,255,0.07)', 1, r, 0.09);
+    scratches(map.ctx, S, 16, 'rgba(40,30,20,0.07)', 1.2, r, 0.09);
     const r2 = rng(7);
-    scratches(orm.ctx, S, 90, 'rgba(128,220,0,0.35)', 1, r2);
+    scratches(orm.ctx, S, 40, 'rgba(128,220,0,0.3)', 1, r2, 0.09);
     T.paint = texture(map.cv, true, aniso);
     T.paintOrm = texture(orm.cv, false, aniso);
   }
@@ -245,7 +245,7 @@ function makeTextures(aniso) {
         dust = 0.3 + 0.25 * n + dust * 0.6;
         dust *= 1 - 0.86 * wiped;
         dust += 0.12 * sstep(0.455, 0.47, r) * sstep(0.5, 0.48, r) * sstep(0, 0.05, dy); // the rim of muck at the end of the sweep
-      } else dust *= 0.55 + 0.9 * n;
+      } else dust *= (0.55 + 0.9 * n) * 0.6;
       // a faint diagonal band of reflected sky stands in for the real reflection
       const refl = 0.05 * sstep(0.55, 1, Math.sin((x * 0.9 + y * 0.55) * 7 + 0.6)) * (0.6 + 0.8 * fbm(x, y, 3, 2, 131));
       const film = clamp(0.025 + dust * 0.3, 0, 0.55);
@@ -920,8 +920,8 @@ export function buildTractor(renderer) {
     // headlamps in pods either side of the nose
     for (const sx of [-1, 1]) {
       const c = V(sx * 0.445, 1.36, -2.3);
-      add('paint', lathe([[0, 0.13], [0.05, 0.12], [0.085, 0.07], [0.092, 0.0], [0.086, -0.012]], 18).rotateX(Math.PI / 2).translate(c.x, c.y, c.z), BLUE);
-      add('skin', new THREE.TorusGeometry(0.089, 0.011, 8, 22).translate(c.x, c.y, c.z - 0.012), CHROME, { pal: 2 });
+      add('paint', lathe([[0.086, -0.012], [0.092, 0.0], [0.085, 0.07], [0.05, 0.12], [0, 0.13]], 18).rotateX(Math.PI / 2).translate(c.x, c.y, c.z), BLUE);
+      add('skin', new THREE.TorusGeometry(0.087, 0.007, 8, 22).translate(c.x, c.y, c.z - 0.012), CHROME, { pal: 2 });
       add('lamp', new THREE.CircleGeometry(0.086, 20).rotateY(Math.PI).translate(c.x, c.y, c.z - 0.012), null, { cell: 0 });
       add('metal', rod(V(sx * 0.32, 1.3, -2.24), V(c.x, c.y - 0.03, c.z + 0.07), 0.016, 8), BLACK);
     }
@@ -937,7 +937,7 @@ export function buildTractor(renderer) {
   // ---- exhaust and air pre-cleaner
   {
     const [ex, ey, ez] = EXHAUST;
-    add('metal', lathe([[0.026, 1.46], [0.03, 1.56], [0.058, 1.61], [0.06, 1.64], [0.06, 1.96], [0.056, 1.99], [0.03, 2.03], [0.026, 2.04], [0.026, ey], [0.021, ey], [0.021, ey - 0.05]], 16).translate(ex, 0, ez), '#3d2f27', { rust: 1.6, dust: 0.3 });
+    add('metal', lathe([[0.026, 1.46], [0.03, 1.56], [0.058, 1.61], [0.06, 1.64], [0.06, 1.96], [0.056, 1.99], [0.03, 2.03], [0.026, 2.04], [0.026, ey], [0.021, ey], [0.021, ey - 0.05]], 16).translate(ex, 0, ez), '#6a4a37', { rust: 1.6, dust: 0.5 });
     add('metal', new THREE.TorusGeometry(0.061, 0.005, 6, 18).rotateX(Math.PI / 2).translate(ex, 1.7, ez), BLACK);
     add('metal', new THREE.TorusGeometry(0.061, 0.005, 6, 18).rotateX(Math.PI / 2).translate(ex, 1.91, ez), BLACK);
     add('paint', new THREE.TorusGeometry(0.05, 0.012, 6, 16).rotateX(Math.PI / 2).translate(ex, 1.52, ez), BLUE);
@@ -949,9 +949,9 @@ export function buildTractor(renderer) {
     const ax = -0.24, az = -1.62;
     add('metal', lathe([[0.034, 1.5], [0.034, 1.8], [0.05, 1.82]], 12).translate(ax, 0, az), BLACK);
     add('paint', new THREE.TorusGeometry(0.05, 0.012, 6, 16).rotateX(Math.PI / 2).translate(ax, 1.535, az), BLUE);
-    add('paint', lathe([[0.05, 1.82], [0.09, 1.835], [0.094, 1.86], [0.094, 1.93], [0.085, 1.945]], 18).translate(ax, 0, az), C('#b9b29a'));
-    add('metal', lathe([[0.1, 1.935], [0.102, 1.955], [0.08, 1.985], [0.03, 2.0], [0, 2.002]], 18).translate(ax, 0, az), BLACK, { rust: 0.5 });
-    add('skin', cyl(0.012, 0.022, 6).translate(ax, 2.01, az), CHROME, { pal: 2 });
+    add('paint', lathe([[0.045, 1.82], [0.072, 1.832], [0.076, 1.85], [0.076, 1.905], [0.07, 1.917]], 18).translate(ax, 0, az), C('#a59e88'));
+    add('metal', lathe([[0.08, 1.91], [0.082, 1.925], [0.066, 1.948], [0.026, 1.96], [0, 1.962]], 18).translate(ax, 0, az), C('#2b2c2e'), { rust: 0.5 });
+    add('skin', cyl(0.01, 0.018, 6).translate(ax, 1.968, az), CHROME, { pal: 2 });
   }
 
   // ---- fuel tank, battery box, steps
@@ -1070,27 +1070,40 @@ export function buildTractor(renderer) {
       }
       add('paint', g, CREAM, { crease: 0.7 });
       add('soft', rb(1.1, 0.02, len - 0.06, 0.008, 1).translate(0, ROOF - 0.005, midZ), C('#3a3632'), { in: true }); // headlining
+      add('soft', rb(1.3, 0.012, 0.3, 0.004, 1).translate(0, ROOF + 0.004, ZF - 0.2), C('#2c2a27'), { in: true }); // underside of the overhang
       add('paint', ext(ringShape(1.4, 1.72, 0.17, 0.03), 0.03, 0.01, 2, 1, 8).rotateX(-Math.PI / 2).translate(0, ROOF + 0.015, midZ - 0.07), CREAM, { crease: 0.7 }); // gutter
     }
     // work lamps under the roof edge, beacon, cab lamp
-    for (const [x, z, dir] of [[-0.5, ZF - 0.1, -1], [0.5, ZF - 0.1, -1], [0.42, ZR + 0.05, 1]]) {
-      add('soft', rb(0.13, 0.09, 0.07, 0.02, 1).translate(x, ROOF - 0.045, z), PLASTIC);
-      add('lamp', new THREE.PlaneGeometry(0.11, 0.07).rotateY(dir < 0 ? Math.PI : 0).translate(x, ROOF - 0.045, z + dir * 0.037), null, { cell: 3 });
+    for (const [x, z, dir] of [[-0.53, ZF - 0.12, -1], [0.53, ZF - 0.12, -1], [0.42, ZR + 0.05, 1]]) {
+      add('soft', rb(0.105, 0.065, 0.06, 0.016, 1).translate(x, ROOF - 0.026, z), C('#191a1b'));
+      add('lamp', new THREE.PlaneGeometry(0.088, 0.05).rotateY(dir < 0 ? Math.PI : 0).translate(x, ROOF - 0.026, z + dir * 0.032), null, { cell: 3 });
     }
     add('soft', cyl(0.05, 0.03, 12).translate(-0.4, ROOF + 0.135, 0.3), PLASTIC);
     add('lamp', lathe([[0.042, 0], [0.042, 0.06], [0.03, 0.085], [0, 0.092]], 12).translate(-0.4, ROOF + 0.15, 0.3), null, { cell: 2 });
     add('lamp', new THREE.CircleGeometry(0.045, 12).rotateX(Math.PI / 2).translate(0, ROOF - 0.018, -0.25), null, { cell: 6 });
     // wiper
-    add('metal', cyl(0.014, 0.03, 8).rotateX(Math.PI / 2).translate(0.3, SILL + 0.07, ZF - 0.03), BLACK);
-    add('metal', bar(V(0.3, SILL + 0.07, ZF - 0.04), V(-0.06, SILL + 0.1, ZF - 0.04), 0.012, 0.008, 0.003), BLACK);
-    add('soft', bar(V(-0.3, SILL + 0.085, ZF - 0.03), V(0.14, SILL + 0.115, ZF - 0.03), 0.012, 0.018, 0.003), BLACK, { dust: 0 });
+    add('metal', cyl(0.014, 0.03, 8).rotateX(Math.PI / 2).translate(0.3, SILL + 0.06, ZF - 0.03), BLACK);
+    add('metal', bar(V(0.3, SILL + 0.06, ZF - 0.04), V(-0.04, SILL + 0.078, ZF - 0.04), 0.01, 0.007, 0.003), BLACK);
+    add('soft', bar(V(-0.24, SILL + 0.068, ZF - 0.03), V(0.12, SILL + 0.086, ZF - 0.03), 0.009, 0.014, 0.003), BLACK, { dust: 0 });
     // mirrors on arms from the front pillars
     for (const sx of [-1, 1]) {
       const b = sx > 0 ? 'mirR' : 'mirL';
-      const arm = new THREE.CatmullRomCurve3([V(sx * 0.585, 2.36, ZF), V(sx * 0.72, 2.38, ZF - 0.05), V(sx * 0.86, 2.3, ZF - 0.07), V(sx * 0.86, 2.12, ZF - 0.07), V(sx * 0.72, 2.04, ZF - 0.05), V(sx * 0.6, 2.06, ZF)], false, 'catmullrom', 0.3);
+      const arm = new THREE.CatmullRomCurve3([V(sx * 0.585, 2.36, ZF), V(sx * 0.72, 2.38, ZF - 0.05), V(sx * 0.88, 2.3, ZF - 0.125), V(sx * 0.88, 2.12, ZF - 0.125), V(sx * 0.72, 2.04, ZF - 0.05), V(sx * 0.6, 2.06, ZF)], false, 'catmullrom', 0.3);
       add('skin', new THREE.TubeGeometry(arm, 20, 0.009, 6), BLACK, { bone: b, pal: 1 });
       add('skin', rb(0.16, 0.25, 0.035, 0.016, 2).rotateY(-sx * 0.35).translate(sx * 0.9, 2.2, ZF - 0.07), BLACK, { bone: b, pal: 1 });
-      add('skin', new THREE.PlaneGeometry(0.135, 0.225).translate(0, 0, 0.0185).rotateY(-sx * 0.35).translate(sx * 0.9, 2.2, ZF - 0.07), C('#c9d6de'), { bone: b, pal: 2 });
+      // No second view of the world is drawn for these: the glass carries what a mirror
+      // angled back along the tractor would show, in bands: sky, the far tree line, the crop.
+      // stops down the glass: [share of the height from the top, colour]
+      const STOPS = [[0, '#7fa9d6'], [0.34, '#b7cfe3'], [0.47, '#dfe5e1'], [0.475, '#34502b'], [0.5, '#3f5c2e'], [0.505, '#c2a024'], [0.62, '#a8952a'], [0.78, '#6f8a2e'], [1, '#3f6426']];
+      const N = 26, ca = new THREE.Color(), cb = new THREE.Color();
+      for (let k = 0; k < N; k++) {
+        const t = (k + 0.5) / N;
+        let i = 0;
+        while (i < STOPS.length - 2 && STOPS[i + 1][0] <= t) i++;
+        const col = ca.set(STOPS[i][1]).clone().lerp(cb.set(STOPS[i + 1][1]), clamp((t - STOPS[i][0]) / (STOPS[i + 1][0] - STOPS[i][0]), 0, 1));
+        const h = 0.225 / N;
+        add('skin', new THREE.PlaneGeometry(0.135, h * 1.02).translate(0, 0.1125 - (k + 0.5) * h, 0.0185).rotateY(-sx * 0.35).translate(sx * 0.9, 2.2, ZF - 0.07), col, { bone: b, pal: 1 });
+      }
     }
     // aerial
     add('skin', lathe([[0.016, 0], [0.016, 0.02], [0.008, 0.04], [0.004, 0.045]], 8).translate(0.5, ROOF + 0.115, 0.36), BLACK, { pal: 1 });
@@ -1104,7 +1117,8 @@ export function buildTractor(renderer) {
   {
     const I = { in: true };
     // dashboard under the windscreen
-    add('soft', rb(1.12, 0.035, 0.22, 0.012, 1).translate(0, SILL + 0.022, ZF + 0.13), PLASTIC, I);
+    add('soft', rb(1.12, 0.035, 0.22, 0.012, 1).translate(0, SILL + 0.022, ZF + 0.13), C('#3b3a36'), { in: true, dust: 0.8 });
+    add('soft', rb(0.13, 0.012, 0.09, 0.005, 1).rotateY(0.3).translate(-0.4, SILL + 0.045, ZF + 0.13), C('#8d8a7a'), I); // a rag left on the shelf
     add('soft', rb(0.62, 0.24, 0.2, 0.05, 2).translate(0, 1.62, ZF + 0.14), PLASTIC, I);
     add('lamp', new THREE.PlaneGeometry(0.34, 0.15).rotateX(-0.45).translate(0, 1.665, ZF + 0.248), null, { cell: 4, span: 2 });
     add('soft', ext(ringShape(0.38, 0.19, 0.03, 0.02), 0.03, 0.008, 2).rotateX(-0.45).translate(0, 1.665, ZF + 0.25), PLASTIC, { in: true, crease: 0.7 });
@@ -1120,7 +1134,7 @@ export function buildTractor(renderer) {
         q.push(cap(V(0, -0.035, 0), V(Math.cos(a) * 0.185, 0, Math.sin(a) * 0.185), 0.011, 6));
       }
       q.push(lathe([[0, -0.06], [0.04, -0.055], [0.045, -0.03], [0.03, -0.012], [0, -0.008]], 14));
-      for (const g of q) add('skin', g.rotateX(0.67).translate(STEER_HUB.x, STEER_HUB.y, STEER_HUB.z), C('#141415'), { bone: 'steer', pal: 1 });
+      for (const g of q) add('skin', g.rotateX(0.67).translate(STEER_HUB.x, STEER_HUB.y, STEER_HUB.z), C('#2b2a28'), { bone: 'steer', pal: 1 });
       add('skin', sph(0.022, 10, 8).translate(0.165, 0.035, 0.095).rotateX(0.67).translate(STEER_HUB.x, STEER_HUB.y, STEER_HUB.z), C('#7b1f17'), { bone: 'steer', pal: 1 });
     }
     // seat on its spring

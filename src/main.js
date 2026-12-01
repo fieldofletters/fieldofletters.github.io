@@ -218,7 +218,7 @@ const zoom = (k) => (state.dist = Math.max(4.5, Math.min(26, state.dist * k)));
 const toggleCab = () => {
   state.cab = !state.cab;
   intro = 0;
-  state.pitch = state.cab ? -0.08 : -0.3;
+  state.pitch = state.cab ? -0.17 : -0.3; // far enough down to see the wheel and the dials
   state.yaw = tractor.state.heading;
 };
 // The engine can be switched off. Stopped and silent, the field comes forward: the recordings
@@ -323,7 +323,8 @@ function frame() {
     camera.position.y = Math.max(camera.position.y, heightAt(camera.position.x, camera.position.z) + 0.5);
   }
   camera.rotation.set(pitch, yaw, 0);
-  if (inField(tx, tz) && Math.abs(ts.speed) > 0.05) trample.stamp(tx, tz, ts.heading, 1.1, 2.0, Math.sign(ts.speed));
+  // (also at a standstill, so no flower stands up through the bonnet or the cab floor)
+  if (inField(tx, tz)) trample.stamp(tx, tz, ts.heading, 1.1, 2.1, Math.sign(ts.speed) || 1);
   camera.updateMatrixWorld();
 
   // keep the shadow map centred on the action, snapped to whole metres to stop it crawling
