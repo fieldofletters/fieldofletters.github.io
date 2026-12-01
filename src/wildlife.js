@@ -488,6 +488,37 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
   const wingMat = posed(new THREE.MeshLambertMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide }), { atlas: true });
   const wingDepth = posed(new THREE.MeshDepthMaterial({ map: atlas, alphaTest: 0.5, side: THREE.DoubleSide }), { depth: true, atlas: true });
 
+  // ---- the tractor is solid to everything that lives here
+  // Its pose is handed to update() each frame. The body is taken as an egg standing on the
+  // ground: nothing flies through the cab or the bonnet, and nothing on foot walks through it.
+  const T = { x: 0, y: 0, z: 0, c: 1, s: 0, mx: 0, mz: 0 };
+  const BODY = { cz: -1.0, cy: 1.45, rx: 1.3, ry: 1.8, rz: 2.5 }; // centre (ahead of the rear axle, above the ground) and radii
+  // Is p inside the body, grown by margin m? With move, p is also carried out to its surface.
+  const inBody = (p, m = 0.25, move = false) => {
+    const dx = p.x - T.x, dz = p.z - T.z;
+    const lx = dx * T.c - dz * T.s, lz = dx * T.s + dz * T.c - BODY.cz;
+    const ly = Math.max(0, p.y - T.y - BODY.cy); // below the middle it is a plain wall, so nothing is pressed into the ground
+    const q = Math.hypot(lx / (BODY.rx + m), ly / (BODY.ry + m), lz / (BODY.rz + m));
+    if (q >= 1) return false;
+    if (move) {
+      const k = 1 / Math.max(q, 0.08);
+      const nx = lx * k, nz = lz * k + BODY.cz;
+      p.x = T.x + nx * T.c + nz * T.s;
+      p.z = T.z - nx * T.s + nz * T.c;
+      if (ly > 0) p.y = T.y + BODY.cy + ly * k;
+    }
+    return true;
+  };
+  const clearOf = (p, m) => inBody(p, m, true);
+  // the same for an animal on foot: a circle on the ground around the tractor's middle
+  const standOff = (p, r) => {
+    const dx = p.x - T.mx, dz = p.z - T.mz, d = Math.hypot(dx, dz);
+    if (d >= r) return;
+    const k = r / Math.max(d, 0.05);
+    p.x = T.mx + dx * k;
+    p.z = T.mz + dz * k;
+  };
+
   const vel = new THREE.Vector3(); // smoothed focus velocity
   const last = new THREE.Vector3();
   let started = false;
@@ -559,6 +590,11 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
         bob = b.glide ? 0 : -Math.cos(b.phase) * b.size * 0.45; // each downstroke tosses the body up
         roll = 0.35 * Math.sin(t * 3.1 + b.ph);
       }
+      if (clearOf(p)) {
+        // brushed aside by the tractor: off the flower and away
+        b.perch = 0; b.landing = false; b.cool = R(10, 40);
+        b.want = Math.atan2(p.x - T.mx, p.z - T.mz); b.turnT = 0.5;
+      }
       bFlock.place(i, p.x, p.y + bob, p.z, b.yaw, pitch, roll, b.size);
       bFlock.pose(i, wing);
     }
@@ -592,7 +628,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       const b = bees[i], p = b.pos;
       b.tm -= dt;
       const far = Math.hypot(b.st.x - cx, b.st.z - cz) > 11;
-      if (!b.born || far || (!b.fly && b.tm <= 0)) {
+      if (!b.born || far || (!b.fly && b.tm <= 0) || inBody(b.st, 0.4)) {
         station(b, cx, cz, focus);
         if (!b.born || p.distanceTo(b.st) > 14) { p.copy(b.st); b.fly = false; b.tm = R(1, 5); } else b.fly = true;
         b.born = true;
@@ -608,6 +644,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
           p.y += dy * k + Math.cos(t * 7 + b.ph) * 0.35 * dt + (d > 0.6 ? 0.5 * dt : 0);
           b.yaw = Math.atan2(dx, dz);
         }
+        clearOf(p, 0.15); // round the cab, never through it
         x = p.x; y = p.y; z = p.z;
       } else {
         // working the disc: small restless movements, facing the east-looking flower head
@@ -642,17 +679,21 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       // wandering turns, pulled back toward the tractor (it flushes the insects)
       let w = 1.1 * Math.sin(t * 0.63 + s.ph) + 0.9 * Math.sin(t * 1.47 + s.ph * 2.3) + 0.5 * Math.sin(t * 2.9 + s.ph * 5);
       if (d > 48) w = clamp(angDiff(Math.atan2(dx, dz), s.yaw) * 1.6, -1.9, 1.9);
+      // they hawk close past the tractor but bank away rather than meet it
+      const near = d < 9 && Math.abs(angDiff(Math.atan2(dx, dz), s.yaw)) < 1.1;
+      if (near) w = angDiff(Math.atan2(dx, dz), s.yaw) > 0 ? -2.6 : 2.6;
       s.w = ease(s.w, w, 4, dt);
       s.yaw += s.w * dt;
       const g = heightAt(p.x, p.z) + (inField(p.x, p.z) ? 1.9 : 0.2);
       const swoop = 0.5 + 0.5 * Math.sin(t * 0.55 + s.ph * 3);
-      const target = g + 0.7 + 6.5 * swoop * swoop + 1.2 * Math.sin(t * 1.9 + s.ph);
+      const target = g + 0.7 + 6.5 * swoop * swoop + 1.2 * Math.sin(t * 1.9 + s.ph) + (near ? 3.5 : 0);
       const vy = clamp((target - p.y) * 1.6, -5, 4);
       s.vy = ease(s.vy, vy, 3, dt);
       const sp = s.speed - s.vy * 0.5;
       p.x += Math.sin(s.yaw) * sp * dt;
       p.z += Math.cos(s.yaw) * sp * dt;
       p.y = Math.max(g + 0.35, p.y + s.vy * dt);
+      clearOf(p, 0.7);
       // bursts of flapping between glides
       const flap = Math.sin(t * 1.3 + s.ph * 4) + 0.6 * Math.sin(t * 3.1 + s.ph) > -0.25;
       if (flap) s.phase += dt * 8 * TAU;
@@ -725,6 +766,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       if (s.speed > 0.05) s.yaw += angDiff(s.want, s.yaw) * Math.min(1, dt * 2);
       p.x += Math.sin(s.yaw) * s.speed * dt;
       p.z += Math.cos(s.yaw) * s.speed * dt;
+      standOff(p, 3.4);
       p.y = heightAt(p.x, p.z);
       s.phase += (s.speed / 0.72) * TAU * dt;
       s.neck = ease(s.neck, neck, 3.5, dt);
@@ -847,6 +889,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       front = -0.75 * k * Math.sin(H.phase + 1.3);
       ears = -0.95 * k;
     }
+    if (H.mode !== 'hidden') standOff(p, 3.0);
     p.y = heightAt(p.x, p.z);
     hareFlock.place(0, p.x, p.y + y, p.z, H.yaw, pitch, 0, H.mode === 'hidden' ? 0 : 1.12);
     hareFlock.pose(0, front, hind, 0, ears);
@@ -915,6 +958,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       if (d.speed > 0.05 || d.mode === 'alert' || d.mode === 'wait') d.yaw += angDiff(d.want, d.yaw) * Math.min(1, dt * turn * (d.speed > 0.05 ? 1 : 0.5));
       p.x += Math.sin(d.yaw) * d.speed * dt;
       p.z += Math.cos(d.yaw) * d.speed * dt;
+      standOff(p, 3.6);
       p.y = heightAt(p.x, p.z);
       d.neck = ease(d.neck, neck, 4, dt);
       // trot: diagonal pairs of legs swing together, with a spring in the back
@@ -931,7 +975,12 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
 
   void sunDir; // lighting comes from the scene's own sun; nothing here needs the direction yet
 
-  function update(dt, t, focus, camera) {
+  function update(dt, t, focus, camera, body) {
+    if (body) {
+      T.x = body.x; T.y = body.y; T.z = body.z;
+      T.c = Math.cos(body.heading); T.s = Math.sin(body.heading);
+      T.mx = T.x + BODY.cz * T.s; T.mz = T.z + BODY.cz * T.c;
+    }
     if (!started) last.copy(focus);
     if (dt > 0) {
       const k = Math.min(1, dt * 2);

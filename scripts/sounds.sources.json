@@ -24,7 +24,7 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:Common_Quail_(Coturnix_coturnix)_(W1CDR0001390_BD1).ogg",
   "url": "https://upload.wikimedia.org/wikipedia/commons/7/77/Common_Quail_%28Coturnix_coturnix%29_%28W1CDR0001390_BD1%29.ogg",
-  "filter": "highpass=f=600,lowpass=f=6000",
+  "filter": "highpass=f=900,lowpass=f=5000,afftdn=nr=18:nf=-40",
   "trim": null,
   "inUkraine": false,
   "loop": false
@@ -69,7 +69,7 @@
   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "page": "https://commons.wikimedia.org/wiki/File:GoldenOriole_OriolusOriolus_song_Slovakia_OlympusDM550.ogg",
   "url": "https://upload.wikimedia.org/wikipedia/commons/e/ee/GoldenOriole_OriolusOriolus_song_Slovakia_OlympusDM550.ogg",
-  "filter": "highpass=f=600,lowpass=f=5000,afftdn=nr=10",
+  "filter": "highpass=f=700,lowpass=f=4500,afftdn=nr=20:nf=-35",
   "trim": [
    0,
    60

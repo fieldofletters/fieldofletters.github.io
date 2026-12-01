@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
 import { heightAt, inField, FIELD, VERGE_HALF, TRACK_HALF, sunVector } from './world.js';
+import { pushOut } from './obstacles.js';
 
 // A plain, slightly old, well-loved mid-size farm tractor (no particular make).
 // Forward is -Z; the origin sits on the ground under the middle of the rear axle.
@@ -1379,6 +1380,7 @@ export function buildTractor(renderer) {
   };
 
   const wh = [1e9, 1e9, 1e9, 1e9]; // eased ground height under each wheel
+  const bump = { x: 0, z: 0 };
 
   // little springs for everything that wobbles
   const spr = () => ({ x: 0, v: 0 });
@@ -1427,6 +1429,21 @@ export function buildTractor(renderer) {
     const lim = 900;
     s.x = Math.max(FIELD.x0 - lim, Math.min(FIELD.x1 + lim, s.x));
     s.z = Math.max(FIELD.z0 - lim, Math.min(FIELD.z1 + lim, s.z));
+    // tree trunks are solid: the nose and the tail are each a disc that cannot enter one.
+    // Whatever speed was carrying the tractor into the trunk is lost; it can still slide past.
+    for (const lz of [-WHEELBASE - 0.25, -WHEELBASE / 2, 0.15]) {
+      const [wx, wz] = toWorld(0, lz);
+      bump.x = wx; bump.z = wz;
+      const n = pushOut(bump, 0.95);
+      if (!n) continue;
+      s.x += bump.x - wx;
+      s.z += bump.z - wz;
+      const into = -(-Math.sin(s.heading) * n.x - Math.cos(s.heading) * n.z) * Math.sign(s.speed || 1); // 1: driving straight at it
+      if (into > 0) {
+        if (Math.abs(s.speed) > 1.2) s.vPitch += -Math.sign(s.speed) * Math.min(0.5, Math.abs(s.speed) * 0.08) * into; // the cab nods with the knock
+        s.speed *= 1 - Math.min(1, into * 1.4);
+      }
+    }
     s.spin += (s.speed * dt) / REAR_R;
     if (Math.abs(s.spin) > 1e4) s.spin = 0;
     if (dt > 1e-4) an.acc += ((s.speed - v0) / dt - an.acc) * Math.min(1, dt * 8);

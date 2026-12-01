@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { CELLS, cellUV } from './atlas.js';
 import { Geo } from './vegetation.js';
 import { heightAt, woodAt, hash2, mulberry, FIELD } from './world.js';
+import { addObstacle } from './obstacles.js';
 
 // A tree is a trunk that forks into a few tapering limbs, with sprays of leaves hung
 // in lobes along and around those limbs. Unit height; instances scale it.
@@ -138,6 +139,8 @@ export function buildTrees(scene, mat, quality = 1) {
     q.setFromAxisAngle(up, hash2(Math.round(x * 7), Math.round(z * 7), 5) * 6.28);
     m.compose(new THREE.Vector3(x, heightAt(x, z) - 0.3, z), q, new THREE.Vector3(w, h, w));
     set.list.push({ m: m.clone(), tint });
+    // within reach of the tractor the trunk is solid (about a fortieth of the tree's height across)
+    if (Math.abs(x) < 1700 && Math.abs(z) < 1700) addObstacle(x, z, Math.max(0.22, w * 0.024));
   };
   const tintOf = (i, j) => {
     const a = hash2(i, j, 21);

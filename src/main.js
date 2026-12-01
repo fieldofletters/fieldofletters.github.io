@@ -17,6 +17,7 @@ import { createPostFX } from './postfx.js';
 import { createMeadow } from './meadow.js';
 import { createClouds } from './clouds.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
+import { pushOut } from './obstacles.js';
 import { buildNightSky } from './nightsky.js';
 
 const params = new URLSearchParams(location.search);
@@ -292,6 +293,7 @@ function frame() {
       pitch += (Math.atan2(ay, Math.hypot(ax, az)) - pitch) * k;
       camera.position.lerp(titlePos, k);
     }
+    pushOut(camera.position, 0.7); // the camera goes round a trunk, not through it
     camera.position.y = Math.max(camera.position.y, heightAt(camera.position.x, camera.position.z) + 0.5);
   }
   camera.rotation.set(pitch, yaw, 0);
@@ -314,7 +316,7 @@ function frame() {
   field.update(camera);
   meadow.update(camera);
   clouds?.update(t, camera, sunDir, light);
-  wildlife.update(dt, t, focus, camera);
+  wildlife.update(dt, t, focus, camera, ts);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
 
   if (audio) {
