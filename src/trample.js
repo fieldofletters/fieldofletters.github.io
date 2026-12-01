@@ -25,7 +25,19 @@ export function makeTrample() {
   const k = N / size;
   let lastX = 1e9;
   let lastZ = 1e9;
+  // which square metres have been driven over (for whoever needs to know without reading the texture)
+  const M = Math.ceil(size);
+  const flat = new Uint8Array(M * M);
   return {
+    // has the crop at (x, z) already been driven flat?
+    isFlat(x, z) {
+      const i = Math.floor(x - x0), j = Math.floor(z - z0);
+      return i < 0 || j < 0 || i >= M || j >= M ? false : flat[j * M + i] === 1;
+    },
+    mark(x, z) {
+      const i = Math.floor(x - x0), j = Math.floor(z - z0);
+      if (i >= 0 && j >= 0 && i < M && j < M) flat[j * M + i] = 1;
+    },
     // stamp a rectangle centred at (x, z), pointing along heading
     stamp(x, z, heading, halfWidth, halfLength, dirSign) {
       if (Math.hypot(x - lastX, z - lastZ) < 0.35) return;

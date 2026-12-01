@@ -21,7 +21,7 @@ const smooth = (a, b, x) => {
 };
 
 export const SOURCES = [
-  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'music',
+  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'crop', 'music',
 ];
 
 // small deterministic PRNG so offline renders are reproducible
@@ -98,12 +98,14 @@ export function makePluck(ctx, freq, R = Math.random) {
   return { buf, rate: (freq * (N + S)) / sr };
 }
 
-// The diesel's pressure wave over one full four-stroke cycle: four firings, none quite alike.
+// The diesel's pressure wave over one full four-stroke cycle. It is an in-line four, so the
+// firings fall evenly, a quarter of the cycle apart; an old engine's cylinders are not equally
+// strong, which is all that keeps it from being a plain tone.
 function makeEngineWave(ctx) {
   const M = 2048;
   const H = 200;
   const w = new Float32Array(M);
-  const fires = [[0, 1], [0.256, 0.8], [0.496, 0.93], [0.759, 0.72]];
+  const fires = [[0, 1], [0.25, 0.84], [0.5, 0.95], [0.75, 0.8]];
   for (const [pos, amp] of fires) {
     for (let i = 0; i < M; i++) {
       let x = i / M - pos;
@@ -675,7 +677,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     const eng = G(0);
     const osc = ctx.createOscillator();
     osc.setPeriodicWave(makeEngineWave(ctx));
-    osc.frequency.value = 20 / 4;
+    osc.frequency.value = 22 / 4;
     const jitter = G(0.06);
     chain(drift(7), jitter, osc.frequency);
     const tone = F('lowpass', 330, 0.5);
@@ -713,9 +715,15 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     const puffGate = G(0);
     rect.connect(knockGate.gain);
     rect.connect(puffGate.gain);
-    const knock = G(0.25);
-    const knockLP = F('lowpass', 1500, 0.5);
-    chain(noise(), F('bandpass', 760, 0.8), knockGate, knock, knockLP, eng);
+    // Direct injection into an open chamber knocks hard: a sharp rap with each firing, well
+    // up in the low kilohertz, and over it the dry tick of tappets and the injection pump.
+    const knock = G(0.26);
+    const knockLP = F('lowpass', 3000, 0.5);
+    chain(noise(), F('bandpass', 1500, 0.7), knockGate, knock, knockLP, eng);
+    const clatter = G(0.05);
+    const clatterGate = G(0);
+    rect.connect(clatterGate.gain);
+    chain(noise(), F('bandpass', 3600, 1.4), clatterGate, clatter, eng);
     chain(noise(), F('lowpass', 260, 0.6), puffGate, G(1.4), eng);
     // a steady rumble under the pulses, so the gaps between firings are not dead silence
     chain(noise(), F('lowpass', 150, 0.7), F('highpass', 40), G(0.11), eng);
@@ -728,12 +736,14 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       lastEng = t;
       revs = clamp(+revs || 0, 0, 1.6);
       load = clamp(+load || 0, 0, 1);
-      const f = 20 + revs * 31; // firing rate, Hz
+      // Two firings a turn: about 650 rpm at idle is 22 a second, the governed 2200 rpm is 73.
+      const f = 22 + Math.min(1, revs) * 51; // firing rate, Hz
       if (on) osc.frequency.setTargetAtTime(f / 4, t, 0.18); // once stopped, the dying sag is left alone
       jitter.gain.setTargetAtTime((f / 4) * 0.012, t, 0.2);
-      tone.frequency.setTargetAtTime(330 + revs * 240 + load * 480, t, 0.25);
-      knock.gain.setTargetAtTime(0.22 + load * 0.45 + revs * 0.08, t, 0.2);
-      knockLP.frequency.setTargetAtTime(1300 + load * 1300, t, 0.25);
+      tone.frequency.setTargetAtTime(420 + revs * 380 + load * 520, t, 0.25);
+      knock.gain.setTargetAtTime(0.26 + load * 0.4 + revs * 0.1, t, 0.2);
+      knockLP.frequency.setTargetAtTime(3000 + load * 1800, t, 0.25);
+      clatter.gain.setTargetAtTime(0.05 + revs * 0.05 - load * 0.02, t, 0.2);
       eng.gain.setTargetAtTime(on ? 0.24 + load * 0.09 : 0, t, on ? 0.25 : 0.5);
       if (on !== running) {
         running = on;
@@ -800,7 +810,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   // A few phrases grown from one random motif, then a long silence. No fixed melody exists
   // anywhere in this file: every figure is drawn fresh from the step and rhythm tables.
   const music = { on: opts.music !== false, section: null };
-  const musicVol = opts.musicVolume ?? 0.6;
+  const musicVol = opts.musicVolume ?? 0.45; // it sits under the field, never over it
   const musicBus = G(music.on ? musicVol : 0);
   const uiBus = G(1);
   let setMusic = (on) => (music.on = !!on);
@@ -864,7 +874,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     };
 
     // two pad layers that hand over to each other, so a chord can change without a glide
-    const padBus = G(1);
+    const padBus = G(0.3); // barely there: the plucked strings carry it, the pad only keeps the key
     padBus.connect(musicBus);
     chain(padBus, G(0.5), verbBus);
     const padLayers = [0, 1].map(() => {
@@ -1013,6 +1023,53 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     };
   }
 
+  // --- the crop going down under the tractor: leaves and heads brushing along the bonnet, and
+  // stalks an inch thick breaking. k is how much standing crop is being met, 0..1.
+  let setCrop = () => {};
+  if (want('crop')) {
+    const brush = G(0);
+    const brushBP = F('bandpass', 2400, 0.6);
+    chain(noise(), F('highpass', 500), brushBP, brush, master);
+    const thrash = G(0); // the heavier, lower swish of whole plants folding
+    chain(noise(), F('bandpass', 520, 0.9), thrash, master);
+    let crop = 0;
+    let lastCrop = -1;
+    setCrop = (k, at) => {
+      const t = at ?? ctx.currentTime;
+      if (at === undefined && t - lastCrop < 0.06) return;
+      lastCrop = t;
+      crop = clamp(+k || 0, 0, 1);
+      brush.gain.setTargetAtTime(crop * 0.05, t, 0.12);
+      brushBP.frequency.setTargetAtTime(1700 + crop * 1500, t, 0.2);
+      thrash.gain.setTargetAtTime(crop * 0.035, t, 0.15);
+    };
+    const crackBuf = (() => {
+      const n = Math.floor(ctx.sampleRate * 0.06), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.exp(-i / (n * 0.16));
+      return b;
+    })();
+    voice('crop', 0, (t0) => {
+      if (crop < 0.03) return t0 + 0.12;
+      // a green stalk does not snap clean: a dull crack with a short tear after it
+      const src = ctx.createBufferSource();
+      src.buffer = crackBuf;
+      src.playbackRate.value = rand(0.55, 1.5);
+      const g = G(rand(0.03, 0.09) * (0.5 + 0.5 * crop));
+      chain(src, F('bandpass', rand(700, 2100), 1.1), g, pan(rand(-0.6, 0.6)), master);
+      src.start(t0);
+      if (R() < 0.35) {
+        const thud = ctx.createBufferSource();
+        thud.buffer = crackBuf;
+        thud.playbackRate.value = rand(0.2, 0.35);
+        chain(thud, F('lowpass', 240), G(rand(0.05, 0.1) * crop), master);
+        thud.start(t0 + rand(0, 0.02));
+      }
+      log.push({ name: 'crop', t: t0 });
+      // plants stand 28 cm apart in the row: the faster it goes, the closer the cracks come
+      return t0 + rand(0.5, 1.5) / (2 + crop * 22);
+    });
+  }
+
   // --- UI chimes: a soft mallet on a wooden bar (fundamental, a quick fourth partial, a tick)
   const mallet = (t, s, vel, decay, panV) => {
     const f = 293.66 * Math.pow(2, s / 12); // semitones above D4
@@ -1040,6 +1097,20 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       const [a, b] = COLLECT[collectIx++ % COLLECT.length];
       mallet(t, a, 0.12, 0.7, -0.1);
       mallet(t + 0.085, b, 0.14, 0.9, 0.1);
+    } else if (kind === 'pencil') {
+      // a few strokes of a pencil on paper: nothing in this field rings like a bell
+      let c = t;
+      for (let i = 0; i < 4; i++) {
+        const dur = rand(0.07, 0.16);
+        const g = G(0);
+        g.gain.setValueAtTime(0, c);
+        g.gain.linearRampToValueAtTime(rand(0.035, 0.06), c + 0.015);
+        g.gain.linearRampToValueAtTime(0, c + dur);
+        const n = noise(c);
+        n.stop(c + dur + 0.05);
+        chain(n, F('bandpass', rand(2600, 3800), 0.9), F('highpass', 1200), g, pan(-0.05 + i * 0.04), uiBus);
+        c += dur + rand(0.03, 0.09);
+      }
     } else if (kind === 'discover') {
       let c = t;
       [0, 7, 12, 14, 19].forEach((s, i) => {
@@ -1078,7 +1149,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
 
   return {
     ctx, master, output: clip, limiter, voices, log, stats,
-    setWind, setEngine, setMusic, setTimeOfDay, chime, scheduleUntil, tick,
+    setWind, setEngine, setCrop, setMusic, setTimeOfDay, chime, scheduleUntil, tick,
     get timeOfDay() { return tod; },
     get musicOn() { return music.on; },
   };
@@ -1132,6 +1203,7 @@ export function startAudio(opts = {}) {
     // per-frame controls are ignored while the clock is stopped, so nothing piles up
     setWind: (g) => running() && s.setWind(g),
     setEngine: (on, revs, load) => running() && s.setEngine(on, revs, load),
+    setCrop: (k) => running() && s.setCrop(k),
     chime: (kind) => !paused && s.chime(kind),
     setMusic: (on) => s.setMusic(on),
     setTimeOfDay: (k) => s.setTimeOfDay(k),

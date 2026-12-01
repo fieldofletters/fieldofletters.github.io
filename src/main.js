@@ -225,7 +225,8 @@ const toggleCab = () => {
 // are no longer masked, the animals settle nearer, and whatever is heard goes in the notebook.
 let engineOn = true;
 let quietFor = 0; // seconds at rest with the engine off
-const notebook = createNotebook({ store, clockText, onWrite: (page, how, first) => first && audio?.chime?.('discover') });
+let cropMet = 0; // 0..1: standing crop being driven down right now
+const notebook = createNotebook({ store, clockText, onWrite: (page, how, first) => first && audio?.chime?.('pencil') });
 const toggleEngine = () => {
   if (paused) return;
   engineOn = !engineOn;
@@ -325,6 +326,14 @@ function frame() {
   camera.rotation.set(pitch, yaw, 0);
   // (also at a standstill, so no flower stands up through the bonnet or the cab floor)
   if (inField(tx, tz)) trample.stamp(tx, tz, ts.heading, 1.1, 2.1, Math.sign(ts.speed) || 1);
+  // how much standing crop the leading end is meeting, for the sound of it going down
+  {
+    const [lx, lz] = tractor.toWorld(0, ts.speed >= 0 ? -tractor.WHEELBASE - 0.4 : 0.6);
+    const pace = Math.min(1, Math.abs(ts.speed) / 6);
+    const meeting = !inField(lx, lz) ? 0 : trample.isFlat(lx, lz) ? 0.12 * pace : pace;
+    cropMet += (meeting - cropMet) * Math.min(1, dt * 6);
+    if (inField(lx, lz) && Math.abs(ts.speed) > 0.05) for (const side of [-0.8, 0, 0.8]) trample.mark(...tractor.toWorld(side, ts.speed >= 0 ? -tractor.WHEELBASE - 0.4 : 0.6));
+  }
   camera.updateMatrixWorld();
 
   // keep the shadow map centred on the action, snapped to whole metres to stop it crawling
@@ -350,6 +359,7 @@ function frame() {
     audio.setWind(gustAt(camera.position.x, camera.position.z, t));
     audio.setTimeOfDay?.(light.dusk);
     audio.setEngine(engineOn, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
+    audio.setCrop?.(paused ? 0 : cropMet);
     if (!paused && fieldSound) {
       fieldSound.setCalm(calm);
       fieldSound.update(camera, focus, { dusk: light.dusk, hour });
