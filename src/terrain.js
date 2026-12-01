@@ -370,7 +370,9 @@ export function buildTerrain({ farRadius, shadowRadius }) {
         float soilBump = 0.055 * nFi.b + 0.04 * nSm.b + 0.012 * nMi.b + 0.01 * pebble;
 
         // --- grass: its colour from afar, and the sward seen from above
-        vec3 grass = mix(s(0.33, 0.44, 0.16), s(0.46, 0.50, 0.22), nMid.g) * (0.85 + 0.3 * fine);
+        // late July: dull olive, going to straw where the seed heads stand thick
+        vec3 grass = mix(s(0.36, 0.43, 0.17), s(0.50, 0.50, 0.24), nMid.g) * (0.85 + 0.3 * fine);
+        grass = mix(grass, s(0.60, 0.55, 0.31), 0.4 * smoothstep(0.4, 0.75, nMac.g));
         float blades = smoothstep(0.25, 0.6, nFi.r) * (0.6 + 0.4 * nMi.g);
         vec3 sward = mix(soil * 0.75, grass * 0.7, 0.45 + 0.55 * blades) * (0.8 + 0.4 * nMi.g);
         float swardBump = 0.03 * nFi.r + 0.02 * nSm.r + 0.01 * nMi.g;
@@ -384,39 +386,65 @@ export function buildTerrain({ farRadius, shadowRadius }) {
         float rowFade;
         vec3 near, far;
         float bump = soilBump;
+        // What a field shows from a distance. All of it is drawn in the field's own frame and
+        // each stripe settles to its average before it gets finer than a pixel, so nothing crawls.
+        float rwob = rc + 1.2 * (nMid.r - 0.5); // machines do not drive dead straight
+        float tramFade, passFade;
+        // tramlines: a pair of sprayer wheelings every 24 m
+        float tramD = abs(abs(fract(rwob / 24.0) - 0.5) * 24.0 - 0.9);
+        float tramW = fwidth(rc);
+        tramFade = clamp(1.3 - tramW / 6.0, 0.0, 1.0);
+        float tram = mix(0.03, 1.0 - smoothstep(0.16, 0.34 + tramW, tramD), tramFade) * min(1.0, 0.6 / (0.6 + tramW));
+        // one bout of the drill or the combine: alternate passes lie a shade lighter and darker
+        float pass = rowsOf(rwob + 2.0, 12.0, 0.5, passFade) - 0.5;
+        // headlands are worked round the field, not up and down it
+        float body = smoothstep(9.0, 13.0, cell.w);
+        tram *= body;
+        pass *= body;
+        // broad drifts of tone across a field: thin soil on the rises, lush hollows
+        float drift = 0.6 * nMac.g + 0.4 * nMid.b;
+        float patchy = smoothstep(0.35, 0.7, drift);
         if (kind < 0.5) { // ripe wheat
-          far = mix(s(0.80, 0.68, 0.38), s(0.72, 0.60, 0.34), nMid.r);
+          far = mix(s(0.78, 0.62, 0.25), s(0.70, 0.55, 0.23), nMid.r);
+          far = mix(far, s(0.84, 0.70, 0.36), 0.5 * patchy); // paler where it stands thin or has gone flat
+          far *= (1.0 + 0.07 * pass) * (1.0 - 0.3 * tram);
           near = mix(soil * 0.6, s(0.56, 0.47, 0.27), 0.45 + 0.3 * nFi.g);
         } else if (kind < 1.5) { // stubble
           float line = rowsOf(rc, 0.15, 0.4, rowFade);
           vec3 straw = mix(s(0.84, 0.74, 0.47), s(0.70, 0.60, 0.36), nFi.g) * (0.85 + 0.3 * nMi.r);
-          float litter = smoothstep(0.35, 0.65, nSm.g) * 0.35 + 0.25 * nMi.a * close;
+          // chopped straw lies thickest in a band behind the middle of each combine pass
+          float swath = rowsOf(rwob, 6.0, 0.3, passFade);
+          float litter = 0.26 * swath * body + 0.2 * smoothstep(0.3, 0.7, nMid.g) + 0.2 * smoothstep(0.35, 0.65, nSm.g) * close + 0.25 * nMi.a * close;
           far = mix(soil, straw, clamp(0.3 + 0.5 * line + litter, 0.0, 1.0));
+          far *= (1.0 + 0.08 * pass) * (0.93 + 0.14 * patchy);
           near = far;
           bump += 0.02 * line * rowFade;
           // the combine's wheelings
-          float wheel = rowsOf(rc + 3.0 * nMac.b, 6.0, 0.14, rowFade);
-          far *= 1.0 - 0.14 * wheel;
+          float wheel = rowsOf(rwob + 1.2, 6.0, 0.14, rowFade);
+          far *= 1.0 - 0.14 * wheel * body;
         } else if (kind < 2.5) { // maize
           float line = rowsOf(rc, 0.7, 0.5, rowFade);
-          far = s(0.20, 0.37, 0.13) * (0.9 + 0.25 * nSm.g);
+          far = mix(s(0.17, 0.30, 0.11), s(0.25, 0.36, 0.14), 0.5 * nSm.g + 0.5 * patchy);
+          far *= (0.82 + 0.36 * line) * (1.0 + 0.04 * pass);
           near = soil * (0.5 + 0.2 * line);
           bump += 0.03 * line * rowFade;
         } else if (kind < 3.5) { // hay meadow
-          far = grass * 1.05;
+          far = grass * (1.0 + 0.06 * pass);
           near = sward * 1.05;
           bump = swardBump;
         } else if (kind < 4.5) { // more sunflowers
-          far = canopy(p, 0.6 * nFi.g + 0.4 * nSm.r);
+          float line = rowsOf(rc, 0.7, 0.5, rowFade);
+          far = canopy(p, 0.6 * nFi.g + 0.4 * nSm.r) * (0.88 + 0.24 * line) * (1.0 - 0.25 * tram);
           near = soil * 0.5;
         } else if (kind < 5.5) { // soy
           float line = rowsOf(rc, 0.5, 0.5, rowFade);
-          far = s(0.28, 0.42, 0.17) * (0.9 + 0.25 * nSm.g);
+          far = mix(s(0.24, 0.36, 0.15), s(0.31, 0.40, 0.17), 0.5 * nSm.g + 0.5 * patchy);
+          far *= (0.9 + 0.2 * line) * (1.0 + 0.05 * pass) * (1.0 - 0.3 * tram);
           near = mix(soil * 0.6, far * 0.6, 0.3 * line);
         } else { // fallow: harrowed earth going green with weeds
-          float weeds = smoothstep(0.45, 0.7, nSm.g) * 0.6;
+          float weeds = smoothstep(0.45, 0.7, mix(drift, nSm.g, 0.5 + 0.5 * close)) * 0.6;
           float line = rowsOf(rc + 0.2 * nSm.r, 0.38, 0.5, rowFade);
-          far = mix(soil * (0.9 + 0.2 * line), grass * 0.8, weeds);
+          far = mix(soil * (0.9 + 0.2 * line) * (1.0 + 0.1 * pass), grass * 0.8, weeds);
           near = far;
           bump = mix(soilBump * 1.4 + 0.03 * line * rowFade, swardBump, weeds);
         }
@@ -478,12 +506,15 @@ export function buildTerrain({ farRadius, shadowRadius }) {
 
         // --- the stream: wet mud at the water's edge, dark bed beneath
         float hw = streamHalf(p.x);
-        if (av < hw + 2.5) {
-          float edge = av - hw + (nFi.r - 0.5) * 0.5;
-          vec3 mud = s(0.24, 0.20, 0.15) * (0.6 + 0.6 * clod);
-          col = mix(mud, col, smoothstep(0.1, 1.5, edge));
-          col = mix(s(0.10, 0.11, 0.08), col, smoothstep(-0.5, 0.1, edge));
-          bump = mix(soilBump * 0.6, bump, smoothstep(0.1, 1.5, edge));
+        if (av < hw + 3.5) {
+          float edge = av - hw + (nFi.r - 0.5) * 0.5 + (nSm.g - 0.5) * 0.9;
+          // trodden, drying mud up the bank; dark and wet where the water laps; silt under it
+          vec3 mud = s(0.34, 0.29, 0.21) * (0.6 + 0.6 * clod);
+          vec3 wet = s(0.19, 0.16, 0.12) * (0.7 + 0.4 * clod);
+          col = mix(mud, col, smoothstep(0.3, 2.3, edge));
+          col = mix(wet, col, smoothstep(-0.1, 0.8, edge));
+          col = mix(s(0.14, 0.13, 0.09), col, smoothstep(-0.7, 0.0, edge));
+          bump = mix(soilBump * 0.6, bump, smoothstep(0.3, 2.3, edge));
         }
 
         sfBumpH = bump;

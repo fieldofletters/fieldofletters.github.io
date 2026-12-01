@@ -46,7 +46,7 @@ function flower(g, name, x, z, h, r, seed, tint = [1.1, 1.1, 1.1]) {
 // fine sward close to the camera, with or without flowers
 function swardGeometry(variant) {
   const g = new Geo();
-  const base = [0.26, 0.36, 0.17], top = [0.6, 0.78, 0.4];
+  const base = [0.24, 0.3, 0.15], top = [0.6, 0.66, 0.34];
   const uv = cellOf(CELLS.grass);
   for (let k = 0; k < 4; k++) {
     const a = (k / 4) * Math.PI + 0.4 + variant;
@@ -81,7 +81,8 @@ function swardGeometry(variant) {
 // meadow grasses in seed
 function hayGeometry(detail) {
   const g = new Geo();
-  const base = [0.42, 0.5, 0.3], top = [1.02, 1.04, 0.96];
+  // late July: the sward has gone dull olive below, with straw-coloured seed heads above
+  const base = [0.36, 0.4, 0.25], top = [0.96, 0.9, 0.74];
   const n = detail ? 3 : 2;
   for (let k = 0; k < n; k++) {
     const a = (k / n) * Math.PI + 0.25;
@@ -119,9 +120,19 @@ function wheatGeometry(detail) {
 
 function maizeGeometry(detail) {
   const g = new Geo();
-  const base = [0.4, 0.46, 0.34], top = [1.0, 1.04, 0.92];
+  // dark July green, deepest in the shade low down
+  const base = [0.24, 0.3, 0.19], top = [0.74, 0.84, 0.6];
+  // the atlas tile has a broad tassel fan across its top 15%: the plant card stops below
+  // it, and the tassel is put back as a small card of its own
+  const leaves = (u, v) => tileUV('maize', u, 0.155 + 0.845 * v);
+  const tassel = (u, v) => tileUV('maize', 0.27 + 0.46 * u, 0.012 + 0.14 * v);
   const n = detail ? 3 : 2;
-  for (let k = 0; k < n; k++) card(g, tile('maize'), 0, 0, (k / n) * Math.PI + 0.3, 0.52, 2.3, 0, base, top, detail ? 2 : 1, 0.7);
+  for (let k = 0; k < n; k++) {
+    const a = (k / n) * Math.PI + 0.3;
+    card(g, leaves, 0, 0, a, 0.5, 2.04, k % 2 ? 0.12 : -0.12, base, top, detail ? 2 : 1, 0.7);
+  }
+  const straw = [0.62, 0.6, 0.4];
+  for (let k = 0; k < (detail ? 2 : 1); k++) card(g, tassel, 0, 0, k * 1.5 + 0.9, 0.085, 0.2, 0, straw, straw, 1, 0.7, 2.0);
   return g.build();
 }
 
@@ -219,7 +230,7 @@ function buildWater() {
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   geo.setAttribute('aAcross', new THREE.Float32BufferAttribute(across, 1));
   geo.setIndex(idx);
-  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 });
   const uniforms = { uSunDir: { value: new THREE.Vector3(...sunVector()) }, uNoise: { value: noiseTexture } };
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, uniforms, windUniforms);
@@ -256,21 +267,38 @@ function buildWater() {
           vec4 n1 = texture2D( uNoise, vec2( p.x - flow, p.y ) * vec2( 0.11, 0.23 ) );
           vec4 n2 = texture2D( uNoise, vec2( p.x - flow * 1.7, p.y + 0.1 * uTime ) * vec2( 0.31, 0.47 ) + 0.4 );
           vec4 n3 = texture2D( uNoise, vec2( p.x - flow * 0.6, p.y ) * 1.3 );
-          if ( abs( vAcross ) > 1.0 + ( n3.r - 0.5 ) * 0.5 ) discard;
-          vec2 g = ( n1.rg - 0.5 ) * 0.22 + ( n2.rg - 0.5 ) * 0.16 + ( n3.rg - 0.5 ) * 0.06;
+          // the water's edge wanders, and thins out over the mud rather than stopping dead
+          float edge = 1.0 + ( n3.r - 0.5 ) * 0.4 - abs( vAcross );
+          if ( edge < 0.0 ) discard;
+          float dist = distance( cameraPosition, vWorld );
+          // gentle ripples: two layers drifting downstream and a fine one the breeze pushes
+          // across, all eased off with distance so the far water does not sparkle
+          float calm = 1.0 / ( 1.0 + dist * 0.012 );
+          vec4 n4 = texture2D( uNoise, ( p + uWind * uTime * 0.35 ) * 2.9 + 0.7 );
+          vec2 g = ( ( n1.rg - 0.5 ) * 0.07 + ( n2.rg - 0.5 ) * 0.07 + ( n3.rg - 0.5 ) * 0.035 + ( n4.rg - 0.5 ) * 0.03 ) * calm;
           vec3 N = normalize( vec3( g.x, 1.0, g.y ) );
           vec3 V = normalize( cameraPosition - vWorld );
+          float NV = max( dot( N, V ), 0.0 );
           vec3 R = reflect( -V, N );
-          float fres = 0.03 + 0.97 * pow( 1.0 - max( dot( N, V ), 0.0 ), 5.0 );
-          // the sky as the water sees it, and the dark of the banks low down
-          vec3 sky = mix( sfS( 0.80, 0.86, 0.90 ), sfS( 0.30, 0.50, 0.80 ), pow( clamp( R.y, 0.0, 1.0 ), 0.5 ) );
-          sky = mix( sfS( 0.13, 0.20, 0.10 ), sky, smoothstep( 0.03, 0.2, R.y + ( n1.b - 0.5 ) * 0.12 ) );
+          R.y = abs( R.y );
+          float fres = 0.02 + 0.98 * pow( 1.0 - NV, 5.0 );
+          // the sky as the water sees it: pale at the horizon, blue overhead
+          vec3 sky = mix( sfS( 0.78, 0.85, 0.90 ), sfS( 0.27, 0.47, 0.78 ), pow( clamp( R.y, 0.0, 1.0 ), 0.45 ) );
+          // the banks and their reeds stand in the reflection low down and along the far side
+          float bankK = 1.0 - smoothstep( 0.0, 0.09, R.y + ( n1.b - 0.5 ) * 0.06 - 0.05 * smoothstep( 0.45, 1.0, abs( vAcross ) ) );
           float cloud = cloudShade( p );
-          float shallow = smoothstep( 0.35, 1.0, abs( vAcross ) );
-          vec3 bed = mix( sfS( 0.10, 0.13, 0.08 ), sfS( 0.30, 0.26, 0.16 ), shallow ) * ( 0.7 + 0.6 * n3.b ) * ( 0.35 + 0.65 * cloud );
+          sky = mix( sky, sfS( 0.15, 0.21, 0.10 ) * ( 0.5 + 0.5 * cloud ), bankK * 0.8 );
+          // looking down into it: silt in the shallows, dark green-brown where it is deep
+          float depth = 1.0 - vAcross * vAcross;
+          vec3 bed = mix( sfS( 0.36, 0.30, 0.19 ), sfS( 0.06, 0.09, 0.06 ), smoothstep( 0.0, 0.75, depth ) );
+          bed *= ( 0.75 + 0.5 * n3.b ) * ( 0.4 + 0.6 * cloud );
           vec3 col = mix( bed, sky, fres );
-          col += uSunCol * 6.0 * cloud * pow( max( dot( R, uSunDir ), 0.0 ), 260.0 );
+          // sun glint: a tight sparkle on the ripples inside a soft sheen
+          float sd = max( dot( R, uSunDir ), 0.0 );
+          col += uSunCol * cloud * ( 5.0 * pow( sd, 420.0 ) + 0.25 * pow( sd, 36.0 ) ) * ( 1.0 - bankK );
           diffuseColor.rgb = col;
+          // a film of water over wet mud at the margin
+          diffuseColor.a = smoothstep( 0.0, 0.3, edge ) * mix( 0.55, 1.0, max( fres, smoothstep( 0.0, 0.45, depth ) ) );
         }`
       );
   };
@@ -319,16 +347,16 @@ export function createMeadow(scene, vegetationMaterial, { quality = 1 } = {}) {
   // What to plant for each land use. sa, sb: spacing along and across the rows (m).
   // reach scales the distance out to which the kind is drawn.
   const base = {
-    [LAND.MEADOW]: { geo: [G.hay], sa: 0.62, sb: 0.62, rows: false, jitter: 1, size: [0.6, 1.25], reach: 1, tint: [0.92, 0.97, 0.86] },
+    [LAND.MEADOW]: { geo: [G.hay], sa: 0.62, sb: 0.62, rows: false, jitter: 1, size: [0.6, 1.25], reach: 1, tint: [0.96, 0.93, 0.78] },
     [LAND.STUBBLE]: { geo: [G.stubble], sa: 0.6, sb: 0.6, rows: true, jitter: 0.15, size: [0.8, 1.25], reach: 0.6, tint: [1, 0.99, 0.95] },
-    [LAND.WHEAT]: { geo: [G.wheat], sa: 0.45, sb: 0.45, rows: true, jitter: 0.5, size: [0.9, 1.1], reach: 1, tint: [1, 0.98, 0.9] },
-    [LAND.MAIZE]: { geo: [G.maize], sa: 0.34, sb: 0.7, rows: true, jitter: 0.6, size: [0.85, 1.1], reach: 1, tint: [0.9, 0.98, 0.84], spin: true },
-    [LAND.SOY]: { geo: [G.soy], sa: 0.38, sb: 0.5, rows: true, jitter: 0.5, size: [0.85, 1.15], reach: 0.9, tint: [0.92, 1, 0.86], spin: true },
+    [LAND.WHEAT]: { geo: [G.wheat], sa: 0.45, sb: 0.45, rows: true, jitter: 0.5, size: [0.9, 1.1], reach: 1, tint: [0.9, 0.95, 1.15] },
+    [LAND.MAIZE]: { geo: [G.maize], sa: 0.34, sb: 0.7, rows: true, jitter: 0.6, size: [0.9, 1.06], reach: 1, tint: [0.92, 0.98, 0.84], spin: true },
+    [LAND.SOY]: { geo: [G.soy], sa: 0.38, sb: 0.5, rows: true, jitter: 0.5, size: [0.85, 1.15], reach: 0.9, tint: [0.84, 0.88, 0.74], spin: true },
     [LAND.SUNFLOWER]: { geo: [G.sunflower], sa: 0.3, sb: 0.7, rows: true, jitter: 0.6, size: [0.88, 1.1], reach: 1, tint: [1, 1, 1], east: true },
     [LAND.FALLOW]: { geo: [G.weed], sa: 0.9, sb: 0.9, rows: false, jitter: 1, size: [0.5, 1.5], reach: 0.7, tint: [0.95, 0.92, 0.7], gaps: 0.35 },
   };
   const fill = {
-    [LAND.MEADOW]: { geo: G.sward, sa: 0.36, sb: 0.36, rows: false, jitter: 1, size: [0.75, 1.3], reach: 1, tint: [1, 1, 1], pick: true },
+    [LAND.MEADOW]: { geo: G.sward, sa: 0.36, sb: 0.36, rows: false, jitter: 1, size: [0.75, 1.3], reach: 1, tint: [1, 0.97, 0.9], pick: true },
   };
   const layers = [
     { size: 24, r0: R0, r1: R1, lod: 28 * Math.sqrt(q), specs: base, reeds: true, pow: 1.6, cells: new Map(), salt: 100 },
