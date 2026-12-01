@@ -21,7 +21,7 @@ const smooth = (a, b, x) => {
 };
 
 export const SOURCES = [
-  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'crop',
+  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'crop', 'tyres',
 ];
 
 // small deterministic PRNG so offline renders are reproducible
@@ -812,6 +812,70 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     });
   }
 
+  // --- the tyres on whatever is under them. Each kind of ground has its own steady layer and
+  // its own small events, and the mix follows the surface and the speed (0..1).
+  //   dirt    the dry ruts of the track: a low rumble, grit crunching, a pebble thrown now and then
+  //   grass   verge and meadow: a soft, high swish and little else
+  //   soil    worked earth between crop rows: a duller, lumpier rumble, clods breaking
+  //   litter  the wood's floor: dry leaves and twigs
+  //   water   the stream: wash round the wheels and splashes
+  let setTyres = () => {};
+  if (want('tyres')) {
+    const out = G(2); // set by measurement: about 8 dB under the engine at a working pace
+    chain(out, duck, master);
+    const layer = (hp, bpF, bpQ, lpF) => {
+      const g = G(0);
+      const nodes = [noise()];
+      if (hp) nodes.push(F('highpass', hp));
+      if (bpF) nodes.push(F('bandpass', bpF, bpQ));
+      if (lpF) nodes.push(F('lowpass', lpF));
+      chain(...nodes, g, out);
+      return g;
+    };
+    const L = {
+      dirt: { low: layer(35, 0, 0, 170), high: layer(0, 1500, 0.7, 0), lo: 0.16, hi: 0.035 },
+      grass: { low: layer(40, 0, 0, 120), high: layer(1800, 3600, 0.5, 0), lo: 0.05, hi: 0.03 },
+      soil: { low: layer(30, 0, 0, 230), high: layer(0, 700, 0.8, 0), lo: 0.2, hi: 0.03 },
+      litter: { low: layer(40, 0, 0, 140), high: layer(1500, 4200, 0.6, 0), lo: 0.06, hi: 0.045 },
+      water: { low: layer(60, 420, 0.7, 0), high: layer(900, 2600, 0.5, 0), lo: 0.1, hi: 0.09 },
+    };
+    // the lumpiness of rough ground: the low layers are leaned on by a slow random signal
+    const lump = G(0);
+    chain(drift(5), lump, L.soil.low.gain);
+    let surface = 'dirt', pace = 0, lastTyre = -1;
+    setTyres = (kind, k, at) => {
+      const t = at ?? ctx.currentTime;
+      if (at === undefined && t - lastTyre < 0.06) return;
+      lastTyre = t;
+      surface = L[kind] ? kind : 'dirt';
+      pace = clamp(+k || 0, 0, 1);
+      for (const [name, l] of Object.entries(L)) {
+        const on = name === surface ? pace : 0;
+        l.low.gain.setTargetAtTime(l.lo * Math.sqrt(on), t, 0.18);
+        l.high.gain.setTargetAtTime(l.hi * on, t, 0.18);
+      }
+      lump.gain.setTargetAtTime(surface === 'soil' ? 0.08 * pace : 0, t, 0.2);
+    };
+    const grain = (() => {
+      const n = Math.floor(ctx.sampleRate * 0.05), b = ctx.createBuffer(1, n, ctx.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (R() * 2 - 1) * Math.exp(-i / (n * 0.12));
+      return b;
+    })();
+    // [events a second at full pace, band low, band high, level, playback rate low, high]
+    const EVENTS = { dirt: [16, 1200, 4200, 0.03, 0.9, 2.2], grass: [0, 0, 0, 0, 1, 1], soil: [7, 250, 900, 0.05, 0.3, 0.7], litter: [14, 1800, 5200, 0.035, 1.0, 2.4], water: [11, 700, 2600, 0.07, 0.25, 0.6] };
+    voice('tyres', 0, (t0) => {
+      const [rate, f0, f1, lv, r0, r1] = EVENTS[surface];
+      if (pace < 0.04 || !rate) return t0 + 0.1;
+      const src = ctx.createBufferSource();
+      src.buffer = grain;
+      src.playbackRate.value = rand(r0, r1);
+      chain(src, F('bandpass', rand(f0, f1), 1.4), G(lv * rand(0.4, 1) * (0.4 + 0.6 * pace)), pan(rand(-0.5, 0.5)), out);
+      src.start(t0);
+      log.push({ name: 'tyres', t: t0, surface });
+      return t0 + rand(0.4, 1.6) / (rate * pace);
+    });
+  }
+
   // --- the one sound that is not out in the field: the notebook's pencil
   const chime = (kind, at) => {
     // a chime asked for while the clock is stopped would otherwise sound late, on resume
@@ -859,7 +923,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
 
   return {
     ctx, master, output: clip, limiter, voices, log, stats,
-    setWind, setEngine, setCrop, setTimeOfDay, chime, scheduleUntil, tick,
+    setWind, setEngine, setCrop, setTyres, setTimeOfDay, chime, scheduleUntil, tick,
     get timeOfDay() { return tod; },
   };
 }
@@ -913,6 +977,7 @@ export function startAudio(opts = {}) {
     setWind: (g) => running() && s.setWind(g),
     setEngine: (on, revs, load) => running() && s.setEngine(on, revs, load),
     setCrop: (k) => running() && s.setCrop(k),
+    setTyres: (kind, k) => running() && s.setTyres(kind, k),
     chime: (kind) => !paused && s.chime(kind),
     setTimeOfDay: (k) => s.setTimeOfDay(k),
     // Pausing fades out quickly and then stops the audio clock, which freezes every scheduled

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { buildAtlas } from './atlas.js';
 import { makeVegetationMaterial, windUniforms, gustAt } from './vegetation.js';
 import { SunflowerField } from './plants.js';
-import { buildTerrain } from './terrain.js';
+import { buildTerrain, landAt, LAND } from './terrain.js';
 import { buildSky, buildMountains } from './sky.js';
 import { buildTrees } from './trees.js';
 import { buildVerge } from './verge.js';
@@ -11,7 +11,7 @@ import { makeTrample } from './trample.js';
 import { startAudio, SOURCES } from './audio.js';
 import { createFieldSound, REPLACED } from './fieldsound.js';
 import { createTouchControls } from './touch.js';
-import { heightAt, inField, woodAt, streamX, STREAM_RANGE, FIELD } from './world.js';
+import { heightAt, inField, woodAt, streamX, STREAM_RANGE, FIELD, TRACK_HALF } from './world.js';
 import { createWildlife } from './wildlife.js';
 import { createPostFX } from './postfx.js';
 import { createMeadow } from './meadow.js';
@@ -348,6 +348,11 @@ function frame() {
     audio.setTimeOfDay?.(light.dusk);
     audio.setEngine(engineOn, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
     audio.setCrop?.(paused ? 0 : cropMet);
+    // what the tyres are rolling on
+    const kind = landAt(tx, tz).kind;
+    const onTrack = Math.abs(tz) < TRACK_HALF + 0.2 && tx > FIELD.x0 - 30 && tx < FIELD.x1 + 30;
+    const ground = kind === LAND.WATER ? 'water' : onTrack ? 'dirt' : kind === LAND.WOOD ? 'litter' : kind === LAND.MEADOW || (kind === LAND.HOME && !inField(tx, tz)) ? 'grass' : 'soil';
+    audio.setTyres?.(ground, paused ? 0 : Math.min(1, Math.abs(ts.speed) / 7));
     if (!paused && fieldSound) {
       fieldSound.setCalm(calm);
       fieldSound.update(camera, focus, { dusk: light.dusk, hour });

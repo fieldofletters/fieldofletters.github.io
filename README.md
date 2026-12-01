@@ -24,7 +24,7 @@ Open the printed local URL, click to enter, and turn the sound on.
 | Crop | Oilseed sunflower in 70 cm rows at about 50 000 plants per hectare, 1.6 to 1.9 m tall, in full bloom |
 | Heads | All face east. Sunflowers stop tracking the sun once they flower and stay turned to the east |
 | Land | The real ground, from an open elevation model of about 30 m: fields falling gently south, the wood to the north-east, the Dobrovidka stream along its edge, and the Carpathians as a low blue line from the south round to the west (Hoverla, 63 km away, stands 1.2° above the horizon) |
-| Sound | Field recordings of the animals themselves, each sounding from its place in the landscape (the skylark from where the bird hangs, the cuckoo from the wood, frogs from the stream) and changing with the hour. There is no music: only what is in the field. Wind, bees, the owl, the tractor and the crop going down under it are synthesised in the browser |
+| Sound | Field recordings of the animals themselves, each sounding from its place in the landscape (the skylark from where the bird hangs, the cuckoo from the wood, frogs from the stream) and changing with the hour. There is no music: only what is in the field. Wind, bees, the owl, the tractor, its tyres on each kind of ground (track, grass, soil, the wood's floor, the stream) and the crop going down under it are synthesised in the browser |
 
 Geometry, textures and sky are procedural. The land itself is baked from open data by `node scripts/bake-site.mjs` into `src/data/` (change `SITE` in that script to move the whole thing somewhere else):
 
