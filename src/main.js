@@ -106,7 +106,7 @@ field.shadowRadius = shadowR;
 scene.add(buildTerrain({ farRadius: field.radii[2], shadowRadius: shadowR }));
 const treeCounts = buildTrees(scene, vegetation, quality);
 buildVerge(scene, vegetation);
-const tractor = buildTractor();
+const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
 
