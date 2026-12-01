@@ -519,6 +519,10 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
     p.z = T.mz + dz * k;
   };
 
+  // 0 while the engine runs, rising to 1 once it has been off and still for a minute or so:
+  // the animals let the tractor nearer, and some come to it.
+  let calm = 0;
+
   const vel = new THREE.Vector3(); // smoothed focus velocity
   const last = new THREE.Vector3();
   let started = false;
@@ -743,12 +747,12 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       const D = Math.hypot(p.x - focus.x, p.z - focus.z);
       s.tm -= dt;
       let v = 0, neck = -0.05, lean = 0;
-      if (D < 24 && s.mode !== 'away') s.mode = 'away';
+      if (D < 24 - 15 * calm && s.mode !== 'away') s.mode = 'away';
       if (s.mode === 'away') {
         // storks tolerate tractors; they simply stride off to a comfortable distance
         s.want = Math.atan2(p.x - focus.x, p.z - focus.z);
         v = 1.15;
-        if (D > 34) { s.mode = 'look'; s.tm = R(2, 5); }
+        if (D > 34 - 15 * calm) { s.mode = 'look'; s.tm = R(2, 5); }
       } else if (s.mode === 'walk') {
         s.want = Math.atan2(s.tx - p.x, s.tz - p.z);
         v = 0.45; neck = 0.3; lean = 0.12;
@@ -760,6 +764,8 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
           const a = rnd() * TAU, r = R(3, 10);
           s.tx = p.x + Math.sin(a) * r; s.tz = p.z + Math.cos(a) * r;
           if (Math.hypot(s.tx - meadow.x, s.tz - meadow.z) > 32 || !open(s.tx, s.tz)) { s.tx = meadow.x + R(-12, 12); s.tz = meadow.z + R(-12, 12); }
+          // a silent tractor is only a thing in the grass: they work their way along the bank toward it
+          if (calm > 0.5 && D > 16 && D < 170) { const k = Math.min(1, R(5, 11) / D); s.tx = p.x + (focus.x - p.x) * k + R(-3, 3); s.tz = p.z + (focus.z - p.z) * k + R(-3, 3); }
         }
       }
       s.speed = ease(s.speed, v, 2.5, dt);
@@ -821,7 +827,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
   addSpot('skylark', 'bird', 'Skylark (жайворонок польовий)', lark.pos, 80);
 
   // ---- brown hare on the track verge
-  const hare = { pos: new THREE.Vector3(), yaw: 0, mode: 'sit', dir: 1, side: 1, left: 0, zT: 0, speed: 0, phase: 0, alert: 0, born: false, hideT: 0, flushes: 0 };
+  const hare = { ax: 0, ambleT: 20, pos: new THREE.Vector3(), yaw: 0, mode: 'sit', dir: 1, side: 1, left: 0, zT: 0, speed: 0, phase: 0, alert: 0, born: false, hideT: 0, flushes: 0 };
   const hareFlock = flock(scene, 'hare', hareGeo(), bodyMat, bodyDepth, 1, true);
   const seatHare = (focus, sign) => {
     const H = hare;
@@ -845,7 +851,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       H.hideT -= dt;
       if (H.mode === 'sit' && D > 60) H.flushes = 0;
       if (H.mode === 'hidden' ? D > 45 && H.hideT < -12 : D > 230) seatHare(focus, vel.x >= 0 ? (rnd() < 0.8 ? 1 : -1) : rnd() < 0.8 ? -1 : 1);
-      else if (D < 15 && H.mode === 'sit') {
+      else if (D < 15 - 10 * calm && H.mode === 'sit') {
         // two dashes along the track, and the third time it has had enough and dives into the crop
         H.mode = H.flushes++ < 2 ? 'run' : 'hide';
         if (H.mode === 'hide') { H.hideT = 4; H.flushes = 0; }
@@ -853,7 +859,13 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
         H.left = R(45, 75);
         H.zT = R(-0.9, 0.9);
       }
-      H.alert = ease(H.alert, D < 34 ? 1 : 0.25 + 0.2 * Math.sin(t * 0.3), 3, dt);
+      else if (H.mode === 'sit' && calm > 0.6 && D > 15 && D < 140 && (H.ambleT -= dt) <= 0) {
+        // nothing has moved for a while: it lopes up the verge and crosses the track near the tractor
+        H.mode = 'amble'; H.ambleT = R(25, 60);
+        H.ax = focus.x + (p.x >= focus.x ? 1 : -1) * R(8, 13);
+        H.side = -H.side; H.zT = H.side * 1.95;
+      }
+      H.alert = ease(H.alert, D < 34 - 22 * calm ? 1 : 0.25 + 0.2 * Math.sin(t * 0.3), 3, dt);
       // sitting up on the haunches; the closer the tractor the taller it sits
       pitch = -0.2 - 0.55 * H.alert;
       y = 0.02 + 0.09 * H.alert;
@@ -868,8 +880,15 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
         H.left -= H.speed * dt;
         if (p.x < FIELD.x0 + 8 || p.x > FIELD.x1 - 8) { H.mode = 'hide'; H.hideT = 4; }
         else if (H.left <= 0) {
-          if (D >= 15) { H.mode = 'sit'; H.alert = 1; } else if (H.flushes++ < 2) { H.left = R(45, 75); H.dir = p.x >= focus.x ? 1 : -1; H.zT = R(-0.9, 0.9); } else { H.mode = 'hide'; H.hideT = 4; H.flushes = 0; }
+          if (D >= 15 - 10 * calm) { H.mode = 'sit'; H.alert = 1; } else if (H.flushes++ < 2) { H.left = R(45, 75); H.dir = p.x >= focus.x ? 1 : -1; H.zT = R(-0.9, 0.9); } else { H.mode = 'hide'; H.hideT = 4; H.flushes = 0; }
         }
+      } else if (H.mode === 'amble') {
+        v = 2.6;
+        // along the verge until it is abreast of its spot, then over the ruts
+        const along = Math.abs(H.ax - p.x) > 1.5;
+        tx = along ? p.x + Math.sign(H.ax - p.x) * 4 : H.ax; tz = along ? p.z : H.zT;
+        if (calm < 0.3) { H.mode = 'sit'; H.alert = 1; } // the engine has started
+        else if (!along && Math.abs(H.zT - p.z) < 0.25) { H.mode = 'sit'; H.yaw = Math.atan2(focus.x - p.x, -H.side * 3); }
       } else {
         // slips away between the rows of the crop
         tx = p.x + (p.x < FIELD.x0 + 12 || p.x > FIELD.x1 - 12 ? -4 : 4) * H.dir; tz = p.z + H.side * 8;
@@ -911,12 +930,12 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       d.tm -= dt;
       let v = 0, neck = -0.1, turn = 2.5;
       const quiet = d.mode === 'graze' || d.mode === 'step' || d.mode === 'look' || d.mode === 'return';
-      if (quiet && D < 62) d.mode = 'alert';
-      if ((d.mode === 'alert' || d.mode === 'wait') && D < 32 + i * 3) d.mode = 'flee';
+      if (quiet && D < 62 - 30 * calm) d.mode = 'alert';
+      if ((d.mode === 'alert' || d.mode === 'wait') && D < 32 + i * 3 - 17 * calm) d.mode = 'flee';
       switch (d.mode) {
         case 'alert': // head up, staring at the tractor
           d.want = toTractor + (i ? 0.5 : -0.4);
-          if (D > 80) { d.mode = 'graze'; d.tm = R(3, 8); }
+          if (D > 80 - 30 * calm) { d.mode = 'graze'; d.tm = R(3, 8); }
           break;
         case 'flee': {
           const ax = (p.x - focus.x) / (D || 1), az = (p.z - focus.z) / (D || 1);
@@ -975,7 +994,8 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
 
   void sunDir; // lighting comes from the scene's own sun; nothing here needs the direction yet
 
-  function update(dt, t, focus, camera, body) {
+  function update(dt, t, focus, camera, body, quiet = 0) {
+    calm = quiet;
     if (body) {
       T.x = body.x; T.y = body.y; T.z = body.z;
       T.c = Math.cos(body.heading); T.s = Math.sin(body.heading);

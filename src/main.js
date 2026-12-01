@@ -18,6 +18,7 @@ import { createMeadow } from './meadow.js';
 import { createClouds } from './clouds.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { pushOut } from './obstacles.js';
+import { createNotebook } from './notebook.js';
 import { buildNightSky } from './nightsky.js';
 
 const params = new URLSearchParams(location.search);
@@ -177,7 +178,10 @@ function showHint() {
 let paused = true;
 function setPaused(p) {
   paused = p;
-  if (p) labelGate();
+  if (p) {
+    labelGate();
+    notebook.close();
+  }
   gate.classList.toggle('hidden', !p);
   audio?.setPaused(p);
   touchUI.setVisible(!p);
@@ -217,10 +221,27 @@ const toggleCab = () => {
   state.pitch = state.cab ? -0.08 : -0.3;
   state.yaw = tractor.state.heading;
 };
-const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true) });
+// The engine can be switched off. Stopped and silent, the field comes forward: the recordings
+// are no longer masked, the animals settle nearer, and whatever is heard goes in the notebook.
+let engineOn = true;
+let quietFor = 0; // seconds at rest with the engine off
+const notebook = createNotebook({ store, clockText, onWrite: (page, how, first) => first && audio?.chime?.('discover') });
+const toggleEngine = () => {
+  if (paused) return;
+  engineOn = !engineOn;
+  quietFor = 0;
+  // it shudders as it stops, and rocks on the starter
+  tractor.state.vPitch += engineOn ? 0.1 : 0.16;
+  tractor.state.vRoll += engineOn ? 0.12 : -0.14;
+  if (engineOn) notebook.say('');
+};
+const toggleNotebook = () => !paused && notebook.toggle();
+const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
+  if (e.code === 'KeyE' && !e.repeat) toggleEngine();
+  if (e.code === 'KeyN' && !e.repeat) toggleNotebook();
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
@@ -249,7 +270,9 @@ function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
   const ti = touchUI.input;
-  const f = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0) + ti.throttle));
+  const asked = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0) + ti.throttle));
+  const f = engineOn ? asked : 0;
+  if (!engineOn && asked !== 0) notebook.say(coarse ? 'The engine is off. ENG starts it.' : 'The engine is off. Press E to start it.', null, 2.5);
   const r = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) - ti.steer));
   const ts = tractor.state;
 
@@ -264,7 +287,10 @@ function frame() {
   applyLight(light);
   tractor.setLights?.(light.night > 0.15);
 
-  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space') || ti.brake, running: true }, t);
+  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space') || ti.brake, running: engineOn }, t);
+  const atRest = !engineOn && Math.abs(tractor.state.speed) < 0.05;
+  if (!paused) quietFor = atRest ? quietFor + dt : 0;
+  const calm = Math.min(1, Math.max(0, (quietFor - 6) / 50)); // a minute of stillness is full quiet
 
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
@@ -316,14 +342,20 @@ function frame() {
   field.update(camera);
   meadow.update(camera);
   clouds?.update(t, camera, sunDir, light);
-  wildlife.update(dt, t, focus, camera, ts);
+  wildlife.update(dt, t, focus, camera, ts, calm);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
 
   if (audio) {
     audio.setWind(gustAt(camera.position.x, camera.position.z, t));
     audio.setTimeOfDay?.(light.dusk);
-    audio.setEngine(true, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
-    if (!paused) fieldSound?.update(camera, focus, { dusk: light.dusk, hour });
+    audio.setEngine(engineOn, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
+    if (!paused && fieldSound) {
+      fieldSound.setCalm(calm);
+      fieldSound.update(camera, focus, { dusk: light.dusk, hour });
+    }
+  }
+  if (!paused && started) {
+    notebook.update(dt, { camera, yaw, focus, listening: atRest && !!fieldSound, sounding: fieldSound ? fieldSound.sounding(camera.position) : [], spots: wildlife.spots, hour, quietFor });
   }
 
   // the shadow pass is the costliest part of the frame; every third frame is plenty
@@ -355,4 +387,4 @@ function frame() {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { get fieldSound() { return fieldSound; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { get fieldSound() { return fieldSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

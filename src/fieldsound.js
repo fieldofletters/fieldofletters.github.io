@@ -57,6 +57,9 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
   const spotOf = (id) => spots.find((s) => s.id === id)?.position;
 
   // ---- places
+  // 1 normally; smaller once the engine has been off a while and the birds in the crop and
+  // on the verge have settled nearer. It only takes effect when a voice next chooses a place.
+  let near = 1;
   const P = { x: 0, y: 0, z: 0 };
   const around = (f, r0, r1, ok) => {
     for (let k = 0; k < 24; k++) {
@@ -79,9 +82,9 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
   };
   const PLACES = {
     // a bird calling from inside the crop
-    crop: (f, v) => around(f, v.r[0], v.r[1], inField) || around(f, v.r[0], v.r[1]),
+    crop: (f, v) => around(f, v.r[0] * near, v.r[1] * near, inField) || around(f, v.r[0] * near, v.r[1] * near),
     // the grass verge and field margins: anywhere close that is not under the crop
-    verge: (f, v) => around(f, v.r[0], v.r[1], (x, z) => !inField(x, z) && woodAt(x, z) < 0) || around(f, v.r[0], v.r[1]),
+    verge: (f, v) => around(f, v.r[0] * near, v.r[1] * near, (x, z) => !inField(x, z) && woodAt(x, z) < 0) || around(f, v.r[0] * near, v.r[1] * near),
     // a perch: the woodland edge if there is one within earshot, else out on the verge
     edge: (f, v) => {
       const w = nearestWood(f);
@@ -113,7 +116,7 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
       const env = ctx.createGain(); // each phrase's fade in and out
       env.gain.value = def.loop ? 1 : 0;
       env.connect(level).connect(panner).connect(out);
-      voices.push({ id: clip.id, def, clip, panner, level, env, buffer: null, src: null, next: 0, until: 0, left: 0, pos: null, home: { x: 1e9, z: 1e9 } });
+      voices.push({ id: clip.id, def, clip, panner, level, env, buffer: null, src: null, next: 0, until: 0, from: 0, left: 0, pos: null, home: { x: 1e9, z: 1e9 } });
     }
   }
 
@@ -218,12 +221,33 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
       v.env.gain.setValueAtTime(1, t0 + len - 0.8);
       v.env.gain.linearRampToValueAtTime(0, t0 + len);
       src.start(t0, from, len + 0.1);
-      v.next = t0 + len + rand(def.gap[0], def.gap[1]);
+      v.from = t0;
+      v.until = t0 + len;
+      v.next = t0 + len + rand(def.gap[0], def.gap[1]) * (0.5 + 0.5 * near);
     }
   }
 
   // first calls are staggered so the field does not start all at once
   for (const v of voices) v.next = ctx.currentTime + rand(1, v.def.gap ? Math.min(20, v.def.gap[1]) : 2);
 
-  return { update, output: out, voices };
+  // What can be heard at this moment: one entry per voice in song, with its place and how
+  // loud it is at the listener (0..1, the recording's own level being 1).
+  const heard = [];
+  function sounding(listener) {
+    const now = ctx.currentTime;
+    heard.length = 0;
+    for (const v of voices) {
+      if (!v.buffer) continue;
+      const level = v.level.gain.value;
+      if (level < 0.02 || !(v.def.loop ? v.src : now >= v.from && now <= v.until)) continue;
+      const p = v.panner, x = p.positionX ? p.positionX.value : v.pos?.x ?? 0, y = p.positionY ? p.positionY.value : v.pos?.y ?? 0, z = p.positionZ ? p.positionZ.value : v.pos?.z ?? 0;
+      const d = Math.hypot(x - listener.x, y - listener.y, z - listener.z);
+      heard.push({ id: v.id, x, y, z, distance: d, loud: level * (v.def.ref / (v.def.ref + Math.max(0, d - v.def.ref))), place: v.def.spot ? 'air' : v.def.place });
+    }
+    return heard;
+  }
+  // k: 0 engine running .. 1 long quiet
+  const setCalm = (k) => (near = 1 - 0.7 * clamp(k, 0, 1));
+
+  return { update, sounding, setCalm, output: out, voices };
 }

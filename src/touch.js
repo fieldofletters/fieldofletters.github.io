@@ -18,7 +18,7 @@ const CSS = `
 .sf-btn:active { background: rgba(246, 194, 10, 0.55); }
 `;
 
-export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause }) {
+export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, onEngine, onNotebook }) {
   const input = { throttle: 0, steer: 0, brake: false, active: false };
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -27,7 +27,7 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause }) 
   root.className = 'sf-touch';
   root.style.display = 'none';
   root.innerHTML = `<div class="sf-stick-zone"><div class="sf-stick"><div class="sf-knob"></div></div></div>
-    <div class="sf-buttons"><button class="sf-btn" data-a="pause" aria-label="Pause">II</button><button class="sf-btn" data-a="cab" aria-label="Cab view">VIEW</button><button class="sf-btn" data-a="brake" aria-label="Brake">STOP</button></div>`;
+    <div class="sf-buttons"><button class="sf-btn" data-a="pause" aria-label="Pause">II</button><button class="sf-btn" data-a="cab" aria-label="Cab view">VIEW</button><button class="sf-btn" data-a="engine" aria-label="Engine on or off">ENG</button><button class="sf-btn" data-a="book" aria-label="Field notebook">BOOK</button><button class="sf-btn" data-a="brake" aria-label="Brake">STOP</button></div>`;
   document.body.appendChild(root);
   const zone = root.querySelector('.sf-stick-zone');
   const stick = root.querySelector('.sf-stick');
@@ -92,6 +92,8 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause }) 
       if (a === 'brake') input.brake = true;
       if (a === 'cab') onCab();
       if (a === 'pause') onPause();
+      if (a === 'engine') onEngine?.();
+      if (a === 'book') onNotebook?.();
     });
     const up = () => a === 'brake' && (input.brake = false);
     b.addEventListener('pointerup', up);

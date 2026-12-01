@@ -735,7 +735,63 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       knock.gain.setTargetAtTime(0.22 + load * 0.45 + revs * 0.08, t, 0.2);
       knockLP.frequency.setTargetAtTime(1300 + load * 1300, t, 0.25);
       eng.gain.setTargetAtTime(on ? 0.24 + load * 0.09 : 0, t, on ? 0.25 : 0.5);
+      if (on !== running) {
+        running = on;
+        if (on) {
+          cooling = -1;
+          crank(t);
+        } else {
+          // the last few turns as it dies: the firing rate sags before the sound is gone
+          osc.frequency.cancelScheduledValues(t);
+          osc.frequency.setTargetAtTime(1.6, t, 0.22);
+          cooling = t + 1.2;
+        }
+      }
     };
+    // the starter: a second of grinding before it catches
+    const crank = (t) => {
+      const o = ctx.createOscillator();
+      o.type = 'sawtooth';
+      o.frequency.setValueAtTime(92, t);
+      o.frequency.linearRampToValueAtTime(128, t + 0.8);
+      const chop = ctx.createOscillator();
+      chop.frequency.setValueAtTime(7, t);
+      chop.frequency.linearRampToValueAtTime(11, t + 0.8);
+      const depth = G(0.5), g = G(0), body = F('bandpass', 420, 1.2);
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.5, t + 0.05);
+      g.gain.setValueAtTime(0.5, t + 0.75);
+      g.gain.linearRampToValueAtTime(0, t + 0.95);
+      const am = G(0.5);
+      chain(chop, depth, am.gain);
+      chain(o, body, am, g, G(0.09), duck);
+      o.start(t); chop.start(t);
+      o.stop(t + 1); chop.stop(t + 1);
+    };
+    // Hot metal ticking as it cools: quick, dry, high pings from the manifold and the stack,
+    // close together at first and thinning out over a couple of minutes.
+    let running = false;
+    let cooling = -1; // audio-clock time the engine stopped, or -1
+    voice('cooling', 0, (t0) => {
+      if (cooling < 0 || t0 < cooling) return t0 + 0.4;
+      const age = t0 - cooling;
+      if (age > 150) { cooling = -1; return t0 + 0.4; }
+      const f = rand(2600, 5200), lv = rand(0.02, 0.05) * Math.exp(-age / 90);
+      for (const [ratio, amp] of [[1, 1], [1.83, 0.5], [2.71, 0.25]]) {
+        const o = ctx.createOscillator();
+        o.frequency.value = f * ratio;
+        const g = G(0);
+        g.gain.setValueAtTime(0, t0);
+        g.gain.linearRampToValueAtTime(lv * amp, t0 + 0.0015);
+        g.gain.setTargetAtTime(0, t0 + 0.0015, rand(0.006, 0.02));
+        chain(o, g, pan(rand(-0.25, 0.25)), duck);
+        o.start(t0);
+        o.stop(t0 + 0.2);
+      }
+      log.push({ name: 'cooling', t: t0 });
+      // sometimes two in quick succession, as a seam lets go
+      return t0 + (R() < 0.18 ? rand(0.05, 0.12) : rand(0.25, 0.9) * (1 + age / 9));
+    });
   }
 
   // --- music: sparse plucked figures (a bandura / tsymbaly-like course of two strings) in the

@@ -9,7 +9,10 @@ npm run dev
 
 Open the printed local URL, click to enter, and turn the sound on.
 
-- Mouse to look, `W A S D` to walk, `Shift` to hurry, `Esc` to pause.
+- Mouse to look, `W A S D` to drive, `Space` to brake, `C` for the cab, `Esc` to pause.
+- `E` switches the engine off. Stopped and silent, the recordings are no longer masked, the animals let you nearer (the hare crosses the track, the storks work along the bank toward you), and any voice you turn toward and hold on for a few seconds is written in the field notebook. `E` again starts it.
+- `N` opens the notebook: one page per species, heard or seen, with its Ukrainian name. It is kept between visits.
+- Tree trunks are solid, and nothing flies or walks through the tractor.
 - `?q=0.6` lowers the detail for slower machines (`?q=1.3` raises it).
 
 ## What is modelled
@@ -50,3 +53,4 @@ Sunflowers are grown in Ivano-Frankivsk Oblast (roughly 15 to 19 thousand hectar
 - `src/terrain.js` ground and the surrounding patchwork of fields
 - `src/sky.js` sky and mountains, `src/trees.js`, `src/verge.js`
 - `src/audio.js` synthesised soundscape, `src/fieldsound.js` field recordings placed in the world
+- `src/notebook.js` the field notebook, `src/obstacles.js` what is solid
