@@ -168,15 +168,30 @@ export function buildTrees(scene, mat, quality = 1) {
   };
   scatter(16, 0, 1500, null, 0);
   scatter(quality >= 1 ? 38 : 60, 1500, quality >= 1 ? 5200 : 3600, sets[2], 1.9);
+  // The woods are drawn in blocks of ground, each its own instanced mesh with a bounding
+  // sphere, so whatever is behind the camera or off to the side is not sent to the GPU at all.
+  const BLOCK = 700;
   const counts = [];
+  const p = new THREE.Vector3();
   for (const s of sets) {
-    const mesh = new THREE.InstancedMesh(s.geo, mat, s.list.length);
-    s.list.forEach((t, i) => {
-      mesh.setMatrixAt(i, t.m);
-      mesh.setColorAt(i, t.tint);
-    });
-    mesh.frustumCulled = false;
-    scene.add(mesh);
+    const blocks = new Map();
+    for (const t of s.list) {
+      p.setFromMatrixPosition(t.m);
+      const key = `${Math.floor(p.x / BLOCK)},${Math.floor(p.z / BLOCK)}`;
+      if (!blocks.has(key)) blocks.set(key, []);
+      blocks.get(key).push(t);
+    }
+    for (const list of blocks.values()) {
+      const mesh = new THREE.InstancedMesh(s.geo, mat, list.length);
+      list.forEach((t, i) => {
+        mesh.setMatrixAt(i, t.m);
+        mesh.setColorAt(i, t.tint);
+      });
+      mesh.computeBoundingSphere();
+      mesh.boundingSphere.radius += 4; // crowns sway in the wind
+      mesh.name = 'trees';
+      scene.add(mesh);
+    }
     counts.push(s.list.length);
   }
   return counts;

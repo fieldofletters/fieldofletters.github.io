@@ -379,6 +379,9 @@ const ROWS_PER = 14;
 const PER_ROW = Math.round(CHUNK / PLANT_SPACING); // 35
 const VARIANTS = 2;
 
+// drawn into the shadow map only: writes neither colour nor depth in the picture itself
+const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+
 export class SunflowerField {
   constructor(scene, material, { quality = 1 } = {}) {
     this.scene = scene;
@@ -457,7 +460,6 @@ export class SunflowerField {
         mesh.instanceMatrix = attr;
         mesh.instanceColor = chunk.tints[v];
         mesh.receiveShadow = true;
-        mesh.castShadow = chunk.shadow && lod < 2;
         mesh.customDepthMaterial = this.material.userData.depth;
         mesh.boundingSphere = chunk.sphere;
         mesh.matrixAutoUpdate = false;
@@ -466,6 +468,32 @@ export class SunflowerField {
       }
     }
     for (const mesh of chunk.meshes[lod]) mesh.visible = true;
+    this.applyShadow(chunk);
+  }
+
+  // Who casts the chunk's shadow. The nearest plants are eight hundred triangles each: drawn a
+  // second time for the shadow map they cost as much as the whole middle distance. So a near
+  // chunk casts through a stand-in made of the middle-distance plants, which is never seen itself.
+  applyShadow(chunk) {
+    const near = chunk.lod === 0 && chunk.shadow;
+    for (const mesh of chunk.meshes[0]) mesh.castShadow = false;
+    for (const mesh of chunk.meshes[1]) mesh.castShadow = chunk.shadow;
+    if (near && !chunk.casters) {
+      chunk.casters = [];
+      for (let v = 0; v < VARIANTS; v++) {
+        const attr = chunk.attrs[v];
+        if (!attr) continue;
+        const mesh = new THREE.InstancedMesh(this.geoms[1][v], UNSEEN, attr.count);
+        mesh.instanceMatrix = attr;
+        mesh.castShadow = true;
+        mesh.customDepthMaterial = this.material.userData.depth;
+        mesh.boundingSphere = chunk.sphere;
+        mesh.matrixAutoUpdate = false;
+        this.group.add(mesh);
+        chunk.casters.push(mesh);
+      }
+    }
+    if (chunk.casters) for (const mesh of chunk.casters) mesh.visible = near;
   }
 
   update(camera) {
@@ -491,7 +519,7 @@ export class SunflowerField {
     for (const [key, chunk] of this.chunks) {
       const d = Math.hypot(chunk.x - px, chunk.z - pz);
       if (d > R + CHUNK * 2) {
-        for (const tier of chunk.meshes)
+        for (const tier of [...chunk.meshes, chunk.casters || []])
           for (const mesh of tier) {
             this.group.remove(mesh);
             mesh.dispose();
@@ -504,7 +532,7 @@ export class SunflowerField {
       const sh = d < this.shadowRadius + CHUNK;
       if (sh !== chunk.shadow) {
         chunk.shadow = sh;
-        for (let l = 0; l < 2; l++) for (const mesh of chunk.meshes[l]) mesh.castShadow = sh;
+        this.applyShadow(chunk);
       }
     }
   }

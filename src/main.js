@@ -265,7 +265,13 @@ window.addEventListener('resize', () => {
   postfx.setSize(window.innerWidth, window.innerHeight);
 });
 
-const postfx = createPostFX(renderer, scene, camera, { quality });
+// On a dense screen every pixel is already drawn at one and a half times or more, so two
+// samples of anti-aliasing do what four are needed for at plain resolution, at half the cost.
+const postfx = createPostFX(renderer, scene, camera, { quality, samples: renderer.getPixelRatio() >= 1.5 ? 2 : 4 });
+// Shader errors are for development; checking for them makes the first use of every material stall.
+renderer.debug.checkShaderErrors = import.meta.env.DEV;
+// Build every material's program now, behind the title, rather than the first time it is seen.
+renderer.compileAsync?.(scene, camera).catch(() => {});
 postfx.params.grain = 0; // animated grain reads as flicker
 if (params.get('fx') === '0') postfx.enabled = false;
 const clock = new THREE.Clock();
@@ -279,7 +285,16 @@ const stats = { fps: 0 };
 const down = (...codes) => codes.some((c) => keys.has(c));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-function frame() {
+// The scene costs about a sixtieth of a second to draw. On a 120 Hz screen, asking for every
+// refresh would land on some and miss others; drawing every second one is slower on paper and
+// far smoother to the eye. (A 60 Hz screen draws every refresh, as before.)
+const FRAME_MS = 1000 / 60;
+const pace = params.get('pace') !== '0'; // ?pace=0 draws on every callback, for measuring
+let drawnAt = -1e9;
+function frame(now = performance.now()) {
+  requestAnimationFrame(frame);
+  if (pace && now - drawnAt < FRAME_MS - 3) return;
+  drawnAt = now;
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
   const ti = touchUI.input;
@@ -409,7 +424,6 @@ function frame() {
     frames = 0;
     fpsT = 0;
   }
-  requestAnimationFrame(frame);
 }
 frame();
 
