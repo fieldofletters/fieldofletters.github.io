@@ -1,0 +1,8 @@
+{
+  "pure-core": 0,
+  "js-glsl-twins": 2,
+  "glsl-duplicates": 0,
+  "dead-exports": 0,
+  "shader-patches": 12,
+  "uncancelled-timers": 9
+}
