@@ -614,6 +614,10 @@ export function createClouds({ quality = 1 } = {}) {
     const g = (sk[0] + sk[1] + sk[2]) / 3;
     u.uAmbBot.value.set(sk[0] * 0.6 + g * 0.33, sk[1] * 0.6 + g * 0.36, sk[2] * 0.6 + g * 0.42).multiplyScalar(sp * 0.4);
 
+    // after dark the clouds should be shapes against the stars, not lit
+    const dark = 0.06 + 0.94 * smooth(-6.5, -1, el);
+    for (const k of ['uSunCol', 'uCirrusCol', 'uUnderCol', 'uAmbTop', 'uAmbBot']) u[k].value.multiplyScalar(dark);
+
     // drift with the wind; positions are wrapped here in doubles so the shader never sees big numbers
     const px = camera.position.x, pz = camera.position.z;
     const d1 = t * 11, d2 = t * 26;

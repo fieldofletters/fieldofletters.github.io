@@ -1396,12 +1396,12 @@ export function buildTractor(renderer) {
       vertexShader: `attribute vec3 aInfo; varying vec3 vI;
         void main(){ vI = aInfo; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
           float size = mix(0.5 + aInfo.x * 1.1, 0.16 + aInfo.x * 0.75, aInfo.y);
-          gl_PointSize = size * 900.0 / -mv.z; }`,
+          gl_PointSize = size * 480.0 / -mv.z; }`,
       fragmentShader: `varying vec3 vI;
         void main(){ float d = length(gl_PointCoord - 0.5); float age = vI.x;
           float a = smoothstep(0.5, 0.1, d);
-          float dustA = 0.22 * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.8, 2.6, age));
-          float smokeA = 0.34 * vI.z * smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.25, 2.0, age));
+          float dustA = 0.10 * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.8, 2.6, age));
+          float smokeA = 0.13 * vI.z * smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.25, 2.0, age));
           a *= mix(dustA, smokeA, vI.y);
           if (a < 0.003) discard;
           vec3 col = mix(vec3(0.60, 0.52, 0.40), mix(vec3(0.10, 0.10, 0.11), vec3(0.42, 0.42, 0.44), smoothstep(0.0, 1.4, age)), vI.y);

@@ -11,49 +11,43 @@
     <style>
       html, body { margin: 0; height: 100%; background: #0c0f0a; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
       #view { display: block; position: fixed; inset: 0; width: 100vw; height: 100dvh; }
+      #fade { position: fixed; inset: 0; background: #05070c; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; z-index: 1; }
+      #hint { position: fixed; left: 0; right: 0; bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px)); text-align: center; padding: 0 1rem;
+        color: #f5ecd2; font: 0.8rem/1.5 ui-rounded, system-ui, sans-serif; letter-spacing: 0.04em; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
+        opacity: 0; transition: opacity 1.5s ease; pointer-events: none; z-index: 1; }
+      #hint .touch { display: none; }
+      @media (pointer: coarse) { #hint .keys { display: none; } #hint .touch { display: inline; } #hint { bottom: auto; top: calc(1.2rem + env(safe-area-inset-top, 0px)); } }
       #gate {
-        position: fixed; inset: 0; display: grid; place-items: center;
-        background: radial-gradient(ellipse at 50% 60%, rgba(10, 12, 6, 0.35), rgba(6, 8, 4, 0.82));
+        position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden;
+        background: radial-gradient(ellipse at 50% 55%, rgba(10, 12, 6, 0.3), rgba(6, 8, 4, 0.78));
         color: #f5ecd2; font-family: Georgia, 'Times New Roman', serif; text-align: center;
         cursor: pointer; transition: opacity 1.2s ease; z-index: 2;
       }
       #gate.hidden { opacity: 0; pointer-events: none; }
-      #gate h1 { font-weight: normal; font-size: clamp(2rem, 6vw, 4.2rem); margin: 0 0 0.3em; letter-spacing: 0.04em; }
-      #gate p { margin: 0.35em 0; font-size: clamp(0.9rem, 1.6vw, 1.1rem); opacity: 0.85; }
-      #gate .enter {
-        display: inline-block; margin-top: 2em; padding: 0.7em 2.2em; border: 1px solid rgba(245, 236, 210, 0.6);
-        border-radius: 2em; font-size: 1rem; letter-spacing: 0.15em; text-transform: uppercase;
-      }
-      #clock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(0.9em + env(safe-area-inset-bottom, 0px)); color: #f5ecd2; font: 0.95rem Georgia, serif; letter-spacing: 0.08em;
-        text-shadow: 0 1px 6px rgba(0,0,0,0.6); opacity: 0.85; z-index: 1; pointer-events: none; }
-      #fade { position: fixed; inset: 0; background: #05070c; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; z-index: 1; }
-      #gate > div { padding: 1.2em calc(1.2em + env(safe-area-inset-right, 0px)) 1.2em calc(1.2em + env(safe-area-inset-left, 0px)); max-width: 46em; }
-      #gate .touch { display: none; }
-      @media (pointer: coarse) { #gate .keys { display: none; } #gate .touch { display: block; } }
-      @media (max-height: 460px) { #gate h1 { font-size: 1.9rem; } #gate .enter { margin-top: 0.9em; } }
-      #gate .opts { margin-top: 1.4em; display: flex; gap: 0.6em; justify-content: center; flex-wrap: wrap; }
-      #gate .opt { font: 0.78rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.06em; color: #f5ecd2; background: rgba(245, 236, 210, 0.1);
-        border: 1px solid rgba(245, 236, 210, 0.3); border-radius: 2em; padding: 0.55em 1.1em; min-height: 44px; cursor: pointer; }
+      #gate > div { box-sizing: border-box; width: 100%; max-width: 40rem; max-height: 100dvh;
+        padding: 1.2rem calc(1.4rem + env(safe-area-inset-right, 0px)) 1.2rem calc(1.4rem + env(safe-area-inset-left, 0px)); }
+      #gate h1 { font-weight: normal; font-size: clamp(1.9rem, min(9vw, 13vh), 4rem); line-height: 1.1; margin: 0 0 0.35em; letter-spacing: 0.04em; }
+      #gate p { margin: 0; font-size: clamp(0.9rem, 2.4vmin, 1.1rem); line-height: 1.5; opacity: 0.85; text-wrap: balance; }
+      #gate .enter { display: inline-block; margin-top: clamp(1rem, 5vh, 2.2rem); padding: 0.75em 2.2em; border: 1px solid rgba(245, 236, 210, 0.55);
+        border-radius: 2em; font-size: 0.95rem; letter-spacing: 0.16em; text-transform: uppercase; background: rgba(246, 194, 10, 0.14); transition: background 0.3s; }
+      #gate:hover .enter { background: rgba(246, 194, 10, 0.28); }
+      #gate .opts { margin-top: clamp(0.8rem, 3vh, 1.4rem); display: flex; gap: 1.4em; justify-content: center; }
+      #gate .opt { font: 0.75rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.06em; color: #f5ecd2; opacity: 0.75; background: none; border: 0;
+        padding: 0.6em 0.4em; min-height: 44px; cursor: pointer; }
       #gate .opt b { font-weight: 600; color: #f6c20a; }
-      #gate .enter { background: rgba(246, 194, 10, 0.16); transition: background 0.3s, transform 0.3s; }
-      #gate:hover .enter { background: rgba(246, 194, 10, 0.3); transform: scale(1.03); }
-      #gate .keys, #gate .touch { margin-top: 1.6em; font-size: 0.8rem; opacity: 0.6; font-family: ui-monospace, Menlo, monospace; }
     </style>
   </head>
   <body>
     <div id="gate">
       <div>
         <h1>Соняшники</h1>
-        <p>A quiet day on a tractor among the sunflowers of Prykarpattia, Ukraine</p>
-        <p>48.9° N, 24.7° E · a day in late July</p>
-        <span class="enter">Start the tractor</span>
+        <p>Sunflower country in Prykarpattia, Ukraine. Nothing to do but drive and look.</p>
+        <span class="enter">Begin</span>
         <div class="opts"><button class="opt" id="opt-q" type="button">Graphics <b></b></button><button class="opt" id="opt-music" type="button">Music <b></b></button></div>
-        <p class="touch">left thumb drives · drag to look around · pinch to zoom · sound on</p>
-        <p class="keys">W S drive · A D steer · space brake · mouse to look around · scroll to zoom · C cab view · [ ] time of day · esc to pause · sound on</p>
       </div>
     </div>
     <div id="fade"></div>
-    <div id="clock"></div>
+    <div id="hint"><span class="keys">W A S D to drive · mouse to look · scroll to zoom · C for the cab · [ ] to change the hour · Esc to pause</span><span class="touch">left thumb drives · drag to look · pinch to zoom</span></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
