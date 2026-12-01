@@ -25,6 +25,8 @@ Open the printed local URL, click to enter, and turn the sound on.
 
 Everything is procedural (geometry, textures, sky, sound); there are no downloaded assets.
 
+Late July as the bloom date is an estimate: field reports put flowering in central and southern Ukraine in mid-July, and the cooler west runs somewhat later. Skylark and quail are both recorded as common breeding birds in western Ukraine; their calls here are synthesised approximations.
+
 Sunflowers are grown in Ivano-Frankivsk Oblast (roughly 15 to 19 thousand hectares in recent years), though far less than in the central, southern and eastern steppe that people usually picture.
 
 ## Layout

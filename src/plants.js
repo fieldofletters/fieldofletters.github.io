@@ -270,7 +270,7 @@ export class SunflowerField {
     this.scene = scene;
     this.material = material;
     this.radii = [17 * quality, 56 * quality, 150 * Math.sqrt(quality)];
-    this.geoms = [0, 1, 2].map((lod) => [0, 1].map((v) => buildPlant(100 + lod * 10 + v * 37, lod)));
+    this.geoms = [0, 1, 2].map((lod) => [0, 1].map((v) => buildPlant(100 + v * 37, lod)));
     this.chunks = new Map();
     this.last = new THREE.Vector2(1e9, 1e9);
     this.group = new THREE.Group();
