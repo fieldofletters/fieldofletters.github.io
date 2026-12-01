@@ -513,16 +513,12 @@ export function buildTerrain({ farRadius, shadowRadius }) {
           float rut = smoothstep(0.42, 0.2, abs(wz));
           vec3 dry = mix(s(0.62, 0.54, 0.42), s(0.50, 0.43, 0.33), fine) * (0.72 + 0.5 * clod) * mix(1.0, 0.7, damp);
           dry = mix(dry, s(0.70, 0.67, 0.60) * (0.7 + 0.5 * nMi.r), pebble * 0.8);
-          // tyre lugs pressed into the dust: chevrons, worn away in places
-          float lugC = p.x * 1.0 + abs(wz) * 1.2;
-          float lug = rowsOf(lugC, 0.21, 0.45, rowFade) ;
-          float tread = (lug - 0.45) * rowFade * rut * smoothstep(0.3, 0.55, nSm.r);
-          dry *= 1.0 + 0.22 * tread;
+          // (the prints of the tyres are not painted here: tracks.js lays them where the tractor has been)
           vec3 crown = mix(mix(grass, sward, cov * 0.6), dry, 0.35 + 0.3 * fine);
           vec3 trackCol = mix(crown, dry, rut);
           float k = smoothstep(uTrack.x - 0.1, uTrack.x + 0.4, az);
           col = mix(trackCol, col, k);
-          float trackBump = mix(swardBump + 0.03, 0.02 * nFi.b + 0.008 * nMi.b + 0.012 * pebble + 0.012 * tread, rut);
+          float trackBump = mix(swardBump + 0.03, 0.02 * nFi.b + 0.008 * nMi.b + 0.012 * pebble, rut);
           bump = mix(trackBump, bump, k);
         }
 

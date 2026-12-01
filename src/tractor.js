@@ -1583,5 +1583,5 @@ export function buildTractor(renderer) {
     dGeo.attributes.aInfo.needsUpdate = true;
   }
   update(0.016, { throttle: 0, steer: 0, brake: false, running: false }, 0);
-  return { root, dust, seat, state: s, update, WHEELBASE, toWorld, setLights, setEnvIntensity, materials };
+  return { root, dust, seat, state: s, update, WHEELBASE, REAR_TRACK, FRONT_TRACK, toWorld, setLights, setEnvIntensity, materials };
 }

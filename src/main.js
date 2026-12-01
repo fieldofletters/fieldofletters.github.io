@@ -20,6 +20,7 @@ import { createClouds } from './clouds.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { pushOut } from './obstacles.js';
 import { createNotebook } from './notebook.js';
+import { createTracks } from './tracks.js';
 import { buildNightSky } from './nightsky.js';
 
 const params = new URLSearchParams(location.search);
@@ -119,6 +120,24 @@ const meadow = createMeadow(scene, vegetation, { quality: Math.min(quality, 1) *
 const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
+// What is underfoot at (x, z): the dry track, grass, worked soil, the wood's floor or the stream.
+const groundAt = (x, z) => {
+  const kind = landAt(x, z).kind;
+  if (kind === LAND.WATER) return 'water';
+  if (Math.abs(z) < TRACK_HALF + 0.2 && x > FIELD.x0 - 30 && x < FIELD.x1 + 30) return 'dirt';
+  if (kind === LAND.WOOD) return 'litter';
+  return kind === LAND.MEADOW || (kind === LAND.HOME && !inField(x, z)) ? 'grass' : 'soil';
+};
+const tracks = createTracks(scene, {
+  toWorld: tractor.toWorld,
+  groundAt,
+  wheels: [
+    { x: -tractor.REAR_TRACK / 2, z: 0, width: 0.44, rear: true },
+    { x: tractor.REAR_TRACK / 2, z: 0, width: 0.44, rear: true },
+    { x: -tractor.FRONT_TRACK / 2, z: -tractor.WHEELBASE, width: 0.25, rear: false },
+    { x: tractor.FRONT_TRACK / 2, z: -tractor.WHEELBASE, width: 0.25, rear: false },
+  ],
+});
 
 // --- driving and looking
 const state = { yaw: Math.PI / 2 + 0.35, pitch: -0.3, dist: 9, idle: 0, cab: false };
@@ -285,6 +304,7 @@ function frame() {
   if (!paused) quietFor = atRest ? quietFor + dt : 0;
   const calm = Math.min(1, Math.max(0, (quietFor - 6) / 50)); // a minute of stillness is full quiet
 
+  tracks.update(ts.x, ts.z);
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
   let yaw = state.yaw, pitch = state.pitch;
@@ -354,10 +374,7 @@ function frame() {
     if (!paused) engineSound?.set(engineOn, Math.min(1, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.2), Math.abs(f));
     audio.setCrop?.(paused ? 0 : cropMet);
     // what the tyres are rolling on
-    const kind = landAt(tx, tz).kind;
-    const onTrack = Math.abs(tz) < TRACK_HALF + 0.2 && tx > FIELD.x0 - 30 && tx < FIELD.x1 + 30;
-    const ground = kind === LAND.WATER ? 'water' : onTrack ? 'dirt' : kind === LAND.WOOD ? 'litter' : kind === LAND.MEADOW || (kind === LAND.HOME && !inField(tx, tz)) ? 'grass' : 'soil';
-    audio.setTyres?.(ground, paused ? 0 : Math.min(1, Math.abs(ts.speed) / 7));
+    audio.setTyres?.(groundAt(tx, tz), paused ? 0 : Math.min(1, Math.abs(ts.speed) / 7));
     if (!paused && fieldSound) {
       fieldSound.setCalm(calm);
       fieldSound.update(camera, focus, { dusk: light.dusk, hour });
