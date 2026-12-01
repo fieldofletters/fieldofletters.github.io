@@ -19,7 +19,11 @@ const params = new URLSearchParams(location.search);
 const coarse = matchMedia('(pointer: coarse)').matches;
 const small = Math.min(screen.width, screen.height) < 820;
 const phone = coarse && small;
-const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || (phone ? '0.5' : coarse ? '0.75' : '1'))));
+const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const QUALITY_LEVELS = { auto: phone ? 0.5 : coarse ? 0.75 : 1, low: 0.5, medium: 0.75, high: 1, ultra: 1.3 };
+const qualityName = store.get('sf-quality') in QUALITY_LEVELS ? store.get('sf-quality') : 'auto';
+const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || QUALITY_LEVELS[qualityName])));
+let musicOn = store.get('sf-music') !== 'off';
 const shadowR = quality >= 1 ? 27 : 18;
 const MAX_PIXEL_RATIO = quality >= 1 ? 2 : quality >= 0.75 ? 1.6 : 1.35;
 const SHADOW_EVERY = 3;
@@ -122,6 +126,24 @@ const look = (dx, dy) => {
   state.pitch = Math.max(lo, Math.min(hi, state.pitch - dy * 0.0022));
   state.idle = 0;
 };
+// title-screen options
+const optQ = document.getElementById('opt-q');
+const optMusic = document.getElementById('opt-music');
+optQ.querySelector('b').textContent = qualityName;
+optMusic.querySelector('b').textContent = musicOn ? 'on' : 'off';
+optQ.addEventListener('click', (e) => {
+  e.stopPropagation();
+  const names = Object.keys(QUALITY_LEVELS);
+  store.set('sf-quality', names[(names.indexOf(qualityName) + 1) % names.length]);
+  location.reload(); // the scene is built for one quality level
+});
+optMusic.addEventListener('click', (e) => {
+  e.stopPropagation();
+  musicOn = !musicOn;
+  store.set('sf-music', musicOn ? 'on' : 'off');
+  optMusic.querySelector('b').textContent = musicOn ? 'on' : 'off';
+  audio?.setMusic?.(musicOn);
+});
 let paused = true;
 function setPaused(p) {
   paused = p;
@@ -130,7 +152,10 @@ function setPaused(p) {
   touchUI.setVisible(!p);
 }
 gate.addEventListener('click', () => {
-  if (!audio) audio = startAudio();
+  if (!audio) {
+    audio = startAudio();
+    audio.setMusic?.(musicOn);
+  }
   audio.ctx.resume?.();
   setPaused(false);
   // desktop mouse-look; phones have no pointer lock and do not need it
@@ -157,6 +182,7 @@ const toggleCab = () => {
   state.yaw = tractor.state.heading;
 };
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true) });
+touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   keys.add(e.code);

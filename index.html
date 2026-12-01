@@ -31,6 +31,12 @@
       #gate .touch { display: none; }
       @media (pointer: coarse) { #gate .keys { display: none; } #gate .touch { display: block; } }
       @media (max-height: 460px) { #gate h1 { font-size: 1.9rem; } #gate .enter { margin-top: 0.9em; } }
+      #gate .opts { margin-top: 1.4em; display: flex; gap: 0.6em; justify-content: center; flex-wrap: wrap; }
+      #gate .opt { font: 0.78rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.06em; color: #f5ecd2; background: rgba(245, 236, 210, 0.1);
+        border: 1px solid rgba(245, 236, 210, 0.3); border-radius: 2em; padding: 0.55em 1.1em; min-height: 44px; cursor: pointer; }
+      #gate .opt b { font-weight: 600; color: #f6c20a; }
+      #gate .enter { background: rgba(246, 194, 10, 0.16); transition: background 0.3s, transform 0.3s; }
+      #gate:hover .enter { background: rgba(246, 194, 10, 0.3); transform: scale(1.03); }
       #gate .keys, #gate .touch { margin-top: 1.6em; font-size: 0.8rem; opacity: 0.6; font-family: ui-monospace, Menlo, monospace; }
     </style>
   </head>
@@ -38,9 +44,10 @@
     <div id="gate">
       <div>
         <h1>Соняшники</h1>
-        <p>A sunflower field in Prykarpattia, Ivano-Frankivsk Oblast, Ukraine</p>
+        <p>A quiet day on a tractor among the sunflowers of Prykarpattia, Ukraine</p>
         <p>48.9° N, 24.7° E · a day in late July</p>
         <span class="enter">Start the tractor</span>
+        <div class="opts"><button class="opt" id="opt-q" type="button">Graphics <b></b></button><button class="opt" id="opt-music" type="button">Music <b></b></button></div>
         <p class="touch">left thumb drives · drag to look around · pinch to zoom · sound on</p>
         <p class="keys">W S drive · A D steer · space brake · mouse to look around · scroll to zoom · C cab view · [ ] time of day · esc to pause · sound on</p>
       </div>
