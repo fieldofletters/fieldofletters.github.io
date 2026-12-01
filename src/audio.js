@@ -4,8 +4,8 @@
 // Day:   wind in the leaves, grasshoppers, passing bees, a skylark overhead, a quail in the
 //        crop, a yellowhammer on the hedge.
 // Dusk:  field crickets, tree crickets, the quail again, a far-off owl.
-// Plus:  the tractor's diesel, sparse generative music (plucked strings in the Hutsul mode
-//        over a soft pad) and three small UI chimes.
+// Plus:  the tractor's diesel and the crop under it, and the pencil of the field notebook.
+//        There is no music: only what is in the field.
 //
 // Everything is built by createSoundscape(ctx, dest, opts), which takes any BaseAudioContext,
 // so each source can be rendered through an OfflineAudioContext for testing (see
@@ -21,7 +21,7 @@ const smooth = (a, b, x) => {
 };
 
 export const SOURCES = [
-  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'crop', 'music',
+  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'crop',
 ];
 
 // small deterministic PRNG so offline renders are reproducible
@@ -58,46 +58,6 @@ function makeImpulse(ctx, seconds, lp0, lp1, R) {
   return buf;
 }
 
-// One plucked string (Karplus-Strong), computed in plain JS rather than with a DelayNode loop,
-// whose minimum delay of one render quantum would cap the pitch. Returns the buffer and the
-// playbackRate that tunes the integer-length delay line to `freq`.
-export function makePluck(ctx, freq, R = Math.random) {
-  const sr = ctx.sampleRate;
-  // S blends the two-tap loop filter: less damping for short (high) strings
-  const S = clamp(0.5 - (freq - 150) / 1800, 0.18, 0.5);
-  const N = Math.max(4, Math.floor(sr / freq - S));
-  const T60 = clamp(5 - Math.log2(freq / 110) * 1.05, 1.5, 5);
-  const w = (TAU * freq) / sr;
-  const H = Math.sqrt((1 - S) * (1 - S) + S * S + 2 * S * (1 - S) * Math.cos(w));
-  const rho = Math.min(0.9996, Math.pow(0.001, 1 / (freq * T60)) / H);
-  const len = Math.floor(sr * T60);
-  const buf = ctx.createBuffer(1, len, sr);
-  const out = buf.getChannelData(0);
-  // excitation: softened noise, combed as if plucked a little way along the string
-  const ex = new Float32Array(N);
-  let lp = 0;
-  let mean = 0;
-  for (let i = 0; i < N; i++) {
-    lp += 0.42 * (R() * 2 - 1 - lp);
-    ex[i] = lp;
-    mean += lp / N;
-  }
-  const pick = Math.floor(N * 0.14) + 1;
-  for (let n = 0; n < len; n++) {
-    const x = n < N ? ex[n] - mean - 0.85 * (ex[(n - pick + N) % N] - mean) : 0;
-    const a = n >= N ? out[n - N] : 0;
-    const b = n > N ? out[n - N - 1] : 0;
-    out[n] = x + rho * ((1 - S) * a + S * b);
-  }
-  let peak = 1e-6;
-  for (let n = 0; n < len; n++) peak = Math.max(peak, Math.abs(out[n]));
-  const fade = Math.floor(sr * 0.08);
-  for (let n = 0; n < len; n++) {
-    out[n] = (out[n] / peak) * Math.min(1, (len - n) / fade);
-  }
-  return { buf, rate: (freq * (N + S)) / sr };
-}
-
 // The diesel's pressure wave over one full four-stroke cycle. It is an in-line four, so the
 // firings fall evenly, a quarter of the cycle apart; an old engine's cylinders are not equally
 // strong, which is all that keeps it from being a plain tone.
@@ -132,7 +92,7 @@ function makeEngineWave(ctx) {
 // --- the soundscape ------------------------------------------------------------------------
 
 // opts: sources (array of SOURCES names, default all), random, fadeIn (s), timeOfDay (0..1),
-//       music (bool), musicVolume, eager (start every voice within the first half second),
+//       eager (start every voice within the first half second),
 //       live (true only for the real-time context)
 export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   const R = opts.random || Math.random;
@@ -235,14 +195,11 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   }
   chain(master, limiter, trim, clip, dest);
 
-  // two generated spaces: open air for the wildlife, a small warm room for the music
+  // a generated space: open air for the wildlife
   const fieldVerb = ctx.createConvolver();
   fieldVerb.buffer = makeImpulse(ctx, 1.6, 5200, 900, R);
   const fieldSend = G(1);
   chain(fieldSend, fieldVerb, G(opts.fieldWet ?? 0.5), master);
-  const musicVerb = ctx.createConvolver();
-  musicVerb.buffer = makeImpulse(ctx, 3.2, 4200, 700, R);
-  const musicVerbSend = G(1);
 
   // time-of-day buses
   const todLevels = (k) => ({
@@ -671,7 +628,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   // --- tractor: a slow diesel. One oscillator runs at the four-stroke cycle rate and carries
   // four uneven firing pulses; they ring a few fixed body/exhaust resonances and gate two
   // bands of noise (combustion knock, exhaust puff). Load opens it up; nothing is a raw saw.
-  const duck = G(1); // the music leans on this a little
+  const duck = G(1); // everything the tractor makes passes through here
   let setEngine = () => {};
   if (want('engine')) {
     const eng = G(0);
@@ -805,223 +762,8 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     });
   }
 
-  // --- music: sparse plucked figures (a bandura / tsymbaly-like course of two strings) in the
-  // "Hutsul" raised-fourth minor on D, sometimes plain Dorian, over a soft open-fifth pad.
-  // A few phrases grown from one random motif, then a long silence. No fixed melody exists
-  // anywhere in this file: every figure is drawn fresh from the step and rhythm tables.
-  const music = { on: opts.music !== false, section: null };
-  const musicVol = opts.musicVolume ?? 0.45; // it sits under the field, never over it
-  const musicBus = G(music.on ? musicVol : 0);
   const uiBus = G(1);
-  let setMusic = (on) => (music.on = !!on);
-  let musicVoice = null;
-  {
-    musicBus.connect(master);
-    uiBus.connect(master);
-    chain(musicVerbSend, musicVerb, G(opts.musicWet ?? 0.55), master);
-    uiBus.connect(G(0.3)).connect(musicVerbSend);
-  }
-  const TONIC = 146.83; // D3
-  if (want('music')) {
-    const MODES = { hutsul: [0, 2, 3, 6, 7, 9, 10], dorian: [0, 2, 3, 5, 7, 9, 10] };
-    const semi = (i, mode) => 12 * Math.floor(i / 7) + mode[((i % 7) + 7) % 7];
-
-    const pluckBus = G(1);
-    const delayOut = G(0.2);
-    pluckBus.connect(musicBus);
-    for (const [time, p] of [[0.37, -0.6], [0.55, 0.6]]) {
-      const d = ctx.createDelay(1);
-      d.delayTime.value = time;
-      const fb = G(0.27);
-      chain(pluckBus, d, F('lowpass', 2200, 0.5), fb, d);
-      chain(d, pan(p), delayOut);
-    }
-    delayOut.connect(musicBus);
-    const verbBus = G(1);
-    chain(pluckBus, G(0.32), verbBus);
-    chain(delayOut, G(0.6), verbBus);
-    // the music's reverb follows the music volume
-    const musicWet = G(music.on ? musicVol : 0);
-    chain(verbBus, musicWet, musicVerbSend);
-
-    const plucks = new Map();
-    const string = (s) => {
-      if (!plucks.has(s)) {
-        const f = TONIC * Math.pow(2, s / 12);
-        plucks.set(s, [makePluck(ctx, f, R), makePluck(ctx, f, R)]);
-      }
-      return plucks.get(s);
-    };
-    if (live) {
-      // every pitch either mode can ask for (melody, grace notes, bass, low octave)
-      const all = new Set();
-      for (const mode of Object.values(MODES)) for (let d = -3; d <= 20; d++) all.add(semi(d, mode));
-      for (const s of [...all].sort((a, b) => a - b)) warm.push(() => string(s));
-    }
-    const pluck = (t, s, vel, panV) => {
-      const f = TONIC * Math.pow(2, s / 12);
-      const lp = F('lowpass', Math.min(9000, 700 + vel * vel * 4200 + f * 2), 0.5);
-      const g = G(vel * 0.3);
-      // two strings to a course, a few cents apart
-      string(s).forEach((pl, i) => {
-        const src = ctx.createBufferSource();
-        src.buffer = pl.buf;
-        src.playbackRate.value = pl.rate * Math.pow(2, ((i ? 1 : -1) * 2.2) / 1200);
-        src.connect(lp);
-        src.start(t + i * 0.004);
-      });
-      chain(lp, F('highpass', 70), g, pan(panV), pluckBus);
-    };
-
-    // two pad layers that hand over to each other, so a chord can change without a glide
-    const padBus = G(0.3); // barely there: the plucked strings carry it, the pad only keeps the key
-    padBus.connect(musicBus);
-    chain(padBus, G(0.5), verbBus);
-    const padLayers = [0, 1].map(() => {
-      const g = G(0);
-      const lp = F('lowpass', 460, 0.4);
-      const oscs = [[0, -5, 0.5], [0, 5, 0.5], [1, -4, 0.32], [1, 4, 0.32], [2, 0, 0.16]].map(([part, cents, lv]) => {
-        const o = ctx.createOscillator();
-        o.type = part === 2 ? 'sine' : 'triangle';
-        o.detune.value = cents;
-        o.frequency.value = TONIC;
-        chain(o, G(lv), lp);
-        o.start();
-        return { o, part };
-      });
-      chain(lp, g, padBus);
-      return { g, oscs };
-    });
-    let padFlip = 0;
-    const padSwell = (t, rootSemi, dur) => {
-      const L = padLayers[(padFlip ^= 1)];
-      const ratios = [1, 1.5, 2]; // root, fifth, octave: no third, so it never argues with the tune
-      for (const { o, part } of L.oscs) {
-        o.frequency.setTargetAtTime(TONIC * Math.pow(2, rootSemi / 12) * ratios[part], t, 0.04);
-      }
-      L.g.gain.setTargetAtTime(0.06, t + 0.05, 1.3);
-      L.g.gain.setTargetAtTime(0, t + dur + 0.6, 1.7);
-    };
-
-    const STEPS = [-3, -2, -2, -1, -1, -1, 0, 1, 1, 1, 2, 2, 3, 4];
-    const DURS = [0.5, 1, 1, 1, 1.5, 2, 2, 3];
-    const makeMotif = () => {
-      const n = irand(3, 6);
-      const steps = Array.from({ length: n - 1 }, () => pick(STEPS));
-      const durs = Array.from({ length: n }, () => pick(DURS));
-      durs[n - 1] = pick([2, 3, 3, 4]);
-      return { steps, durs };
-    };
-    const vary = (m) => {
-      const steps = m.steps.slice();
-      const durs = m.durs.slice();
-      const how = R();
-      if (how < 0.3) for (let i = 0; i < steps.length; i++) steps[i] = -steps[i]; // inversion
-      else if (how < 0.55) steps[irand(0, steps.length - 1)] = pick(STEPS); // one changed interval
-      else if (how < 0.75 && steps.length > 2) {
-        steps.pop(); // a shorter answer
-        durs.splice(durs.length - 2, 1);
-      } else if (how < 0.9) {
-        steps.push(pick([-1, 1, -2])); // one note more
-        durs.splice(durs.length - 1, 0, 1);
-      }
-      return { steps, durs };
-    };
-    const ROOTS = [0, 0, 4, 2, 1]; // degrees whose fifth is perfect in both modes: D, A, F, E
-
-    musicVoice = { name: 'music', next: opts.musicStart ?? first(6, 10), fn: null };
-    musicVoice.fn = (t) => {
-      if (!music.on) return t + 1.5;
-      let s = music.section;
-      if (!s || s.left <= 0) {
-        s = music.section = {
-          mode: R() < 0.7 ? MODES.hutsul : MODES.dorian,
-          beat: rand(0.6, 0.85),
-          motif: makeMotif(),
-          left: irand(3, 5),
-          idx: 0,
-          centre: irand(8, 12),
-          prevEnd: null,
-        };
-      }
-      const last = s.left === 1;
-      const m = s.idx === 0 ? s.motif : vary(s.motif);
-      const root = s.idx === 0 || last ? 0 : pick(ROOTS);
-      // start on a chord tone near where the last phrase ended
-      const anchor = s.prevEnd ?? s.centre;
-      let deg = anchor;
-      let best = 99;
-      for (let d = anchor - 3; d <= anchor + 3; d++) {
-        const rel = (((d - root) % 7) + 7) % 7;
-        if ((rel === 0 || rel === 2 || rel === 4) && Math.abs(d - anchor) + R() < best) {
-          best = Math.abs(d - anchor) + R();
-          deg = d;
-        }
-      }
-      const degs = [deg];
-      for (const st of m.steps) {
-        let d = degs[degs.length - 1] + st;
-        if (d > 18 || d < 5) d -= 2 * st; // turn back at the edges of the instrument
-        degs.push(d);
-      }
-      if (last) {
-        // come home: by step onto the nearest tonic
-        const home = clamp(Math.round(degs[degs.length - 1] / 7), 1, 2) * 7;
-        degs[degs.length - 1] = home;
-        if (degs.length > 1) degs[degs.length - 2] = home + pick([-1, 1, 1]);
-      }
-      const stretch = last ? 1.15 : rand(0.95, 1.08);
-      const t0 = t + 0.1;
-      let c = t0;
-      // a rolled open chord underneath
-      if (R() < 0.75) {
-        const roll = [root, root + 4, root + 7].slice(0, irand(1, 3));
-        roll.forEach((d, i) => pluck(c + i * rand(0.05, 0.08), semi(d, s.mode), rand(0.4, 0.55), -0.25 + i * 0.1));
-        c += s.beat * (R() < 0.5 ? 1 : 2);
-      }
-      const panV = rand(-0.1, 0.3);
-      for (let i = 0; i < degs.length; i++) {
-        const lastNote = i === degs.length - 1;
-        const vel = (lastNote ? 0.6 : rand(0.55, 0.9)) * (i === 0 ? 1 : 0.92);
-        const at = c + rand(-0.012, 0.014);
-        if (i > 0 && R() < 0.16) pluck(at - 0.075, semi(degs[i] + 1, s.mode), vel * 0.5, panV); // grace note from above
-        pluck(at, semi(degs[i], s.mode), vel, panV + rand(-0.08, 0.08));
-        if (lastNote && R() < 0.4) pluck(at + 0.03, semi(degs[i] - 7, s.mode), vel * 0.7, panV - 0.2); // octave below
-        c += m.durs[i] * s.beat * stretch * (lastNote ? 1 : rand(0.97, 1.04));
-      }
-      const end = c;
-      padSwell(t0, semi(root, s.mode) + (root > 3 ? -12 : 0), end - t0);
-      duck.gain.setTargetAtTime(0.72, t0, 0.5);
-      duck.gain.setTargetAtTime(1, end + 1, 1.8);
-      log.push({ name: 'music', t: t0, end, last, notes: degs.length });
-      s.prevEnd = degs[degs.length - 1];
-      s.idx++;
-      s.left--;
-      // breathe between phrases; after the last one, a long silence
-      return end + (last ? rand(28, 75) : R() < 0.2 ? rand(5, 9) : rand(1.3, 4));
-    };
-    voices.push(musicVoice);
-
-    setMusic = (on, at) => {
-      const t = at ?? ctx.currentTime;
-      on = !!on;
-      if (on === music.on) return;
-      music.on = on;
-      musicBus.gain.setTargetAtTime(on ? musicVol : 0, t, on ? 0.2 : 0.5);
-      musicWet.gain.setTargetAtTime(on ? musicVol : 0, t, on ? 0.2 : 0.5);
-      if (on) {
-        music.section = null;
-        musicVoice.next = t + rand(2.5, 5);
-      } else {
-        duck.gain.cancelScheduledValues(t);
-        duck.gain.setTargetAtTime(1, t, 1);
-        for (const L of padLayers) {
-          L.g.gain.cancelScheduledValues(t);
-          L.g.gain.setTargetAtTime(0, t, 0.5);
-        }
-      }
-    };
-  }
+  uiBus.connect(master);
 
   // --- the crop going down under the tractor: leaves and heads brushing along the bonnet, and
   // stalks an inch thick breaking. k is how much standing crop is being met, 0..1.
@@ -1070,34 +812,12 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     });
   }
 
-  // --- UI chimes: a soft mallet on a wooden bar (fundamental, a quick fourth partial, a tick)
-  const mallet = (t, s, vel, decay, panV) => {
-    const f = 293.66 * Math.pow(2, s / 12); // semitones above D4
-    const out = F('lowpass', Math.min(8000, 1800 + f * 3), 0.5);
-    for (const [ratio, amp, dk] of [[1, 1, 1], [2, 0.09, 0.5], [3.98, 0.2, 0.16], [9.4, 0.04, 0.05]]) {
-      const o = ctx.createOscillator();
-      o.frequency.value = f * ratio;
-      const g = G(0);
-      g.gain.setValueAtTime(0, t);
-      g.gain.linearRampToValueAtTime(vel * amp, t + 0.005);
-      g.gain.setTargetAtTime(0, t + 0.005, (decay * dk) / 5);
-      chain(o, g, out);
-      o.start(t);
-      o.stop(t + decay * dk * 1.5 + 0.06);
-    }
-    chain(out, pan(panV), uiBus);
-  };
-  const COLLECT = [[12, 19], [15, 19], [7, 12], [14, 19], [9, 14], [12, 15]];
-  let collectIx = 0;
+  // --- the one sound that is not out in the field: the notebook's pencil
   const chime = (kind, at) => {
     // a chime asked for while the clock is stopped would otherwise sound late, on resume
     if (live && ctx.state !== 'running') return;
     const t = (at ?? ctx.currentTime) + 0.01;
-    if (kind === 'collect') {
-      const [a, b] = COLLECT[collectIx++ % COLLECT.length];
-      mallet(t, a, 0.12, 0.7, -0.1);
-      mallet(t + 0.085, b, 0.14, 0.9, 0.1);
-    } else if (kind === 'pencil') {
+    if (kind === 'pencil') {
       // a few strokes of a pencil on paper: nothing in this field rings like a bell
       let c = t;
       for (let i = 0; i < 4; i++) {
@@ -1111,16 +831,6 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
         chain(n, F('bandpass', rand(2600, 3800), 0.9), F('highpass', 1200), g, pan(-0.05 + i * 0.04), uiBus);
         c += dur + rand(0.03, 0.09);
       }
-    } else if (kind === 'discover') {
-      let c = t;
-      [0, 7, 12, 14, 19].forEach((s, i) => {
-        mallet(c, s, 0.085 + i * 0.01, 1.2 + i * 0.15, -0.3 + i * 0.15);
-        c += 0.105 + i * 0.012;
-      });
-    } else if (kind === 'complete') {
-      [-12, 0, 7, 12, 15, 19].forEach((s, i) => mallet(t + i * 0.07, s, 0.075, 2.4, -0.4 + i * 0.16));
-      mallet(t + 0.78, 21, 0.075, 2.4, 0.2);
-      mallet(t + 1.08, 24, 0.09, 3, 0);
     }
   };
 
@@ -1149,9 +859,8 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
 
   return {
     ctx, master, output: clip, limiter, voices, log, stats,
-    setWind, setEngine, setCrop, setMusic, setTimeOfDay, chime, scheduleUntil, tick,
+    setWind, setEngine, setCrop, setTimeOfDay, chime, scheduleUntil, tick,
     get timeOfDay() { return tod; },
-    get musicOn() { return music.on; },
   };
 }
 
@@ -1205,7 +914,6 @@ export function startAudio(opts = {}) {
     setEngine: (on, revs, load) => running() && s.setEngine(on, revs, load),
     setCrop: (k) => running() && s.setCrop(k),
     chime: (kind) => !paused && s.chime(kind),
-    setMusic: (on) => s.setMusic(on),
     setTimeOfDay: (k) => s.setTimeOfDay(k),
     // Pausing fades out quickly and then stops the audio clock, which freezes every scheduled
     // sound in place; resuming carries on from the same instant with nothing queued behind it.

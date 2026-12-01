@@ -31,7 +31,6 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch { re
 // calibration behind the title screen picks the resolution.
 const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || (phone ? 0.5 : coarse ? 0.75 : 1))));
 const MIN_PIXEL_RATIO = quality >= 1 ? 1 : 0.8;
-let musicOn = store.get('sf-music') !== 'off';
 const shadowR = quality >= 1 ? 16 : 12;
 const MAX_PIXEL_RATIO = quality > 1 ? 2 : quality >= 1 ? 1.5 : quality >= 0.75 ? 1.35 : 1.25;
 const SHADOW_EVERY = 1;
@@ -150,16 +149,6 @@ const look = (dx, dy) => {
   state.pitch = Math.max(lo, Math.min(hi, state.pitch - dy * 0.0022));
   state.idle = 0;
 };
-// title-screen options
-const optMusic = document.getElementById('opt-music');
-optMusic.querySelector('b').textContent = musicOn ? 'on' : 'off';
-optMusic.addEventListener('click', (e) => {
-  e.stopPropagation();
-  musicOn = !musicOn;
-  store.set('sf-music', musicOn ? 'on' : 'off');
-  optMusic.querySelector('b').textContent = musicOn ? 'on' : 'off';
-  audio?.setMusic?.(musicOn);
-});
 const enterText = document.getElementById('enter');
 const whenText = document.getElementById('when');
 const labelGate = () => {
@@ -190,7 +179,6 @@ function setPaused(p) {
 gate.addEventListener('click', () => {
   if (!audio) {
     audio = startAudio({ sources: SOURCES.filter((n) => !REPLACED.includes(n)) });
-    audio.setMusic?.(musicOn);
     // field recordings, each sounding from where its animal is
     fieldSound = createFieldSound(audio.ctx, audio.soundscape.master, { spots: wildlife.spots, heightAt, woodAt, inField, streamX, streamRange: STREAM_RANGE });
   }

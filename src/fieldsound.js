@@ -5,8 +5,8 @@
 // hanging, the storks from the streamside, the cuckoo from the wood. The listener is the
 // camera, so turning your head turns the sound, and driving toward a voice brings it closer.
 //
-// The synthesised soundscape (audio.js) still supplies the wind, the tractor and the music,
-// and any voice that has no recording yet.
+// The synthesised soundscape (audio.js) still supplies the wind, the tractor, the crop going
+// down, and any voice that has no recording yet. There is no music.
 import clips from './data/sounds.json';
 
 const TAU = Math.PI * 2;

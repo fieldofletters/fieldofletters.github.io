@@ -44,9 +44,6 @@
       @keyframes fadein { from { opacity: 0; } }
       #gate .enter { color: #f7f0dc; animation: fadein 2s ease 5s both, breathe 3.2s ease-in-out 7s infinite; }
       @keyframes breathe { 50% { opacity: 0.45; } }
-      #gate .opt { position: absolute; right: calc(clamp(0.6rem, 3vw, 2.2rem) + env(safe-area-inset-right, 0px)); top: 0; height: var(--bar); min-height: 44px; min-width: 44px;
-        font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0 0.4em; cursor: pointer; }
-      #gate .opt b { font-weight: 600; color: #f6c20a; }
       /* paused mid-drive: no title sequence, just the frame */
       #gate.resume h1 { font-size: clamp(1.1rem, min(3.6vw, 8vh), 2.4rem); animation: none; }
       #gate.resume .lede { display: none; }
@@ -64,7 +61,6 @@
       </div>
       <div class="bar bottom">
         <span class="enter" id="enter">Click to begin</span>
-        <button class="opt" id="opt-music" type="button">Music <b></b></button>
       </div>
     </div>
     <div id="fade" style="opacity: 1; transition-duration: 1.6s"></div>
