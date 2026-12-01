@@ -13,6 +13,7 @@ import { createTouchControls } from './touch.js';
 import { heightAt, inField, FIELD } from './world.js';
 import { createWildlife } from './wildlife.js';
 import { createPostFX } from './postfx.js';
+import { createGame } from './game.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { buildNightSky } from './nightsky.js';
 
@@ -109,6 +110,8 @@ buildVerge(scene, vegetation);
 const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
+const game = createGame({ scene, tractor, heightAt, inField, FIELD, getSpots: () => wildlife.spots, chime: (kind) => audio?.chime?.(kind) });
+game.setVisible(false);
 
 // --- walking, driving and looking
 const state = { yaw: Math.PI / 2 + 0.35, pitch: -0.3, dist: 9, idle: 0, cab: false };
@@ -153,6 +156,7 @@ function setPaused(p) {
   gate.classList.toggle('hidden', !p);
   audio?.setPaused(p);
   touchUI.setVisible(!p);
+  game.setVisible(!p);
 }
 gate.addEventListener('click', () => {
   if (!audio) {
@@ -187,6 +191,8 @@ const toggleCab = () => {
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true) });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
+  if (e.code === 'Tab') e.preventDefault();
+  if (!paused && !e.repeat && game.onKey(e.code)) return;
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   keys.add(e.code);
 });
@@ -265,6 +271,7 @@ function frame() {
   mountains.position.set(camera.position.x, 0, camera.position.z);
   field.update(camera);
   wildlife.update(dt, t, focus, camera);
+  game.update(dt, t, camera);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
 
   if (audio) {
@@ -295,4 +302,4 @@ function frame() {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { quality, phone, game, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

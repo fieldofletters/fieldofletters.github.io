@@ -24,7 +24,7 @@
         display: inline-block; margin-top: 2em; padding: 0.7em 2.2em; border: 1px solid rgba(245, 236, 210, 0.6);
         border-radius: 2em; font-size: 1rem; letter-spacing: 0.15em; text-transform: uppercase;
       }
-      #clock { position: fixed; right: calc(1.4em + env(safe-area-inset-right, 0px)); top: calc(1.1em + env(safe-area-inset-top, 0px)); color: #f5ecd2; font: 0.95rem Georgia, serif; letter-spacing: 0.08em;
+      #clock { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(0.9em + env(safe-area-inset-bottom, 0px)); color: #f5ecd2; font: 0.95rem Georgia, serif; letter-spacing: 0.08em;
         text-shadow: 0 1px 6px rgba(0,0,0,0.6); opacity: 0.85; z-index: 1; pointer-events: none; }
       #fade { position: fixed; inset: 0; background: #05070c; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; z-index: 1; }
       #gate > div { padding: 1.2em calc(1.2em + env(safe-area-inset-right, 0px)) 1.2em calc(1.2em + env(safe-area-inset-left, 0px)); max-width: 46em; }
