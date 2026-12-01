@@ -63,11 +63,19 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause }) 
     stickId = null;
     input.throttle = input.steer = 0;
     knob.style.transform = '';
+    stick.style.opacity = 0.55;
   };
   zone.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse') return;
     stickId = e.pointerId;
     zone.setPointerCapture(e.pointerId);
+    // the stick appears under the thumb, wherever it lands
+    const z = zone.getBoundingClientRect();
+    const half = stick.offsetWidth / 2;
+    stick.style.left = Math.max(8, Math.min(z.width - half * 2 - 8, e.clientX - z.left - half)) + 'px';
+    stick.style.top = Math.max(8, Math.min(z.height - half * 2 - 8, e.clientY - z.top - half)) + 'px';
+    stick.style.bottom = 'auto';
+    stick.style.opacity = 1;
     setStick(e);
     e.preventDefault();
   });

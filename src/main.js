@@ -24,12 +24,13 @@ const coarse = matchMedia('(pointer: coarse)').matches;
 const small = Math.min(screen.width, screen.height) < 820;
 const phone = coarse && small;
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-const QUALITY_LEVELS = { auto: phone ? 0.5 : coarse ? 0.75 : 1, low: 0.5, medium: 0.75, high: 1, ultra: 1.3 };
-const qualityName = store.get('sf-quality') in QUALITY_LEVELS ? store.get('sf-quality') : 'auto';
-const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || QUALITY_LEVELS[qualityName])));
+// Graphics are automatic: the device picks the scene detail, and a short
+// calibration behind the title screen picks the resolution.
+const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || (phone ? 0.5 : coarse ? 0.75 : 1))));
+const MIN_PIXEL_RATIO = quality >= 1 ? 1 : 0.8;
 let musicOn = store.get('sf-music') !== 'off';
 const shadowR = quality >= 1 ? 22 : 16;
-const MAX_PIXEL_RATIO = quality >= 1 ? 2 : quality >= 0.75 ? 1.6 : 1.35;
+const MAX_PIXEL_RATIO = quality > 1 ? 2 : quality >= 1 ? 1.5 : quality >= 0.75 ? 1.35 : 1.25;
 const SHADOW_EVERY = 2;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -73,7 +74,7 @@ const hemi = new THREE.HemisphereLight('#bfd6f2', '#77693f', 1.15);
 scene.add(sunLight, sunLight.target, hemi);
 const sky = buildSky(sunDir);
 scene.add(sky);
-const clouds = params.get('clouds') === '0' ? null : createClouds({ quality });
+const clouds = params.get('clouds') === '0' ? null : createClouds({ quality: quality > 1 ? 1 : 0.5 });
 if (clouds) {
   if (sky.material.uniforms.cloudCoverage) sky.material.uniforms.cloudCoverage.value = 0; // the sky's own flat cloud layer
   scene.add(clouds.mesh);
@@ -111,7 +112,7 @@ field.shadowRadius = shadowR;
 scene.add(buildTerrain({ farRadius: field.radii[2], shadowRadius: shadowR }));
 const treeCounts = buildTrees(scene, vegetation, quality);
 buildVerge(scene, vegetation);
-const meadow = createMeadow(scene, vegetation, { quality });
+const meadow = createMeadow(scene, vegetation, { quality: Math.min(quality, 1) * 0.75 });
 const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
@@ -136,16 +137,8 @@ const look = (dx, dy) => {
   state.idle = 0;
 };
 // title-screen options
-const optQ = document.getElementById('opt-q');
 const optMusic = document.getElementById('opt-music');
-optQ.querySelector('b').textContent = qualityName;
 optMusic.querySelector('b').textContent = musicOn ? 'on' : 'off';
-optQ.addEventListener('click', (e) => {
-  e.stopPropagation();
-  const names = Object.keys(QUALITY_LEVELS);
-  store.set('sf-quality', names[(names.indexOf(qualityName) + 1) % names.length]);
-  location.reload(); // the scene is built for one quality level
-});
 optMusic.addEventListener('click', (e) => {
   e.stopPropagation();
   musicOn = !musicOn;
@@ -295,12 +288,14 @@ function frame() {
   fpsT += dt;
   if (fpsT > 1) {
     stats.fps = Math.round(frames / fpsT);
-    // ease the resolution down on slower machines
+    // Resolution settles while the title screen is up, where a change cannot be seen.
+    // Once driving it only ever steps down, and only after five slow seconds in a row.
     const pr = renderer.getPixelRatio();
-    if (stats.fps < 34 && pr > 1 && t > 6 && ++slowSeconds >= 3) {
+    slowSeconds = stats.fps < 52 ? slowSeconds + 1 : 0;
+    if (pr > MIN_PIXEL_RATIO && t > 2 && slowSeconds >= (paused ? 1 : 5)) {
       slowSeconds = 0;
-      renderer.setPixelRatio(Math.max(1, pr - 0.25));
-    } else if (stats.fps >= 34) slowSeconds = 0;
+      renderer.setPixelRatio(Math.max(MIN_PIXEL_RATIO, pr - 0.25));
+    }
     frames = 0;
     fpsT = 0;
   }

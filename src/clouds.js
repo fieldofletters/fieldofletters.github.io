@@ -17,6 +17,7 @@ const COV_PERIOD = 48000; // the coverage map repeats every 48 km; a cloud has f
 const SHAPE_PERIOD = 2400;
 const CIRRUS_H = 8500;
 const CIRRUS_PERIOD = 52000;
+const HAZE_GAIN = 0.85; // light.haze is a fog colour; scale to match how the dome is tone-mapped
 const EARTH_R = 3.2e6; // tighter than the real planet so the layer sinks to the horizon sooner
 
 // ---------------------------------------------------------------- noise textures (built once, on the CPU)
@@ -236,6 +237,7 @@ uniform vec3 uUnderCol;   // low sun reaching the bases from below
 uniform vec3 uCirrusCol;  // sunlight reaching the cirrus (lit later into dusk)
 uniform vec3 uAmbTop;
 uniform vec3 uAmbBot;
+uniform vec3 uHaze;       // horizon air colour far cloud sinks into
 uniform vec2 uCovOff;
 uniform vec3 uShapeOff;
 uniform vec3 uDetailOff;
@@ -310,13 +312,20 @@ vec4 skyClouds(vec3 rd, vec2 fragCoord) {
     vec2 uv = rd.xz * t * ${(1 / CIRRUS_PERIOD).toExponential(6)} + uCirrusOff;
     vec4 w = texture2D(uCov, uv * 0.61 + 0.37);
     vec2 warp = (w.bg - 0.5);
-    float patches = smoothstep(0.5, 0.78, w.a + (w.b - 0.5) * 0.6);
-    float fibres = texture2D(uCov, uv * vec2(2.3, 1.9) + warp * 0.3).g;
-    float fine = texture2D(uCov, uv.yx * vec2(5.9, 6.7) + warp * 0.2).b;
-    float a = smoothstep(0.4, 0.9, fibres * 0.8 + fine * 0.3 + patches * 0.1) * patches;
-    a *= 0.42 * smoothstep(0.03, 0.22, rd.y);
+    float patches = smoothstep(0.46, 0.8, w.a + (w.b - 0.5) * 0.6);
+    // wisps: soft fbm bent by a broad warp, combed only lightly by the stretched fibres, and broken
+    // into tufts by a second, coarser field so no streak runs on for long
+    vec2 wuv = uv + warp * 0.11;
+    float soft = texture2D(uCov, wuv * 2.7 + 0.13).b;
+    float fibres = texture2D(uCov, wuv * vec2(1.5, 1.3) + warp.yx * 0.5).g;
+    float fine = texture2D(uCov, wuv.yx * vec2(6.3, 5.7) + warp * 0.3).b;
+    float tufts = smoothstep(0.34, 0.66, texture2D(uCov, wuv * 1.37 + 0.71).b);
+    float a = smoothstep(0.5, 1.0, soft * 0.52 + fibres * 0.34 + fine * 0.22 + patches * 0.12) * patches * tufts;
+    // thin, and gone well above the horizon where foreshortening would draw it out into lines
+    a *= 0.3 * smoothstep(0.07, 0.34, rd.y);
     float ph = 0.5 + 0.13 * hg(cosT, 0.6);
     vec3 col = uCirrusCol * ph + uAmbTop * 0.9;
+    col = mix(col, uHaze, 0.55 * (1.0 - smoothstep(0.08, 0.5, rd.y)));
     cirrus = vec4(col * a, a);
   }
 
@@ -325,7 +334,9 @@ vec4 skyClouds(vec3 rd, vec2 fragCoord) {
   float t1 = min(shell(rd.y, TOP), 46000.0);
   if (t0 >= t1) return cirrus;
   float dt = (t1 - t0) / float(STEPS);
-  float t = t0 + dt * ign(fragCoord + 5.588238 * uFrame);
+  // the same pattern every frame, stepped through a golden-ratio sequence: each pixel covers its
+  // whole step evenly within a few frames instead of wandering at random
+  float t = t0 + dt * fract(ign(fragCoord) + uFrame * 0.61803399);
 
   // forward lobe for the silver lining, a little back-scatter for the side away from the sun
   float phase = min(0.62 * hg(cosT, 0.72) + 0.38 * hg(cosT, -0.22), 7.0);
@@ -354,9 +365,10 @@ vec4 skyClouds(vec3 rd, vec2 fragCoord) {
       }
       tau *= SIGMA * 1.5;
       // direct light, and a long soft tail standing in for light scattered many times inside the cloud
-      float sun = exp(-tau) * phase + 1.25 / (1.0 + 0.45 * tau);
       float hh = sat(hf);
-      vec3 L = uSunCol * sun + mix(uAmbBot, uAmbTop, hh * (0.4 + 0.6 * hh)) + uUnderCol * exp(-hh * 5.5);
+      // the tail is weaker low in the cloud, where less of the sky dome is open above: bases stay grey
+      float sun = exp(-tau) * phase + (0.72 + 1.05 * smoothstep(0.0, 0.7, hh)) / (1.0 + 0.6 * tau);
+      vec3 L = uSunCol * sun + mix(uAmbBot, uAmbTop, hh * (0.3 + 0.7 * hh)) + uUnderCol * exp(-hh * 5.5);
 
       float Ts = exp(-d * SIGMA * dt);
       float w = T * (1.0 - Ts);
@@ -372,7 +384,10 @@ vec4 skyClouds(vec3 rd, vec2 fragCoord) {
   if (a > 0.0) {
     // aerial perspective: far cloud dissolves into whatever sky is behind it
     float dist = tMean / max(wMean, 1e-4);
-    float air = exp(-dist * dist / (26000.0 * 26000.0)) * (1.0 - smoothstep(26000.0, 45000.0, dist));
+    // first it takes on the colour of the air in front of it, and only at the far end thins away
+    float hz = 1.0 - exp(-dist * dist / (17000.0 * 17000.0));
+    sum = mix(sum, uHaze * a, 0.88 * hz);
+    float air = exp(-dist * dist / (36000.0 * 36000.0)) * (1.0 - smoothstep(28000.0, 45000.0, dist));
     sum *= air;
     a *= air;
   }
@@ -423,11 +438,17 @@ void main() {
 const DOME_FRAG = /* glsl */ `
 uniform sampler2D uMap;
 uniform vec4 uViewport;
+uniform vec2 uTexel;
 void main() {
-  vec4 c = texture2D(uMap, (gl_FragCoord.xy - uViewport.xy) / uViewport.zw);
+  vec2 uv = (gl_FragCoord.xy - uViewport.xy) / uViewport.zw;
+  // four bilinear taps = a small tent over the half-res buffer: averages out what is left of the jitter
+  vec2 o = uTexel * 0.75;
+  vec4 c0 = texture2D(uMap, uv + o), c1 = texture2D(uMap, uv - o);
+  vec4 c2 = texture2D(uMap, uv + vec2(o.x, -o.y)), c3 = texture2D(uMap, uv - vec2(o.x, -o.y));
 #ifdef LDR
-  c.rgb *= c.rgb * 8.0;
+  c0.rgb *= c0.rgb * 8.0; c1.rgb *= c1.rgb * 8.0; c2.rgb *= c2.rgb * 8.0; c3.rgb *= c3.rgb * 8.0;
 #endif
+  vec4 c = (c0 + c1 + c2 + c3) * 0.25;
   if (c.a < 0.003) discard;
   gl_FragColor = vec4(c.rgb / c.a, c.a);
   #include <tonemapping_fragment>
@@ -457,6 +478,7 @@ export function createClouds({ quality = 1 } = {}) {
     uCirrusCol: { value: new THREE.Vector3() },
     uAmbTop: { value: new THREE.Vector3() },
     uAmbBot: { value: new THREE.Vector3() },
+    uHaze: { value: new THREE.Vector3() },
     uCovOff: { value: new THREE.Vector2() },
     uShapeOff: { value: new THREE.Vector3() },
     uDetailOff: { value: new THREE.Vector3() },
@@ -493,7 +515,7 @@ export function createClouds({ quality = 1 } = {}) {
 
   const blank = new THREE.DataTexture(new Uint8Array(4), 1, 1, THREE.RGBAFormat);
   blank.needsUpdate = true;
-  const domeUniforms = { uMap: { value: blank }, uViewport: { value: new THREE.Vector4(0, 0, 1, 1) } };
+  const domeUniforms = { uMap: { value: blank }, uViewport: { value: new THREE.Vector4(0, 0, 1, 1) }, uTexel: { value: new THREE.Vector2() } };
   const material = new THREE.ShaderMaterial({
     uniforms: domeUniforms,
     defines: {},
@@ -565,7 +587,9 @@ export function createClouds({ quality = 1 } = {}) {
     clipNow.multiplyMatrices(camera.projectionMatrix, viewRot);
     u.uFrame.value = (u.uFrame.value + 1) % 64;
     u.uHistory.value = targets[1].texture;
-    u.uKeep.value = hasHistory ? Math.min(0.94, Math.exp(-dt / 0.15)) : 0;
+    // the clouds drift slowly and turning the camera is reprojected, so a long history is safe at any frame rate
+    u.uKeep.value = hasHistory ? Math.min(0.95, Math.max(0.9, Math.exp(-dt / 0.3))) : 0;
+    domeUniforms.uTexel.value.set(1 / w, 1 / h);
 
     const oldTarget = renderer.getRenderTarget();
     const oldXr = renderer.xr.enabled;
@@ -590,33 +614,37 @@ export function createClouds({ quality = 1 } = {}) {
     u.uSun.value.copy(sunDir).normalize();
     u.uCamY.value = Math.max(0, camera.position.y);
 
-    // Sunlight on the clouds. They stand a kilometre or more up, so they catch the sun after the ground
-    // has lost it: carry our own afterglow below the horizon instead of light.sunPower, which stops at -1.5.
-    const ember = [1.0, 0.4, 0.22];
+    // Sunlight on the clouds. The game's sky is all but black a degree after sunset, so the clouds get
+    // only a brief ember afterglow and are then left as dark blue-grey shapes against it.
+    const ember = [1.0, 0.42, 0.24];
     const glow = (e) => {
-      const col = mix3(light.sunColor, ember, smooth(3, -3, e));
-      const pow = Math.max(light.sunPower, 3.2 * smooth(-4.0, 1.5, e)) * smooth(-4, -0.5, e);
+      const col = mix3(light.sunColor, ember, smooth(3, -1, e));
+      const pow = Math.max(light.sunPower, 1.5 * smooth(-1.5, 1.5, e)) * smooth(-1.3, 0.4, e);
       return [col[0] * pow, col[1] * pow, col[2] * pow];
     };
     const s = glow(el);
-    u.uSunCol.value.set(s[0], s[1], s[2]).multiplyScalar(0.6);
-    const c = glow(el + 3.5); // cirrus, seven kilometres higher, keeps the light longer
+    u.uSunCol.value.set(s[0], s[1], s[2]).multiplyScalar(0.66);
+    const c = glow(el + 0.5); // cirrus, seven kilometres higher, keeps the light a little longer
     u.uCirrusCol.value.set(c[0], c[1], c[2]).multiplyScalar(0.5);
     // warm light under the bases when the sun is on the horizon
-    const under = smooth(9, 1.5, el) * smooth(-7, -1.5, el);
-    const uc = mix3(light.sunColor, [1.0, 0.33, 0.24], smooth(3, -3, el));
+    const under = smooth(9, 1.5, el) * smooth(-1.3, 0.4, el);
+    const uc = mix3(light.sunColor, [1.0, 0.36, 0.24], smooth(3, -1, el));
     u.uUnderCol.value.set(uc[0], uc[1], uc[2]).multiplyScalar(0.3 * under);
 
-    // sky light: the game keeps it high at dusk so the ground stays readable; clouds look better darker then
-    const sk = light.skyColor, sp = light.skyPower * (0.4 + 0.6 * smooth(-3, 14, el)) * (0.12 + 0.88 * smooth(-7, 0, el));
-    u.uAmbTop.value.set(sk[0], sk[1], sk[2]).multiplyScalar(sp * 0.46);
-    // bases: sky light that has come down through the cloud, a little greyer and bluer
+    // sky light: the game keeps it high (and mauve) at dusk so the ground stays readable; the clouds
+    // cross over to a fixed dim blue-grey instead
+    const lit = smooth(-1.6, 2.5, el);
+    const sk = light.skyColor, sp = light.skyPower * (0.4 + 0.6 * smooth(-3, 14, el));
     const g = (sk[0] + sk[1] + sk[2]) / 3;
-    u.uAmbBot.value.set(sk[0] * 0.6 + g * 0.33, sk[1] * 0.6 + g * 0.36, sk[2] * 0.6 + g * 0.42).multiplyScalar(sp * 0.4);
-
-    // after dark the clouds should be shapes against the stars, not lit
-    const dark = 0.06 + 0.94 * smooth(-6.5, -1, el);
-    for (const k of ['uSunCol', 'uCirrusCol', 'uUnderCol', 'uAmbTop', 'uAmbBot']) u[k].value.multiplyScalar(dark);
+    const top = mix3([0.03, 0.04, 0.066], [sk[0] * sp * 0.46, sk[1] * sp * 0.46, sk[2] * sp * 0.46], lit);
+    // bases: sky light that has come down through the cloud, greyer and bluer
+    const bs = sp * 0.36;
+    const bot = mix3([0.017, 0.023, 0.04], [(sk[0] * 0.45 + g * 0.4) * bs, (sk[1] * 0.45 + g * 0.47) * bs, (sk[2] * 0.45 + g * 0.6) * bs], lit);
+    u.uAmbTop.value.set(top[0], top[1], top[2]);
+    u.uAmbBot.value.set(bot[0], bot[1], bot[2]);
+    // the horizon air far cloud sinks into
+    const hzK = HAZE_GAIN;
+    u.uHaze.value.set(light.haze[0] * hzK, light.haze[1] * hzK, light.haze[2] * hzK);
 
     // drift with the wind; positions are wrapped here in doubles so the shader never sees big numbers
     const px = camera.position.x, pz = camera.position.z;

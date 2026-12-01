@@ -54,7 +54,18 @@ function headFrame(path, tilt) {
   return { n, u, w, C };
 }
 
-function stem(g, path, sides, r0, r1) {
+// Stout at the foot, slimmer under the head, swelling again where the neck
+// runs into the receptacle. `straight` is the number of points below the neck.
+function stemRadius(i, count, straight) {
+  if (i < straight) {
+    const t = i / (straight - 1);
+    return 0.027 - 0.012 * Math.pow(t, 0.7);
+  }
+  const t = (i - straight + 1) / (count - straight);
+  return 0.015 + 0.007 * t;
+}
+
+function stem(g, path, sides, straight, ribbed) {
   const col = [0.4, 0.56, 0.24];
   const uv = cellUV(CELLS.solid, 0.5, 0.5);
   const rings = path.map((p, i) => {
@@ -63,12 +74,15 @@ function stem(g, path, sides, r0, r1) {
     const t = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize();
     const e1 = new THREE.Vector3(0, 0, 1).cross(t).normalize();
     const e2 = t.clone().cross(e1);
-    const r = r0 + (r1 - r0) * (i / (path.length - 1));
+    const r = stemRadius(i, path.length, straight);
     const ring = [];
     for (let k = 0; k < sides; k++) {
       const an = (k / sides) * Math.PI * 2;
       const d = [e1.x * Math.cos(an) + e2.x * Math.sin(an), e1.y * Math.cos(an) + e2.y * Math.sin(an), e1.z * Math.cos(an) + e2.z * Math.sin(an)];
-      ring.push({ p: [p[0] + d[0] * r, p[1] + d[1] * r, p[2] + d[2] * r], n: d });
+      // ridges and furrows running up the stalk
+      const groove = ribbed && k % 2 === 1;
+      const rr = groove ? r * 0.74 : r;
+      ring.push({ p: [p[0] + d[0] * rr, p[1] + d[1] * rr, p[2] + d[2] * rr], n: d, c: groove ? 0.7 : 1.06 });
     }
     return ring;
   });
@@ -79,7 +93,7 @@ function stem(g, path, sides, r0, r1) {
       const b = rings[i][k2];
       const c = rings[i + 1][k2];
       const d = rings[i + 1][k];
-      const V = (q) => [q.p, uv, shade(col, q.p[1]), 0, q.n];
+      const V = (q) => [q.p, uv, mul(shade(col, q.p[1]), q.c), 0, q.n];
       g.quad(V(a), V(b), V(c), V(d));
     }
   }
@@ -96,64 +110,133 @@ function headCards(g, F, tintJitter) {
   g.quad(back(-1, -1), back(1, -1), back(1, 1), back(-1, 1));
 }
 
-function headDetailed(g, F, rnd) {
+// Mid distance: a flat face, but the back is a shallow cone running into the
+// neck so the head keeps its depth seen side-on.
+function headMid(g, F, past) {
   const { n, u, w, C } = F;
-  const white = [1, 1, 1];
+  const tint = past ? [0.9, 0.84, 0.7] : [1, 1, 1];
+  const corner = (a, b, off) => comb(C, u, a * HEAD_R, w, b * HEAD_R, n, off);
+  const front = (a, b) => [corner(a, b, 0.012), cellUV(CELLS.headFront, 0.5 + a * 0.5, 0.5 - b * 0.5), tint, 0, n];
+  g.quad(front(-1, -1), front(1, -1), front(1, 1), front(-1, 1));
+  const back = (a, b, off, k) => [corner(a, b, off), cellUV(CELLS.headBack, 0.5 - a * 0.5, 0.5 - b * 0.5), tint, 0, comb(mul(n, -1), u, a * k, w, b * k)];
+  const apex = back(0, 0, -0.05, 0);
+  const cs = [
+    [-1, -1],
+    [1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
+  for (let i = 0; i < 4; i++) {
+    const a = cs[i];
+    const b = cs[(i + 1) % 4];
+    g.tri(apex, back(b[0], b[1], 0.004, 0.5), back(a[0], a[1], 0.004, 0.5));
+  }
+}
+
+function headDetailed(g, F, rnd, past) {
+  const { n, u, w, C } = F;
+  const white = past ? [0.9, 0.85, 0.74] : [1, 1, 1];
+  const Y = [0, 1, 0];
   const P = (a, r, off) => comb(C, u, Math.cos(a) * r, w, Math.sin(a) * r, n, off);
   const discUV = (a, r) => cellUV(CELLS.headFront, 0.5 + (Math.cos(a) * r) / (2 * HEAD_R), 0.5 - (Math.sin(a) * r) / (2 * HEAD_R));
-  const SEG = 16;
-  const rIn = 0.045;
-  const rOut = 0.082;
-  const rad = (a, k) => comb(mul(n, 1), u, Math.cos(a) * k, w, Math.sin(a) * k);
-  const centre = [comb(C, n, 0.006), cellUV(CELLS.headFront, 0.5, 0.5), white, 0, n];
+  const rad = (a, k) => comb(n, u, Math.cos(a) * k, w, Math.sin(a) * k);
+  // disc: dished in the middle, a raised ring of open florets, then falling
+  // away under the rays. Past bloom the seeds swell and the face domes out.
+  const SEG = 14;
+  const prof = past
+    ? [
+        [0.0, 0.026, 0],
+        [0.04, 0.024, 0.25],
+        [0.07, 0.014, 0.8],
+        [0.088, -0.002, 1.5],
+      ]
+    : [
+        [0.0, 0.008, 0],
+        [0.036, 0.012, -0.25],
+        [0.066, 0.021, 0.1],
+        [0.085, 0.002, 1.3],
+      ];
+  const dv = (a, [r, off, k], lum = 1) => [P(a, r, off), discUV(a, r), mul(white, lum), 0, rad(a, k)];
+  const centre = [comb(C, n, prof[0][1]), cellUV(CELLS.headFront, 0.5, 0.5), white, 0, n];
   for (let i = 0; i < SEG; i++) {
     const a0 = (i / SEG) * Math.PI * 2;
     const a1 = ((i + 1) / SEG) * Math.PI * 2;
-    const i0 = [P(a0, rIn, 0.011), discUV(a0, rIn), white, 0, rad(a0, 0.1)];
-    const i1 = [P(a1, rIn, 0.011), discUV(a1, rIn), white, 0, rad(a1, 0.1)];
-    const o0 = [P(a0, rOut, 0.004), discUV(a0, rOut), white, 0, rad(a0, 0.3)];
-    const o1 = [P(a1, rOut, 0.004), discUV(a1, rOut), white, 0, rad(a1, 0.3)];
-    g.tri(centre, i0, i1);
-    g.quad(i0, o0, o1, i1);
+    g.tri(centre, dv(a0, prof[1]), dv(a1, prof[1]));
+    g.quad(dv(a0, prof[1]), dv(a0, prof[2], 1.08), dv(a1, prof[2], 1.08), dv(a1, prof[1]));
+    g.quad(dv(a0, prof[2], 1.08), dv(a0, prof[3], 0.8), dv(a1, prof[3], 0.8), dv(a1, prof[2], 1.08));
   }
-  // ray florets
+  // ray florets: an outer whorl lying back and a shorter inner one standing forward
   for (let layer = 0; layer < 2; layer++) {
-    const N = 19;
+    const N = layer ? 17 : 20;
     for (let i = 0; i < N; i++) {
-      const a = ((i + layer * 0.5 + (rnd() - 0.5) * 0.4) / N) * Math.PI * 2;
-      const len = 0.06 + rnd() * 0.024;
-      const wid = 0.034 + rnd() * 0.01;
-      const r0 = 0.066;
-      const bendMid = (layer ? 0.006 : -0.004) + (rnd() - 0.5) * 0.012;
-      const bendTip = (layer ? 0.004 : -0.016) + (rnd() - 0.4) * 0.03;
-      const twist = (rnd() - 0.5) * 0.5;
+      const a = ((i + layer * 0.5 + (rnd() - 0.5) * 0.55) / N) * Math.PI * 2;
+      const pick = rnd();
+      let len = (layer ? 0.058 : 0.07) + pick * pick * 0.034 - (rnd() < 0.15 ? 0.018 : 0);
+      const wid = 0.03 + rnd() * 0.012;
+      const r0 = 0.07;
+      let bendMid = (layer ? 0.012 : -0.002) + (rnd() - 0.5) * 0.014;
+      let bendTip = (layer ? 0.012 : -0.022) + (rnd() - 0.45) * 0.036;
+      const twist = (rnd() - 0.5) * 0.9;
+      let sag = 0.016 + rnd() * 0.02;
+      const gone = past && rnd() < 0.22;
+      if (past) {
+        // wilting: shorter, curling back and hanging
+        len *= 0.8;
+        bendMid -= 0.012;
+        bendTip -= 0.04;
+        sag += 0.03;
+      }
+      const lum = (layer ? 1.0 : 0.84) * (0.9 + rnd() * 0.16);
+      if (gone) continue;
       const radial = comb([0, 0, 0], u, Math.cos(a), w, Math.sin(a));
       const tang = comb([0, 0, 0], u, -Math.sin(a), w, Math.cos(a));
-      const lum = (layer ? 1.0 : 0.86) * (0.92 + rnd() * 0.14);
-      const col = [lum, lum, lum];
+      const col = past ? [lum * 0.92, lum * 0.8, lum * 0.6] : [lum, lum, lum];
       const row = (t, off, tw) => {
-        const c = comb(C, radial, r0 + len * t, n, off + 0.002);
+        // gravity pulls the tips down whichever way the floret points
+        const c = comb(C, radial, r0 + len * t, n, off + 0.004, Y, -sag * t * t);
         const side = comb([0, 0, 0], tang, 1, n, tw);
         const v = 1 - t;
+        const nn = comb(n, radial, -0.35 + t * 0.5);
         return [
-          [comb(c, side, -wid / 2), cellUV(CELLS.petal, 0, v), col, t * 0.6],
-          [comb(c, side, wid / 2), cellUV(CELLS.petal, 1, v), col, t * 0.6],
+          [comb(c, side, -wid / 2), cellUV(CELLS.petal, 0, v), col, t * 0.6, nn],
+          [comb(c, side, wid / 2), cellUV(CELLS.petal, 1, v), col, t * 0.6, nn],
         ];
       };
       const A = row(0, 0, 0);
-      const B = row(0.5, bendMid, twist * 0.5);
+      const B = row(0.5, bendMid, twist * 0.45);
       const D = row(1, bendTip, twist);
       g.quad(A[0], A[1], B[1], B[0]);
       g.quad(B[0], B[1], D[1], D[0]);
     }
   }
-  // green back: a shallow bowl of bracts running into the neck
-  const BS = 14;
+  // ruff of pointed green bracts showing between and beyond the ray bases
+  const NB = 18;
+  const buv = cellUV(CELLS.solid, 0.5, 0.5);
+  for (let i = 0; i < NB; i++) {
+    const a = ((i + (rnd() - 0.5) * 0.5) / NB) * Math.PI * 2;
+    const hw = 0.19 + rnd() * 0.05;
+    const tipR = 0.118 + rnd() * 0.03;
+    const tipOff = -0.012 + (rnd() - 0.6) * 0.03;
+    const g0 = 0.82 + rnd() * 0.3;
+    const base = mul([0.3, 0.44, 0.17], g0);
+    const tipC = mul([0.42, 0.56, 0.2], g0);
+    const nn = rad(a, 0.9);
+    const nb = comb(mul(n, -0.6), u, Math.cos(a), w, Math.sin(a));
+    const tip = comb(P(a, tipR, tipOff), Y, -0.01);
+    const bl = P(a - hw, 0.082, -0.006);
+    const br = P(a + hw, 0.082, -0.006);
+    const mid = P(a, 0.09, 0.003);
+    // keeled: two facets meeting along a midrib
+    g.tri([bl, buv, base, 0, nb], [mid, buv, tipC, 0, nn], [tip, buv, tipC, 0.3, nn]);
+    g.tri([mid, buv, tipC, 0, nn], [br, buv, base, 0, nb], [tip, buv, tipC, 0.3, nn]);
+  }
+  // green back: a deep bowl of overlapping bracts running into the neck
+  const BS = 12;
   const backN = (a, k) => comb(mul(n, -1), u, Math.cos(a) * k, w, Math.sin(a) * k);
   const ringsB = [
-    [0.005, -0.045, 0.3],
-    [0.05, -0.024, 0.9],
-    [0.1, -0.004, 1.6],
+    [0.02, -0.046, 0.5],
+    [0.062, -0.034, 1.0],
+    [0.098, -0.008, 2.2],
   ];
   const bv = (a, [r, off, k]) => [P(a, r, off), cellUV(CELLS.headBack, 0.5 - (Math.cos(a) * r) / (2 * HEAD_R), 0.5 - (Math.sin(a) * r) / (2 * HEAD_R)), white, 0, backN(a, k)];
   for (let i = 0; i < BS; i++) {
@@ -164,65 +247,94 @@ function headDetailed(g, F, rnd) {
 }
 
 function leaves(g, path, rnd, count, detailed) {
-  const top = path.reduce((m, q) => Math.max(m, q[1]), 0) - 0.06;
+  const top = path.reduce((m, q) => Math.max(m, q[1]), 0) - 0.1;
   let phi = rnd() * Math.PI * 2;
+  const Y = [0, 1, 0];
   for (let i = 0; i < count; i++) {
     const t = (i + 0.5) / count;
-    const y = 0.28 + t * (top - 0.3);
+    const y = 0.26 + t * (top - 0.28);
     phi += 2.39996 + (rnd() - 0.5) * 0.5;
     const S = pathAt(path, y);
     const o = [Math.cos(phi), 0, Math.sin(phi)];
     const s = [-Math.sin(phi), 0, Math.cos(phi)];
-    const Y = [0, 1, 0];
-    const mid = 1 - Math.abs(t - 0.5) * 1.5; // biggest leaves mid-stem
-    const len = (0.17 + 0.17 * Math.max(0, mid)) * (0.85 + rnd() * 0.3);
-    const wid = len * (0.86 + rnd() * 0.16);
+    const mid = 1 - Math.abs(t - 0.45) * 1.5; // biggest leaves mid-stem
+    const len = (0.2 + 0.2 * Math.max(0, mid)) * (0.85 + rnd() * 0.3);
+    const wid = len * (0.84 + rnd() * 0.16);
     const old = t < 0.22; // lowest leaves are yellowing and limp
-    const droop = (old ? 1.15 : 0.55) + rnd() * 0.5 - t * 0.35;
-    const lp = 0.06 + rnd() * 0.06;
-    const e0 = 0.75 - (old ? 0.5 : 0);
+    const droop = (old ? 1.25 : 0.7) + rnd() * 0.55 - t * 0.4;
+    const lp = (0.1 + rnd() * 0.08) * (0.6 + 0.6 * Math.max(0, mid));
+    const e0 = 0.8 - (old ? 0.6 : 0) - rnd() * 0.25;
     const B = comb(S, o, lp * Math.cos(e0), Y, lp * Math.sin(e0));
     const lum = 0.82 + rnd() * 0.32;
     const tint = old ? [1.35 * lum, 1.02 * lum, 0.5 * lum] : [lum, lum, lum * (0.9 + rnd() * 0.2)];
-    const e1 = 0.25 - droop * 0.35;
-    const e2 = e1 - droop;
-    const M = comb(B, o, len * 0.5 * Math.cos(e1), Y, len * 0.5 * Math.sin(e1));
-    const T = comb(M, o, len * 0.5 * Math.cos(e2), Y, len * 0.5 * Math.sin(e2));
+    const e1 = 0.3 - droop * 0.45;
+    const e2 = e1 - droop * 1.15;
     const nAt = (e, sideTilt) => {
       const d = [o[0] * Math.cos(e), Math.sin(e), o[2] * Math.cos(e)];
       const nn = [s[1] * d[2] - s[2] * d[1] + s[0] * sideTilt, s[2] * d[0] - s[0] * d[2], s[0] * d[1] - s[1] * d[0] + s[2] * sideTilt];
       const l = Math.hypot(nn[0], nn[1], nn[2]);
       return [nn[0] / l, nn[1] / l, nn[2] / l];
     };
-    const es = [e1, (e1 + e2) / 2, e2];
-    const L = (p, uu, vv, f, r) => [p, cellUV(CELLS.leaf, uu, vv), shade(tint, p[1]), f, nAt(es[r], (0.5 - uu) * 0.7)];
-    // petiole
     const pc = shade([0.42, 0.58, 0.25], S[1]);
     const puv = cellUV(CELLS.solid, 0.5, 0.5);
-    if (detailed) g.quad([comb(S, s, -0.005), puv, pc], [comb(S, s, 0.005), puv, pc], [comb(B, s, 0.004), puv, pc, 0.2], [comb(B, s, -0.004), puv, pc, 0.2]);
     if (detailed) {
-      const fold = 0.035 * wid * 4;
-      const rowAt = (c, f) => [comb(c, s, -wid / 2, Y, fold), c, comb(c, s, wid / 2, Y, fold)];
-      const R0 = rowAt(B, 0.2);
-      const R1 = rowAt(M, 0.6);
-      const R2 = rowAt(T, 1.0);
-      const rows = [R0, R1, R2];
-      const vs = [1, 0.5, 0];
-      const fs = [0.2, 0.6, 1];
-      for (let r = 0; r < 2; r++) {
-        for (let k = 0; k < 2; k++) {
-          g.quad(
-            L(rows[r][k], k * 0.5, vs[r], fs[r], r),
-            L(rows[r][k + 1], (k + 1) * 0.5, vs[r], fs[r], r),
-            L(rows[r + 1][k + 1], (k + 1) * 0.5, vs[r + 1], fs[r + 1], r + 1),
-            L(rows[r + 1][k], k * 0.5, vs[r + 1], fs[r + 1], r + 1)
-          );
-        }
+      const roll = (rnd() - 0.5) * 0.5; // the blade hangs a little to one side
+      const ph = rnd() * 6.28;
+      const wave = 0.03 + rnd() * 0.035;
+      const cup = 0.1 + rnd() * 0.1;
+      // petiole: two crossed strips so it never vanishes edge-on, sagging slightly
+      const pm = comb(mix3(S, B, 0.5), Y, lp * 0.07);
+      const ps = (c, hw, f) => [
+        [comb(c, s, -hw), puv, pc, f],
+        [comb(c, s, hw), puv, pc, f],
+        [comb(c, Y, -hw, o, hw * 0.5), puv, mul(pc, 0.8), f],
+        [comb(c, Y, hw, o, -hw * 0.5), puv, mul(pc, 0.8), f],
+      ];
+      const p0 = ps(S, 0.007, 0);
+      const p1 = ps(pm, 0.0055, 0.1);
+      const p2 = ps(B, 0.0045, 0.2);
+      g.quad(p0[0], p0[1], p1[1], p1[0]);
+      g.quad(p1[0], p1[1], p2[1], p2[0]);
+      g.quad(p0[2], p0[3], p1[3], p1[2]);
+      g.quad(p1[2], p1[3], p2[3], p2[2]);
+      // blade: five rows along a drooping midrib, cupped about it, with wavy margins
+      const ROWS = 5;
+      const rows = [];
+      let c = B;
+      for (let r = 0; r < ROWS; r++) {
+        const tt = r / (ROWS - 1);
+        const e = e1 + (e2 - e1) * Math.pow(tt, 1.25);
+        const d = [o[0] * Math.cos(e), Math.sin(e), o[2] * Math.cos(e)];
+        const upv = [-o[0] * Math.sin(e), Math.cos(e), -o[2] * Math.sin(e)];
+        // lobes at the base stand up either side of the petiole; the tip turns under
+        const lift = wid * (cup * (1 - tt * 1.7) + 0.05);
+        const wl = wave * wid * Math.sin(ph + tt * 7.5);
+        const wr = wave * wid * Math.sin(ph * 1.7 + 2 + tt * 6.3);
+        const sr = comb([0, 0, 0], s, Math.cos(roll), upv, Math.sin(roll));
+        rows.push({
+          e,
+          f: 0.2 + 0.8 * tt,
+          v: 1 - tt,
+          pts: [comb(c, sr, -wid / 2, upv, lift + wl), c, comb(c, sr, wid / 2, upv, lift + wr)],
+          tilt: 0.9 * (1 - tt * 1.7) * (cup / 0.15),
+        });
+        c = comb(c, d, len / (ROWS - 1));
+      }
+      const L = (row, k) => {
+        const p = row.pts[k];
+        return [p, cellUV(CELLS.leaf, k * 0.5, row.v), shade(tint, p[1]), row.f + (k === 1 ? 0 : 0.15), nAt(row.e, (1 - k) * row.tilt + roll)];
+      };
+      for (let r = 0; r < ROWS - 1; r++) {
+        for (let k = 0; k < 2; k++) g.quad(L(rows[r], k), L(rows[r], k + 1), L(rows[r + 1], k + 1), L(rows[r + 1], k));
       }
     } else {
-      const up = nAt((e1 + e2) / 2, 0);
+      // one card from the end of the petiole down to the hanging tip
+      const em = (e1 + e2) / 2 - 0.15;
+      const T = comb(B, o, len * 0.93 * Math.cos(em), Y, len * 0.93 * Math.sin(em));
+      const B0 = mix3(S, B, 0.75);
+      const up = nAt(em, 0);
       const q = (p, uu, vv, f) => [p, cellUV(CELLS.leaf, uu, vv), shade(tint, p[1]), f, up];
-      g.quad(q(comb(S, s, -wid / 2), 0, 1, 0.2), q(comb(S, s, wid / 2), 1, 1, 0.2), q(comb(T, s, wid / 2), 1, 0, 1), q(comb(T, s, -wid / 2), 0, 0, 1));
+      g.quad(q(comb(B0, s, -wid / 2), 0, 1, 0.2), q(comb(B0, s, wid / 2), 1, 1, 0.2), q(comb(T, s, wid / 2), 1, 0, 1), q(comb(T, s, -wid / 2), 0, 0, 1));
     }
   }
 }
@@ -230,17 +342,19 @@ function leaves(g, path, rnd, count, detailed) {
 function buildPlant(seed, lod) {
   const rnd = mulberry(seed);
   const g = new Geo();
-  const tilt = 0.1 + rnd() * 0.32;
-  const path = stemPath(rnd, tilt, lod === 0 ? 6 : 3);
+  // the second variant is a few days further on: rays wilting, head heavier and nodding
+  const past = seed !== 100;
+  const tilt = 0.1 + rnd() * 0.32 + (past ? 0.26 : 0);
+  const path = stemPath(rnd, tilt, lod === 0 ? 5 : 3);
   const F = headFrame(path, tilt);
   if (lod === 0) {
-    stem(g, path, 6, 0.016, 0.011);
-    leaves(g, path, rnd, 22, true);
-    headDetailed(g, F, rnd);
+    stem(g, path, 8, 5, true);
+    leaves(g, path, rnd, 16, true);
+    headDetailed(g, F, rnd, past);
   } else if (lod === 1) {
-    stem(g, [path[0], path[2], path[4], path[5], path[6], path[7]], 3, 0.017, 0.012);
-    leaves(g, path, rnd, 13, false);
-    headCards(g, F, 1);
+    stem(g, [path[0], path[2], path[4], path[5], path[6], path[7]], 3, 3, false);
+    leaves(g, path, rnd, 14, false);
+    headMid(g, F, past);
   } else {
     // far: two crossed cards for the foliage and a card for the head
     const topY = path[4][1] + 0.04;
@@ -269,7 +383,7 @@ export class SunflowerField {
   constructor(scene, material, { quality = 1 } = {}) {
     this.scene = scene;
     this.material = material;
-    this.radii = [13 * quality, 48 * quality, 145 * Math.sqrt(quality)];
+    this.radii = [11 * quality, 40 * quality, 130 * Math.sqrt(quality)];
     this.shadowRadius = 38;
     this.geoms = [0, 1, 2].map((lod) => [0, 1].map((v) => buildPlant(100 + v * 37, lod)));
     this.chunks = new Map();

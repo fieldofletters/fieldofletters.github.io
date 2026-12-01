@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
-import { heightAt, inField, FIELD, sunVector } from './world.js';
+import { heightAt, inField, FIELD, VERGE_HALF, TRACK_HALF, sunVector } from './world.js';
 
 // A plain, slightly old, well-loved mid-size farm tractor (no particular make).
 // Forward is -Z; the origin sits on the ground under the middle of the rear axle.
@@ -245,11 +245,13 @@ function makeTextures(aniso) {
         dust *= 1 - 0.86 * wiped;
         dust += 0.12 * sstep(0.455, 0.47, r) * sstep(0.5, 0.48, r) * sstep(0, 0.05, dy); // the rim of muck at the end of the sweep
       } else dust *= 0.55 + 0.9 * n;
-      const a = clamp(0.06 + dust * 0.4, 0, 0.7);
-      const t = sstep(0.1, 0.55, a);
-      o[0] = 0.62 + (0.74 - 0.62) * t;
-      o[1] = 0.78 + (0.68 - 0.78) * t;
-      o[2] = 0.76 + (0.55 - 0.76) * t;
+      // a faint diagonal band of reflected sky stands in for the real reflection
+      const refl = 0.05 * sstep(0.55, 1, Math.sin((x * 0.9 + y * 0.55) * 7 + 0.6)) * (0.6 + 0.8 * fbm(x, y, 3, 2, 131));
+      const film = clamp(0.025 + dust * 0.3, 0, 0.55);
+      const a = film + refl, t = sstep(0.06, 0.4, film), k = refl / Math.max(a, 1e-4);
+      o[0] = (0.6 + (0.71 - 0.6) * t) * (1 - k) + 0.86 * k;
+      o[1] = (0.7 + (0.64 - 0.7) * t) * (1 - k) + 0.92 * k;
+      o[2] = (0.7 + (0.5 - 0.7) * t) * (1 - k) + 0.98 * k;
       o[3] = a;
     });
     T.glass = texture(g.cv, true, aniso, false);
@@ -349,7 +351,7 @@ function makeTextures(aniso) {
     T.lamp = texture(mk(false), true, aniso, false);
     T.lampGlow = texture(mk(true), true, aniso, false);
   }
-  // roughness/metalness palette for the skinned mesh: matte, plastic, chrome, fur
+  // roughness/metalness palette for the skinned mesh: matte, plastic, chrome (fourth cell spare)
   {
     const d = new Uint8Array([0, 225, 0, 255, 0, 100, 0, 255, 0, 36, 255, 255, 0, 255, 0, 255]);
     T.pal = new THREE.DataTexture(d, 4, 1, THREE.RGBAFormat);
@@ -573,6 +575,7 @@ function boxUV(g, scale, ox, oy) {
 
 const DUSTC = C('#8d7858');
 const RUSTC = C('#6b3013');
+const DUSTP = C('#b7a57c'); // the same dust seen as a dry film on paint
 
 // ---------------------------------------------------------------- wheels
 
@@ -719,9 +722,11 @@ export function buildTractor(renderer) {
   const T = makeTextures(aniso);
   const env = makeEnv();
 
-  const paint = new THREE.MeshPhysicalMaterial({
-    vertexColors: true, map: T.paint, roughnessMap: T.paintOrm, bumpMap: T.paintOrm, bumpScale: 0.4, roughness: 1, metalness: 0,
-    clearcoat: 0.6, clearcoatRoughness: 0.2, envMap: env, envMapIntensity: 0.95,
+  // Old enamel, no clearcoat: the second specular lobe cost a light loop and an
+  // environment lookup per pixel for a gloss that faded paint does not have.
+  const paint = new THREE.MeshStandardMaterial({
+    vertexColors: true, map: T.paint, roughnessMap: T.paintOrm, bumpMap: T.paintOrm, bumpScale: 0.4, roughness: 0.92, metalness: 0,
+    envMap: env, envMapIntensity: 0.95,
   });
   const metal = new THREE.MeshStandardMaterial({
     vertexColors: true, map: T.metal, roughnessMap: T.metalOrm, metalnessMap: T.metalOrm, bumpMap: T.metalOrm, bumpScale: 0.8, roughness: 1, metalness: 0.75,
@@ -733,9 +738,10 @@ export function buildTractor(renderer) {
   const wheelMat = new THREE.MeshStandardMaterial({
     vertexColors: true, map: T.wheel, roughnessMap: T.wheelOrm, bumpMap: T.wheelOrm, bumpScale: 0.9, roughness: 1, metalness: 0, envMap: env, envMapIntensity: 0.55,
   });
-  const glass = new THREE.MeshPhysicalMaterial({
-    map: T.glass, transparent: true, roughness: 0.05, metalness: 0, envMap: env, envMapIntensity: 1.6, side: THREE.DoubleSide, depthWrite: false,
-    specularIntensity: 1, ior: 1.5,
+  // Glass fills the screen from the driver's seat, so it is an unlit film: dust
+  // and a baked streak of sky in one texture, drawn in a single pass.
+  const glass = new THREE.MeshBasicMaterial({
+    map: T.glass, transparent: true, side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false, fog: false,
   });
   const lamp = new THREE.MeshStandardMaterial({
     map: T.lamp, emissiveMap: T.lampGlow, emissive: '#ffffff', emissiveIntensity: 0, roughness: 0.22, metalness: 0, envMap: env, envMapIntensity: 0.9,
@@ -751,7 +757,7 @@ export function buildTractor(renderer) {
 
   // --- collecting geometry by material
   const buckets = {};
-  const boneNames = ['static', 'steer', 'flap', 'levers', 'mirL', 'mirR', 'ant0', 'ant1', 'dog', 'dogHead', 'earL', 'earR', 'tail0', 'tail1', 'flowers'];
+  const boneNames = ['static', 'steer', 'flap', 'levers', 'mirL', 'mirR', 'ant0', 'ant1'];
   const boneIx = Object.fromEntries(boneNames.map((n, i) => [n, i]));
   const uvRnd = rng(3);
   const warpCab = (g) => {
@@ -777,7 +783,7 @@ export function buildTractor(renderer) {
       const inside = !!o.in || bucket === 'skin';
       const dust = o.dust ?? (inside ? 0 : 1);
       const rust = o.rust ?? (inside ? 0 : bucket === 'paint' ? 0.5 : 0.35);
-      const fade = o.fade ?? (bucket === 'skin' ? (o.pal === 3 ? 0.8 : 0.3) : inside ? 0.5 : 1);
+      const fade = o.fade ?? (bucket === 'skin' ? 0.3 : inside ? 0.5 : 1);
       const c = new THREE.Color();
       for (let i = 0; i < n; i++) {
         const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
@@ -790,8 +796,20 @@ export function buildTractor(renderer) {
           c.g += (g0 - c.g) * b;
           c.b += (g0 - c.b) * b;
         }
-        if (dust > 0) c.lerp(DUSTC, Math.min(0.85, dust * (sstep(1.35, 0.4, y) * 0.5 + up * 0.07) * (0.5 + n3(x * 4, y * 4, z * 4))));
         if (rust > 0) c.lerp(RUSTC, rust * 0.8 * sstep(0.64, 0.82, n3(x * 9 + 7, y * 9, z * 9)) * (0.35 + 0.65 * sstep(1.7, 0.7, y)));
+        if (o.wear) c.lerp(RUSTC, o.wear(x, y, z));
+        if (dust > 0) {
+          // dry dust lies as a film: thick low down and on ledges, thinning upward in
+          // patches. It is laid over the paint as its own pale tan (and takes the
+          // colour out of what shows through) rather than tinting the blue.
+          const cover = dust * (sstep(1.6, 0.7, y) * 1.05 + up * 0.22) * (0.45 + 1.1 * n3(x * 4, y * 4, z * 4));
+          const m = Math.min(0.88, sstep(0.12, 0.62, cover) * 0.9);
+          const g1 = c.r * 0.3 + c.g * 0.5 + c.b * 0.2, ds = m * 0.6;
+          c.r += (g1 - c.r) * ds;
+          c.g += (g1 - c.g) * ds;
+          c.b += (g1 - c.b) * ds;
+          c.lerp(bucket === 'paint' ? DUSTP : DUSTC, m);
+        }
         col[i * 3] = c.r;
         col[i * 3 + 1] = c.g;
         col[i * 3 + 2] = c.b;
@@ -951,13 +969,45 @@ export function buildTractor(renderer) {
 
   // ---- mudguards: flat tops, sloped front and back, a wall on the cab side
   {
-    const line = roundPath([[-0.96, 1.04], [-0.93, 1.12], [-0.46, 1.7], [0.62, 1.7], [0.9, 1.36], [0.94, 1.0]], 0.08, 4);
-    const skin = side(ext(stripShape(sidePts(line), 0.028), 0.5, 0.012, 2), 0.8);
-    add('paint', skin, BLUE, { crease: 0.6, mirror: true });
+    // the outline is cut into short steps so wear can be painted per vertex
+    const coarse = roundPath([[-0.96, 1.04], [-0.93, 1.12], [-0.46, 1.7], [0.62, 1.7], [0.9, 1.36], [0.94, 1.0]], 0.08, 4);
+    const line = [coarse[0]];
+    for (let i = 1; i < coarse.length; i++) {
+      const a = coarse[i - 1], b = coarse[i], m = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.05);
+      for (let k = 1; k <= m; k++) line.push([a[0] + ((b[0] - a[0]) * k) / m, a[1] + ((b[1] - a[1]) * k) / m]);
+    }
+    const BOLTS = [-0.3, 0.02, 0.32, 0.54]; // z of the bolts holding the skin to the cab-side wall
+    const SEAMS = [-0.36, 0.78]; // z of the two lap joints
+    // rust creeps in from the outer rolled edge, the bottom lips, the lap joints and each bolt
+    const guardWear = (x, y, z) => {
+      const ax = Math.abs(x), nz = n3(x * 21 + 3, y * 21, z * 21), nb = n3(x * 6, y * 6 + 5, z * 6);
+      const edge = sstep(0.975, 1.045, ax);
+      const lip = z < 0 ? sstep(1.22, 1.05, y) : sstep(1.18, 1.02, y);
+      let halo = 0, seam = 0;
+      if (y > 1.66) for (const bz of BOLTS) halo = Math.max(halo, sstep(0.085, 0.02, Math.hypot(ax - 0.61, z - bz)));
+      for (const sz of SEAMS) seam = Math.max(seam, sstep(0.06, 0.0, Math.abs(z - sz)));
+      const src = Math.max(edge * 0.9, lip * 0.85, halo, seam * 0.55);
+      return clamp(src * sstep(0.42, 0.66, nz * 0.6 + nb * 0.4 + src * 0.32), 0, 0.92);
+    };
+    const GUARD = { crease: 0.6, mirror: true, wear: guardWear };
+    const skin = side(ext(stripShape(sidePts(line), 0.028), 0.5, 0.012, 2, 10), 0.8);
+    add('paint', skin, BLUE, GUARD);
+    // three pressed stiffening ribs following the profile, stopping short of the lips
+    const ribLine = line.filter(([z, y]) => z > -0.8 && z < 0.84 && y > 1.24);
+    for (const rx of [0.7, 0.825, 0.95]) add('paint', side(ext(stripShape(sidePts(ribLine), -0.011), 0.04, 0.0045, 2), rx), BLUE, GUARD);
+    // lap joints across the skin and the bolt heads along the inner edge
+    for (const sz of SEAMS) {
+      let i = 0;
+      while (i < line.length - 2 && line[i + 1][0] < sz) i++;
+      const a = line[i], b = line[i + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const q = [a[0] + ((b[0] - a[0]) / l) * 0.007, a[1] + ((b[1] - a[1]) / l) * 0.007];
+      add('metal', side(ext(stripShape(sidePts([a, q]), -0.0012), 0.47, 0, 1), 0.805), BLACK, { mirror: true, rust: 1.4 });
+    }
+    for (const bz of BOLTS) add('metal', cyl(0.011, 0.009, 6).translate(0.61, 1.7035, bz), RUSTY, { mirror: true });
     const wall = side(ext(polyShape(sidePts(line.concat([[0.6, 1.0], [-0.5, 1.0]]))), 0.024, 0, 1), 0.552);
     add('paint', wall, BLUE, { crease: 0.6, mirror: true });
     // outer rolled edge
-    add('paint', side(ext(stripShape(sidePts(line), 0.05), 0.03, 0.01, 2), 1.045), BLUE, { crease: 0.6, mirror: true });
+    add('paint', side(ext(stripShape(sidePts(line), 0.05), 0.03, 0.01, 2), 1.045), BLUE, GUARD);
     for (const sx of [-1, 1]) {
       // tail lamp cluster on the back slope
       add('soft', rb(0.2, 0.1, 0.05, 0.015, 1).translate(sx * 0.86, 1.2, 0.955), PLASTIC);
@@ -1050,7 +1100,6 @@ export function buildTractor(renderer) {
   // ---- inside the cab
   const STEER_HUB = V(0, 1.84, -0.44);
   const STEER_AXIS = V(0, 0.78, 0.62).normalize();
-  const DOG = V(0.385, 1.585, -0.1);
   {
     const I = { in: true };
     // dashboard under the windscreen
@@ -1155,13 +1204,6 @@ export function buildTractor(renderer) {
     mirR: [0.59, 2.2, ZF, null],
     ant0: [0.5, ROOF + 0.13, 0.36, null],
     ant1: [0.5, ROOF + 0.5, 0.36, 'ant0'],
-    dog: [DOG.x, DOG.y, DOG.z, null],
-    dogHead: [DOG.x, DOG.y + 0.31, DOG.z - 0.1, 'dog'],
-    earL: [DOG.x - 0.04, DOG.y + 0.405, DOG.z - 0.11, 'dogHead'],
-    earR: [DOG.x + 0.04, DOG.y + 0.405, DOG.z - 0.11, 'dogHead'],
-    tail0: [DOG.x, DOG.y + 0.09, DOG.z + 0.125, 'dog'],
-    tail1: [DOG.x, DOG.y + 0.16, DOG.z + 0.15, 'tail0'],
-    flowers: [-0.4, SILL + 0.1, ZF + 0.12, null],
   };
   const bones = {};
   const skinned = new THREE.SkinnedMesh(mergeGeometries(buckets.skin), skinMat);
@@ -1262,41 +1304,53 @@ export function buildTractor(renderer) {
     metal.envMapIntensity = 0.7 * k;
     soft.envMapIntensity = 0.45 * k;
     wheelMat.envMapIntensity = 0.55 * k;
-    glass.envMapIntensity = 1.6 * k;
+    glass.color.setScalar(clamp(k, 0.04, 1)); // unlit, so it has to be dimmed with the daylight by hand
+    dust.material.uniforms.uLight.value = clamp(k, 0.04, 1);
     lamp.envMapIntensity = 0.9 * k;
     skinMat.envMapIntensity = 0.8 * k;
   }
 
   // ---- dust from the wheels on the dry track, and smoke from the stack
-  const DUST = 160, SMOKE = 72, PN = DUST + SMOKE;
+  // Both are thin: diesel haze is a faint blue-grey that leaves the stack fast and is
+  // gone within a second or so; dust only lifts off the bare ruts at speed and hangs low.
+  const DUST = 120, SMOKE = 64, PN = DUST + SMOKE;
   const dPos = new Float32Array(PN * 3);
-  const dInfo = new Float32Array(PN * 3); // age, kind (0 dust, 1 smoke), strength
+  const dInfo = new Float32Array(PN * 4); // age, kind (0 dust, 1 smoke), strength, seed
   const dVel = new Float32Array(PN * 3);
   for (let i = 0; i < PN; i++) {
-    dInfo[i * 3] = 9;
-    dInfo[i * 3 + 1] = i < DUST ? 0 : 1;
+    dInfo[i * 4] = 9;
+    dInfo[i * 4 + 1] = i < DUST ? 0 : 1;
+    dInfo[i * 4 + 3] = Math.random();
   }
   const dGeo = new THREE.BufferGeometry();
   dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-  dGeo.setAttribute('aInfo', new THREE.BufferAttribute(dInfo, 3));
+  dGeo.setAttribute('aInfo', new THREE.BufferAttribute(dInfo, 4));
   const dust = new THREE.Points(
     dGeo,
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      vertexShader: `attribute vec3 aInfo; varying vec3 vI;
+      uniforms: { uLight: { value: 1 } },
+      vertexShader: `attribute vec4 aInfo; varying vec4 vI;
         void main(){ vI = aInfo; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
-          float size = mix(0.5 + aInfo.x * 1.1, 0.16 + aInfo.x * 0.75, aInfo.y);
-          gl_PointSize = size * 480.0 / -mv.z; }`,
-      fragmentShader: `varying vec3 vI;
-        void main(){ float d = length(gl_PointCoord - 0.5); float age = vI.x;
-          float a = smoothstep(0.5, 0.1, d);
-          float dustA = 0.10 * smoothstep(0.0, 0.15, age) * (1.0 - smoothstep(0.8, 2.6, age));
-          float smokeA = 0.13 * vI.z * smoothstep(0.0, 0.06, age) * (1.0 - smoothstep(0.25, 2.0, age));
+          float age = aInfo.x;
+          float size = mix(0.22 + age * 0.55, 0.07 + age * 0.62, aInfo.y) * (0.75 + 0.5 * aInfo.w);
+          gl_PointSize = min(size * 480.0 / -mv.z, 220.0); }`,
+      fragmentShader: `uniform float uLight; varying vec4 vI;
+        void main(){ float age = vI.x, seed = vI.w;
+          float r = seed * 6.283 + age * (seed - 0.5) * 2.0;
+          vec2 p = gl_PointCoord - 0.5; p = vec2(p.x * cos(r) - p.y * sin(r), p.x * sin(r) + p.y * cos(r));
+          p.x *= 1.0 + 0.9 * seed;
+          // torn into strands rather than a round puff
+          float w = 0.5 + 0.5 * sin(p.x * 13.0 + seed * 40.0 + sin(p.y * 9.0 + age * 2.5 + seed * 9.0) * 1.7);
+          float a = smoothstep(0.5, 0.05, length(p)) * mix(1.0, w, 0.75);
+          float dustA = 0.085 * vI.z * smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.5, 1.7, age));
+          float smokeA = 0.11 * vI.z * smoothstep(0.0, 0.04, age) * (1.0 - smoothstep(0.1, 1.15, age));
           a *= mix(dustA, smokeA, vI.y);
-          if (a < 0.003) discard;
-          vec3 col = mix(vec3(0.60, 0.52, 0.40), mix(vec3(0.10, 0.10, 0.11), vec3(0.42, 0.42, 0.44), smoothstep(0.0, 1.4, age)), vI.y);
-          gl_FragColor = vec4(col, a); }`,
+          if (a < 0.004) discard;
+          vec3 smoke = mix(vec3(0.20, 0.21, 0.24), vec3(0.47, 0.52, 0.62), smoothstep(0.0, 0.5, age + 0.6 * (1.0 - vI.z)));
+          vec3 col = mix(vec3(0.66, 0.57, 0.42), smoke, vI.y);
+          gl_FragColor = vec4(col * uLight, a); }`,
     })
   );
   dust.frustumCulled = false;
@@ -1314,9 +1368,16 @@ export function buildTractor(renderer) {
   const ground = (lx, lz) => {
     const [wx, wz] = toWorld(lx, lz);
     // crop rows and clods make for a rougher ride than the track
-    const rough = inField(wx, wz) ? 0.035 * Math.sin((wx / 0.7) * Math.PI * 2) + 0.03 * Math.sin(wx * 1.9 + wz * 2.3) : 0.012 * Math.sin(wx * 2.7) * Math.sin(wz * 3.1);
-    return heightAt(wx, wz) + rough;
+    // The two kinds of ground are cross-faded over the first metre and a half of crop,
+    // so a wheel rolls onto the rows instead of stepping up at the field edge.
+    const d = Math.min(wx - FIELD.x0, FIELD.x1 - wx, wz - FIELD.z0, FIELD.z1 - wz, Math.abs(wz) - VERGE_HALF);
+    const w = sstep(-0.2, 1.4, d);
+    const crop = 0.035 * Math.sin((wx / 0.7) * Math.PI * 2) + 0.03 * Math.sin(wx * 1.9 + wz * 2.3);
+    const track = 0.012 * Math.sin(wx * 2.7) * Math.sin(wz * 3.1);
+    return heightAt(wx, wz) + track + (crop - track) * w;
   };
+
+  const wh = [1e9, 1e9, 1e9, 1e9]; // eased ground height under each wheel
 
   // little springs for everything that wobbles
   const spr = () => ({ x: 0, v: 0 });
@@ -1325,9 +1386,8 @@ export function buildTractor(renderer) {
     o.x = clamp(o.x + o.v * dt, -1.5, 1.5);
   };
   const an = {
-    pvy: 0, pv: 0, acc: 0, rev: 0.15, pthr: 0, wag: 0, look: 0,
+    pvy: 0, acc: 0, rev: 0.15, pthr: 0,
     flap: spr(), antX: spr(), antZ: spr(), antX2: spr(), antZ2: spr(), mirL: spr(), mirR: spr(),
-    dogY: spr(), ears: spr(), earFlick: 0, headYaw: spr(), headNod: spr(), flX: spr(), flZ: spr(),
   };
 
   function update(dt, input, t) {
@@ -1371,8 +1431,11 @@ export function buildTractor(renderer) {
     if (dt > 1e-4) an.acc += ((s.speed - v0) / dt - an.acc) * Math.min(1, dt * 8);
 
     // body rides on the four contact points through a soft, lightly damped spring
-    const hRL = ground(-REAR_TRACK / 2, 0), hRR = ground(REAR_TRACK / 2, 0);
-    const hFL = ground(-FRONT_TRACK / 2, -WHEELBASE), hFR = ground(FRONT_TRACK / 2, -WHEELBASE);
+    // a tyre bridges small steps: ease each contact height instead of snapping to the sample
+    const raw = [ground(-REAR_TRACK / 2, 0), ground(REAR_TRACK / 2, 0), ground(-FRONT_TRACK / 2, -WHEELBASE), ground(FRONT_TRACK / 2, -WHEELBASE)];
+    const ease = Math.min(1, dt * 22);
+    for (let i = 0; i < 4; i++) wh[i] = Math.abs(raw[i] - wh[i]) < 0.4 ? wh[i] + (raw[i] - wh[i]) * ease : raw[i];
+    const hRL = wh[0], hRR = wh[1], hFL = wh[2], hFR = wh[3];
     const tY = (hRL + hRR) / 2;
     const tPitch = Math.atan2((hFL + hFR) / 2 - tY, WHEELBASE) - clamp(an.acc, -6, 6) * 0.006;
     const tRoll = Math.atan2((hRR + hFR) / 2 - (hRL + hFL) / 2, 1.5) - s.speed * s.speed * Math.tan(s.steer) * 0.0016;
@@ -1431,67 +1494,57 @@ export function buildTractor(renderer) {
     stepSpr(an.mirR, 0, 340, 6, dt, ay * 0.8 - s.vRoll * 30);
     bones.mirL.rotation.set(0, clamp(an.mirL.x, -0.12, 0.12) + Math.sin(t * 82) * idle * 3, 0);
     bones.mirR.rotation.set(0, clamp(an.mirR.x, -0.12, 0.12) + Math.sin(t * 82 + 2) * idle * 3, 0);
-    stepSpr(an.flX, 0, 120, 4, dt, an.acc * 5 + ay * 0.8);
-    stepSpr(an.flZ, 0, 120, 4, dt, -lat * 5 + s.vRoll * 40);
-    bones.flowers.rotation.set(clamp(an.flX.x, -0.4, 0.4), 0, clamp(an.flZ.x, -0.4, 0.4));
-    // the dog: bounces with the cab, looks where the tractor is turning, ears lift on the bumps,
-    // tail goes faster the faster we go
-    stepSpr(an.dogY, 0, 240, 11, dt, -ay * 1.5);
-    bones.dog.position.y = bones.dog.userData.rest.y + clamp(an.dogY.x, -0.03, 0.05) * 0.5;
-    bones.dog.rotation.set(clamp(-an.acc * 0.012, -0.08, 0.08), 0, clamp(lat * 0.02, -0.1, 0.1));
-    an.look += dt * (0.25 + 0.1 * Math.sin(t * 0.13));
-    const gaze = sp < 0.6 ? Math.sin(an.look) * 0.55 + Math.sin(an.look * 2.7) * 0.15 : Math.sin(an.look * 0.7) * 0.12;
-    stepSpr(an.headYaw, clamp(s.steer * 1.3, -0.7, 0.7) + gaze, 30, 9, dt);
-    stepSpr(an.headNod, 0, 160, 9, dt, ay * 1.2);
-    bones.dogHead.rotation.set(clamp(an.headNod.x, -0.25, 0.25) - 0.04 * Math.min(1, sp / 4), an.headYaw.x, Math.sin(an.look * 1.3) * 0.12 * (sp < 0.6 ? 1 : 0.3));
-    stepSpr(an.ears, -Math.min(1, sp / maxF) * 0.5, 200, 7, dt, ay * 3);
-    const flick = Math.max(0, Math.sin(t * 0.9 + 1.3) - 0.97) * 14;
-    bones.earL.rotation.set(clamp(-an.ears.x, -0.5, 0.9) + flick, 0, clamp(-an.ears.x * 0.4, -0.3, 0.3));
-    bones.earR.rotation.set(clamp(-an.ears.x, -0.5, 0.9), 0, clamp(an.ears.x * 0.4, -0.3, 0.3));
-    an.wag += dt * (5 + sp * 1.6) * run;
-    const wagA = 0.22 + 0.4 * Math.min(1, sp / 4);
-    bones.tail0.rotation.set(0, 0, Math.sin(an.wag) * wagA);
-    bones.tail1.rotation.set(0, 0, Math.sin(an.wag - 0.9) * wagA * 0.9);
 
     // ---- particles
-    const emit = !s.inCrop && sp > 1.2 ? sp * 5 * dt : 0;
+    // dust: only the rear wheels on the bare ruts, and only once they are moving briskly
+    const onTrack = Math.abs(s.z) < TRACK_HALF + 0.5 && s.x > FIELD.x0 && s.x < FIELD.x1;
+    const emit = onTrack && sp > 2.5 ? (sp - 2.5) * 5 * dt : 0;
     let n = Math.floor(emit + Math.random());
+    const way = Math.sign(s.speed || 1), dirX = -Math.sin(s.heading) * way, dirZ = -Math.cos(s.heading) * way;
     while (n-- > 0) {
       const i = dNext++ % DUST;
-      const [wx, wz] = toWorld((Math.random() < 0.5 ? -1 : 1) * REAR_TRACK / 2 + (Math.random() - 0.5) * 0.3, 0.5);
-      dPos.set([wx, heightAt(wx, wz) + 0.1, wz], i * 3);
-      dVel.set([(Math.random() - 0.5) * 0.5 + 0.9, 0.35 + Math.random() * 0.5, (Math.random() - 0.5) * 0.5 + 0.3], i * 3);
-      dInfo[i * 3] = 0;
+      const [wx, wz] = toWorld((Math.random() < 0.5 ? -1 : 1) * REAR_TRACK / 2 + (Math.random() - 0.5) * 0.36, 0.45 * way);
+      dPos.set([wx, heightAt(wx, wz) + 0.05, wz], i * 3);
+      // flung a little way after the tyre, then left to the breeze
+      dVel.set([dirX * sp * 0.22 + (Math.random() - 0.5) * 0.5, 0.25 + Math.random() * 0.4, dirZ * sp * 0.22 + (Math.random() - 0.5) * 0.5], i * 3);
+      dInfo[i * 4] = 0;
+      dInfo[i * 4 + 2] = clamp((sp - 2) / 5, 0.25, 1) * (0.6 + Math.random() * 0.4);
     }
-    // smoke: a thin haze at idle, soft dark puffs when the engine is asked to work
-    const kick = thr !== 0 && an.pthr === 0 ? 5 : 0;
+    // smoke: next to nothing at idle, a brief darker breath when the engine is loaded
+    const kick = thr !== 0 && an.pthr === 0 ? 4 : 0;
     an.pthr = thr;
-    smokeAcc += run * (2.5 + load * 16) * dt + kick * run;
+    smokeAcc += run * (3 + load * 22) * dt + kick * run;
     while (smokeAcc >= 1) {
       smokeAcc -= 1;
       const i = DUST + (sNext++ % SMOKE);
       const [wx, wz] = toWorld(EXHAUST[0], EXHAUST[2]);
-      dPos.set([wx + (Math.random() - 0.5) * 0.04, tY + EXHAUST[1] + 0.05 + body.position.y, wz + (Math.random() - 0.5) * 0.04], i * 3);
-      const carry = 0.35 * s.speed;
-      dVel.set([-Math.sin(s.heading) * carry + 0.5 + (Math.random() - 0.5) * 0.3, 1.1 + load * 1.2 + Math.random() * 0.4, -Math.cos(s.heading) * carry + 0.17 + (Math.random() - 0.5) * 0.3], i * 3);
-      dInfo[i * 3] = 0;
-      dInfo[i * 3 + 2] = clamp(0.22 + load * 0.8 + (kick ? 0.3 : 0), 0, 1) * (0.7 + Math.random() * 0.3);
+      dPos.set([wx + (Math.random() - 0.5) * 0.03, tY + EXHAUST[1] + 0.04 + body.position.y, wz + (Math.random() - 0.5) * 0.03], i * 3);
+      const carry = 0.5 * s.speed;
+      dVel.set([-Math.sin(s.heading) * carry + (Math.random() - 0.5) * 0.5, 2.2 + load * 2.2 + Math.random() * 0.8, -Math.cos(s.heading) * carry + (Math.random() - 0.5) * 0.5], i * 3);
+      dInfo[i * 4] = 0;
+      dInfo[i * 4 + 2] = clamp(0.16 + load * 0.75 + (kick ? 0.3 : 0), 0, 1) * (0.6 + Math.random() * 0.4);
     }
     for (let i = 0; i < PN; i++) {
-      const age = dInfo[i * 3];
-      if (age > 3) continue;
-      dInfo[i * 3] = age + dt;
-      const smoke = i >= DUST;
-      if (smoke) {
-        // loses its push quickly, then drifts on the breeze
-        const f = Math.max(0, 1 - dt * 1.6);
-        dVel[i * 3] = 0.6 + (dVel[i * 3] - 0.6) * f;
-        dVel[i * 3 + 2] = 0.2 + (dVel[i * 3 + 2] - 0.2) * f;
-        dVel[i * 3 + 1] = 0.35 + (dVel[i * 3 + 1] - 0.35) * f;
-        dPos[i * 3 + 1] += dVel[i * 3 + 1] * dt;
-      } else dPos[i * 3 + 1] += dVel[i * 3 + 1] * dt * Math.max(0, 1 - age * 0.5);
-      dPos[i * 3] += dVel[i * 3] * dt;
-      dPos[i * 3 + 2] += dVel[i * 3 + 2] * dt;
+      const age = dInfo[i * 4];
+      if (age > 2) continue;
+      dInfo[i * 4] = age + dt;
+      const k3 = i * 3, seed = dInfo[i * 4 + 3];
+      if (i >= DUST) {
+        // the jet is spent in a fraction of a second; after that it is warm air on a light breeze
+        const f = Math.max(0, 1 - dt * 3.2);
+        dVel[k3] = 0.6 + (dVel[k3] - 0.6) * f + Math.sin(t * 5 + seed * 40) * 1.6 * dt;
+        dVel[k3 + 2] = 0.2 + (dVel[k3 + 2] - 0.2) * f + Math.cos(t * 4.3 + seed * 31) * 1.6 * dt;
+        dVel[k3 + 1] = 0.5 + (dVel[k3 + 1] - 0.5) * f;
+      } else {
+        // dust is heavy: it stops, settles and slides off downwind close to the ground
+        const f = Math.max(0, 1 - dt * 2.4);
+        dVel[k3] = 0.5 + (dVel[k3] - 0.5) * f;
+        dVel[k3 + 2] = 0.17 + (dVel[k3 + 2] - 0.17) * f;
+        dVel[k3 + 1] = -0.06 + (dVel[k3 + 1] + 0.06) * f;
+      }
+      dPos[k3] += dVel[k3] * dt;
+      dPos[k3 + 1] += dVel[k3 + 1] * dt;
+      dPos[k3 + 2] += dVel[k3 + 2] * dt;
     }
     dGeo.attributes.position.needsUpdate = true;
     dGeo.attributes.aInfo.needsUpdate = true;
