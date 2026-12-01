@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%23f6c20a%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2222%22 fill=%22%234a3712%22/%3E%3C/svg%3E" />
+    <title>Соняшники · Prykarpattia</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #0c0f0a; overflow: hidden; }
+      canvas { display: block; }
+      #gate {
+        position: fixed; inset: 0; display: grid; place-items: center;
+        background: radial-gradient(ellipse at 50% 60%, rgba(10, 12, 6, 0.35), rgba(6, 8, 4, 0.82));
+        color: #f5ecd2; font-family: Georgia, 'Times New Roman', serif; text-align: center;
+        cursor: pointer; transition: opacity 1.2s ease; z-index: 2;
+      }
+      #gate.hidden { opacity: 0; pointer-events: none; }
+      #gate h1 { font-weight: normal; font-size: clamp(2rem, 6vw, 4.2rem); margin: 0 0 0.3em; letter-spacing: 0.04em; }
+      #gate p { margin: 0.35em 0; font-size: clamp(0.9rem, 1.6vw, 1.1rem); opacity: 0.85; }
+      #gate .enter {
+        display: inline-block; margin-top: 2em; padding: 0.7em 2.2em; border: 1px solid rgba(245, 236, 210, 0.6);
+        border-radius: 2em; font-size: 1rem; letter-spacing: 0.15em; text-transform: uppercase;
+      }
+      #gate .keys { margin-top: 1.6em; font-size: 0.8rem; opacity: 0.6; font-family: ui-monospace, Menlo, monospace; }
+    </style>
+  </head>
+  <body>
+    <div id="gate">
+      <div>
+        <h1>Соняшники</h1>
+        <p>A sunflower field in Prykarpattia, Ivano-Frankivsk Oblast, Ukraine</p>
+        <p>48.9° N, 24.7° E · late July · 08:30</p>
+        <span class="enter">Step into the field</span>
+        <p class="keys">mouse to look · W A S D to walk · shift to hurry · esc to pause · sound on</p>
+      </div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
