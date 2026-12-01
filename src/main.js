@@ -14,6 +14,7 @@ import { heightAt, inField, FIELD } from './world.js';
 import { createWildlife } from './wildlife.js';
 import { createPostFX } from './postfx.js';
 import { createGame } from './game.js';
+import { createMeadow } from './meadow.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { buildNightSky } from './nightsky.js';
 
@@ -107,6 +108,7 @@ field.shadowRadius = shadowR;
 scene.add(buildTerrain({ farRadius: field.radii[2], shadowRadius: shadowR }));
 const treeCounts = buildTrees(scene, vegetation, quality);
 buildVerge(scene, vegetation);
+const meadow = createMeadow(scene, vegetation, { quality });
 const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
@@ -270,6 +272,7 @@ function frame() {
   sky.position.copy(camera.position);
   mountains.position.set(camera.position.x, 0, camera.position.z);
   field.update(camera);
+  meadow.update(camera);
   wildlife.update(dt, t, focus, camera);
   game.update(dt, t, camera);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
