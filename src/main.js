@@ -10,7 +10,8 @@ import { buildTractor } from './tractor.js';
 import { makeTrample } from './trample.js';
 import { startAudio } from './audio.js';
 import { createTouchControls } from './touch.js';
-import { heightAt, inField } from './world.js';
+import { heightAt, inField, FIELD } from './world.js';
+import { createWildlife } from './wildlife.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { buildNightSky } from './nightsky.js';
 
@@ -106,6 +107,7 @@ const treeCounts = buildTrees(scene, vegetation, quality);
 buildVerge(scene, vegetation);
 const tractor = buildTractor();
 scene.add(tractor.root, tractor.dust);
+const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
 
 // --- walking, driving and looking
 const state = { yaw: Math.PI / 2 + 0.35, pitch: -0.3, dist: 9, idle: 0, cab: false };
@@ -258,6 +260,7 @@ function frame() {
   sky.position.copy(camera.position);
   mountains.position.set(camera.position.x, 0, camera.position.z);
   field.update(camera);
+  wildlife.update(dt, t, focus, camera);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
 
   if (audio) {
@@ -288,4 +291,4 @@ function frame() {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { quality, phone, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { quality, phone, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
