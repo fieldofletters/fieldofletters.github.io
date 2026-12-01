@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { heightAt, woodAt, hash2, mulberry, FIELD, TRACK_HALF, VERGE_HALF } from './world.js';
+import { woodAt, grassAt, streamV, streamHalf, TERRAIN, hash2, mulberry, FIELD, TRACK_HALF, VERGE_HALF } from './world.js';
+export { streamV, streamX, streamHalf, streamStretch, STREAM_RANGE } from './world.js';
 import { windUniforms, CLOUD_GLSL } from './vegetation.js';
 
 // ---------------------------------------------------------------------------
@@ -45,10 +46,7 @@ landTexture.wrapS = landTexture.wrapT = THREE.RepeatWrapping;
 landTexture.colorSpace = THREE.NoColorSpace;
 landTexture.needsUpdate = true;
 
-// The stream north of the field: distance (in z) from its centre line, and its half width.
-export const streamV = (x, z) => z + 520 + 60 * Math.sin(x / 400);
-export const streamZ = (x) => -520 - 60 * Math.sin(x / 400);
-export const streamHalf = (x) => 1.5 + 0.45 * Math.sin(x * 0.043) + 0.25 * Math.sin(x * 0.117 + 1.0);
+const STREAMSIDE = 22; // metres of rough grass left either side of the stream
 
 const woodEdge = (x, z) => 0.11 * Math.sin(x * 0.041 + 0.7) * Math.sin(z * 0.037 + 1.9) + 0.07 * Math.sin((x + z) * 0.11);
 
@@ -75,17 +73,39 @@ export function landAt(x, z) {
   if (baulk < 4) kind = LAND.MEADOW; // grassy field margins
   const v = streamV(x, z);
   const av = Math.abs(v);
-  if (av < 100) kind = LAND.MEADOW; // the stream meadow
+  if (av < STREAMSIDE || grassAt(x, z) > 0.5) kind = LAND.MEADOW; // the streamside, and whatever the satellite sees as grass
   const outside = Math.max(Math.max(FIELD.x0 - x, x - FIELD.x1), Math.max(FIELD.z0 - z, z - FIELD.z1));
   if (outside < 22) kind = LAND.MEADOW; // headland round our own field
   if (woodAt(x, z) + woodEdge(x, z) > 0.015) kind = LAND.WOOD;
   if (outside < 0 || (outside < 30 && Math.abs(z) < VERGE_HALF + 0.25)) kind = LAND.HOME; // our field and the track
-  if (av < streamHalf(x) + 0.25) kind = LAND.WATER;
+  if (av < streamHalf(z) + 0.25) kind = LAND.WATER;
   land.kind = kind;
   return land;
 }
 
+const f = (v) => Number(v).toFixed(3);
+const { near: NEAR, far: FAR, stream: STREAM } = TERRAIN;
+
+// Shared by both shader stages: where the fine grid gives way to the coarse one, and the stream.
+// Mirrors blendAt(), streamV() and streamHalf() in world.js.
+const SITE_GLSL = /* glsl */ `
+  uniform highp sampler2D uStream; // x: centre line, y: dx/dz, z: bed height
+  float sfBlend(vec2 p) { return smoothstep(${f(TERRAIN.blend[0])}, ${f(TERRAIN.blend[1])}, max(abs(p.x), abs(p.y))); }
+  vec3 sfStream(float z) {
+    float u = clamp((z - ${f(STREAM.z0)}) / ${f(STREAM.step)}, 0.0, ${f(STREAM.n - 1.001)});
+    int i = int(floor(u));
+    return mix(texelFetch(uStream, ivec2(i, 0), 0).xyz, texelFetch(uStream, ivec2(i + 1, 0), 0).xyz, u - float(i));
+  }
+  float streamV(vec2 p) {
+    if (p.y < ${f(STREAM.z0)} || p.y > ${f(STREAM.z1)}) return 1.0e6;
+    vec3 s = sfStream(p.y);
+    return (p.x - s.x) / sqrt(1.0 + s.y * s.y);
+  }
+  float streamHalf(float z) { return 1.5 + 0.45 * sin(z * 0.043) + 0.25 * sin(z * 0.117 + 1.0); }
+`;
+
 const LAND_GLSL = /* glsl */ `
+  ${SITE_GLSL}
   uniform sampler2D uLand;
   // x: kind, y: tone, z: row direction, w: metres to the edge of the field
   vec4 landCell(vec2 p, out vec2 r) {
@@ -101,15 +121,16 @@ const LAND_GLSL = /* glsl */ `
     float baulk = min(min(fr.x, 1.0 - fr.x) * cellSize.x, min(fr.y, 1.0 - fr.y) * cellSize.y);
     return vec4(floor(t.r * 255.0 / 32.0 + 0.5), t.g, t.b, baulk);
   }
-  float streamV(vec2 p) { return p.y + 520.0 + 60.0 * sin(p.x / 400.0); }
-  float streamHalf(float x) { return 1.5 + 0.45 * sin(x * 0.043) + 0.25 * sin(x * 0.117 + 1.0); }
+  uniform sampler2D uNearL;
+  uniform sampler2D uFarL;
+  // x: share of woodland, y: share of grass (satellite land cover)
+  vec2 sfLand(vec2 p) {
+    vec2 a = texture2D(uNearL, ((p + ${f(NEAR.half)}) / ${f(NEAR.step)} + 0.5) / ${f(NEAR.n)}).rg;
+    vec2 b = texture2D(uFarL, ((p + ${f(FAR.half)}) / ${f(FAR.step)} + 0.5) / ${f(FAR.n)}).rg;
+    return mix(a, b, sfBlend(p));
+  }
   float woodAt(vec2 p) {
-    float d = (-p.x + p.y) * 0.70710678;
-    float n = sin(p.x * 0.0021 + 1.3) * sin(p.y * 0.0017 + 0.4)
-      + 0.6 * sin((p.x + p.y) * 0.0043 + 2.0) * sin((p.x - p.y) * 0.0031)
-      + 0.3 * sin(p.x * 0.011) * sin(p.y * 0.013 + 1.0);
-    float v = streamV(p);
-    return n - 0.62 + smoothstep(1500.0, 6000.0, d) * 1.6 + 0.9 * exp(-(v * v) / (2.0 * 16.0 * 16.0))
+    return (sfLand(p).x - 0.5) * 0.8
       + 0.11 * sin(p.x * 0.041 + 0.7) * sin(p.y * 0.037 + 1.9) + 0.07 * sin((p.x + p.y) * 0.11);
   }
 `;
@@ -234,25 +255,52 @@ export const groundUniforms = {
 };
 
 const HEIGHT_GLSL = /* glsl */ `
+  ${SITE_GLSL}
+  uniform highp sampler2D uNearH;
+  uniform highp sampler2D uFarH;
+  // bilinear by hand, with the same arithmetic as grid() in world.js
+  float sfGrid(highp sampler2D t, float n, float halfSize, float cell, vec2 p) {
+    vec2 u = clamp((p + halfSize) / cell, 0.0, n - 1.001);
+    ivec2 i = ivec2(floor(u));
+    vec2 fr = u - vec2(i);
+    float a = texelFetch(t, i, 0).r, b = texelFetch(t, i + ivec2(1, 0), 0).r;
+    float c = texelFetch(t, i + ivec2(0, 1), 0).r, d = texelFetch(t, i + ivec2(1, 1), 0).r;
+    return a + (b - a) * fr.x + (c - a) * fr.y + (a - b - c + d) * fr.x * fr.y;
+  }
   // mirrors heightAt() in world.js
   float sfHeight(vec2 p) {
-    float x = p.x, z = p.y;
-    float h = 5.0 * sin(x / 310.0 + 1.0) * cos(z / 270.0 + 0.3);
-    h += 2.2 * sin(x / 97.0 + z / 131.0);
-    h += 0.5 * sin(x / 31.0 - z / 43.0 + 2.0);
-    float d = (-x + z) * 0.70710678;
-    float rise = smoothstep(700.0, 9000.0, d);
-    h += rise * rise * 250.0;
-    h += smoothstep(500.0, 5000.0, d) * (38.0 * sin(x / 640.0 + 0.7) * sin(z / 520.0 + 1.9) + 22.0 * sin((x - z) / 290.0));
-    float v = z + 520.0 + 60.0 * sin(x / 400.0);
-    h -= 9.0 * exp(-(v * v) / (2.0 * 110.0 * 110.0));
+    float k = sfBlend(p);
+    float h = k <= 0.0 ? sfGrid(uNearH, ${f(NEAR.n)}, ${f(NEAR.half)}, ${f(NEAR.step)}, p)
+      : k >= 1.0 ? sfGrid(uFarH, ${f(FAR.n)}, ${f(FAR.half)}, ${f(FAR.step)}, p)
+      : mix(sfGrid(uNearH, ${f(NEAR.n)}, ${f(NEAR.half)}, ${f(NEAR.step)}, p), sfGrid(uFarH, ${f(FAR.n)}, ${f(FAR.half)}, ${f(FAR.step)}, p), k);
+    float v = streamV(p);
+    if (abs(v) < 40.0) {
+      float bed = sfStream(p.y).z;
+      if (h > bed) h -= (h - bed) * exp(-(v * v) / ${f(2 * TERRAIN.bank * TERRAIN.bank)}) * smoothstep(0.0, 60.0, min(p.y - ${f(STREAM.z0)}, ${f(STREAM.z1)} - p.y));
+    }
     return h;
   }
 `;
 
+const dataTexture = (data, w, h, format, type, linear) => {
+  const t = new THREE.DataTexture(data, w, h, format, type);
+  t.magFilter = t.minFilter = linear ? THREE.LinearFilter : THREE.NearestFilter;
+  t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+  t.colorSpace = THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return t;
+};
+Object.assign(groundUniforms, {
+  uNearH: { value: dataTexture(NEAR.h, NEAR.n, NEAR.n, THREE.RedFormat, THREE.FloatType) },
+  uFarH: { value: dataTexture(FAR.h, FAR.n, FAR.n, THREE.RedFormat, THREE.FloatType) },
+  uStream: { value: dataTexture(STREAM.data, STREAM.n, 1, THREE.RGBAFormat, THREE.FloatType) },
+  uNearL: { value: dataTexture(NEAR.land, NEAR.n, NEAR.n, THREE.RGFormat, THREE.UnsignedByteType, true) },
+  uFarL: { value: dataTexture(FAR.land, FAR.n, FAR.n, THREE.RGFormat, THREE.UnsignedByteType, true) },
+});
+
 // Ground: a radial grid that travels with the camera, fine underfoot and coarse out
-// toward the foothills. Heights come from the same formula the tractor drives on,
-// so the ground is exact wherever you are, not just near the origin.
+// toward the foothills. Heights come from the same survey grids the tractor drives on
+// (world.js), read here as textures, so the ground is exact wherever you are.
 export function buildTerrain({ farRadius, shadowRadius }) {
   const NR = 124;
   const NA = 192;
@@ -303,7 +351,9 @@ export function buildTerrain({ farRadius, shadowRadius }) {
         '#include <beginnormal_vertex>',
         `vec2 sfP = position.xz + cameraPosition.xz;
         float sfH = sfHeight( sfP );
-        vec3 objectNormal = normalize( vec3( sfH - sfHeight( sfP + vec2( 1.0, 0.0 ) ), 1.0, sfH - sfHeight( sfP + vec2( 0.0, 1.0 ) ) ) );`
+        // slope over a few metres underfoot, and over one coarse cell far away
+        float sfE = mix( 3.0, ${f(FAR.step)}, sfBlend( sfP ) );
+        vec3 objectNormal = normalize( vec3( sfH - sfHeight( sfP + vec2( sfE, 0.0 ) ), sfE, sfH - sfHeight( sfP + vec2( 0.0, sfE ) ) ) );`
       )
       .replace(
         '#include <begin_vertex>',
@@ -428,7 +478,7 @@ export function buildTerrain({ farRadius, shadowRadius }) {
         // --- stream meadow and woodland
         float v = streamV(p);
         float av = abs(v);
-        float meadowK = 1.0 - smoothstep(92.0, 108.0, av);
+        float meadowK = max(1.0 - smoothstep(${f(STREAMSIDE - 5)}, ${f(STREAMSIDE + 5)}, av), smoothstep(0.4, 0.6, sfLand(p).y));
         col = mix(col, turf * 1.1, meadowK);
         bump = mix(bump, swardBump, meadowK);
         float woodK = smoothstep(-0.05, 0.08, woodAt(p));
@@ -477,7 +527,7 @@ export function buildTerrain({ farRadius, shadowRadius }) {
         }
 
         // --- the stream: wet mud at the water's edge, dark bed beneath
-        float hw = streamHalf(p.x);
+        float hw = streamHalf(p.y);
         if (av < hw + 2.5) {
           float edge = av - hw + (nFi.r - 0.5) * 0.5;
           vec3 mud = s(0.24, 0.20, 0.15) * (0.6 + 0.6 * clod);

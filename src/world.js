@@ -1,14 +1,23 @@
 // Shared description of the place. Axes: +X east, -Z north, +Y up. Units are metres.
+//
+// The place is real. scripts/bake-site.mjs writes src/data from open data: ground heights
+// (the Terrain Tiles elevation mosaic), land cover (ESA WorldCover), the stream (OpenStreetMap) and the
+// skyline. Heights are relative to the origin, which stands on a farm track in the middle of
+// a field. What is planted, and the size of our own field, are not in any data set.
+import meta from './data/site.json';
+
+const bin = await (await fetch(new URL('./data/site.bin', import.meta.url))).arrayBuffer();
 
 export const SITE = {
-  lat: 48.9, // Prykarpattia plain a little north of Ivano-Frankivsk
-  lon: 24.7,
+  lat: meta.site.lat, // near Lisna Slobidka, north of Kolomyia, Ivano-Frankivsk Oblast
+  lon: meta.site.lon,
+  elevation: meta.site.elevation, // metres above sea level at the origin
   // 20 July, 08:30 Kyiv summer time (UTC+3)
   dayOfYear: 201,
   utcHours: 5.5,
 };
 
-// The sunflower field. A farm track runs east-west through it along z = 0.
+// The sunflower field. The farm track runs east-west through it along z = 0.
 export const FIELD = { x0: -380, x1: 330, z0: -230, z1: 250 };
 export const TRACK_HALF = 1.45; // bare wheel ruts
 export const VERGE_HALF = 2.3; // grassy margin before the first plants
@@ -21,39 +30,104 @@ export function inField(x, z) {
   return x > FIELD.x0 && x < FIELD.x1 && z > FIELD.z0 && z < FIELD.z1 && Math.abs(z) > VERGE_HALF;
 }
 
-// Direction of the Carpathians from here: south-west.
-const SWX = -Math.SQRT1_2;
-const SWZ = Math.SQRT1_2;
-
 function smooth(a, b, v) {
   const t = Math.min(1, Math.max(0, (v - a) / (b - a)));
   return t * t * (3 - 2 * t);
 }
 
-// Gently rolling plain that climbs into foothills toward the south-west.
+// ---- the baked grids. Row 0 is the northern edge; cell (i, j) sits at (-half + i * step, -half + j * step).
+function heights(g, l) {
+  const src = new Int16Array(bin, l.offset, l.length / 2);
+  const h = new Float32Array(src.length);
+  for (let i = 0; i < h.length; i++) h[i] = src[i] * l.scale;
+  return { ...g, h };
+}
+function cover(g, tree, grass) {
+  const a = new Uint8Array(bin, tree.offset, tree.length), b = new Uint8Array(bin, grass.offset, grass.length);
+  const land = new Uint8Array(a.length * 2); // woodland, grass
+  for (let i = 0; i < a.length; i++) {
+    land[i * 2] = a[i];
+    land[i * 2 + 1] = b[i];
+  }
+  return land;
+}
+const L = meta.layout;
+const NEAR = heights(meta.near, L.near); // 10 m cells: everywhere the tractor can go
+const FAR = heights(meta.far, L.far); // 100 m cells: out past the edge of the ground mesh
+NEAR.land = cover(NEAR, L.nearTree, L.nearGrass);
+FAR.land = cover(FAR, L.farTree, L.farGrass);
+// the fine grid hands over to the coarse one across this band (distance from the origin along either axis)
+const BLEND = [1300, 1550];
+
+// The stream, as the map draws it: its centre line is x = streamX(z).
+const ST = meta.stream;
+const SN = ST.x.length;
+const STREAM = { z0: ST.z0, z1: ST.z0 + (SN - 1) * ST.step, step: ST.step, n: SN, data: new Float32Array(SN * 4) };
+for (let i = 0; i < SN; i++) {
+  STREAM.data[i * 4] = ST.x[i];
+  STREAM.data[i * 4 + 1] = (ST.x[Math.min(SN - 1, i + 1)] - ST.x[Math.max(0, i - 1)]) / ((Math.min(SN - 1, i + 1) - Math.max(0, i - 1)) * ST.step); // dx/dz
+  STREAM.data[i * 4 + 2] = ST.bed[i];
+  STREAM.data[i * 4 + 3] = 1;
+}
+const BANK = 4.5; // metres: how wide the channel is cut into the 30 m survey, which cannot see it
+
+// Everything the ground shader needs to draw the same land (terrain.js mirrors the functions below).
+export const TERRAIN = { near: NEAR, far: FAR, blend: BLEND, stream: STREAM, bank: BANK, skyline: meta.skyline, sources: meta.sources };
+
+function grid(g, x, z) {
+  const u = Math.min(g.n - 1.001, Math.max(0, (x + g.half) / g.step)), v = Math.min(g.n - 1.001, Math.max(0, (z + g.half) / g.step));
+  const i = Math.floor(u), j = Math.floor(v), tx = u - i, ty = v - j, o = j * g.n + i, h = g.h;
+  return h[o] + (h[o + 1] - h[o]) * tx + (h[o + g.n] - h[o]) * ty + (h[o] - h[o + 1] - h[o + g.n] + h[o + g.n + 1]) * tx * ty;
+}
+function landOf(g, x, z, c) {
+  const u = Math.min(g.n - 1.001, Math.max(0, (x + g.half) / g.step)), v = Math.min(g.n - 1.001, Math.max(0, (z + g.half) / g.step));
+  const i = Math.floor(u), j = Math.floor(v), tx = u - i, ty = v - j, o = (j * g.n + i) * 2 + c, w = g.n * 2, d = g.land;
+  return (d[o] + (d[o + 2] - d[o]) * tx + (d[o + w] - d[o]) * ty + (d[o] - d[o + 2] - d[o + w] + d[o + w + 2]) * tx * ty) / 255;
+}
+const blendAt = (x, z) => smooth(BLEND[0], BLEND[1], Math.max(Math.abs(x), Math.abs(z)));
+function landAt2(x, z, c) {
+  const k = blendAt(x, z);
+  if (k <= 0) return landOf(NEAR, x, z, c);
+  if (k >= 1) return landOf(FAR, x, z, c);
+  return landOf(NEAR, x, z, c) * (1 - k) + landOf(FAR, x, z, c) * k;
+}
+
+function streamOf(z, c) {
+  const u = Math.min(SN - 1.001, Math.max(0, (z - STREAM.z0) / STREAM.step)), i = Math.floor(u), d = STREAM.data;
+  return d[i * 4 + c] + (d[i * 4 + 4 + c] - d[i * 4 + c]) * (u - i);
+}
+export const streamX = (z) => streamOf(z, 0);
+// Metres from the stream's centre line (signed: positive to the east); far away where the map has no stream.
+export function streamV(x, z) {
+  if (z < STREAM.z0 || z > STREAM.z1) return 1e6;
+  const s = streamOf(z, 1);
+  return (x - streamOf(z, 0)) / Math.sqrt(1 + s * s);
+}
+export const streamHalf = (z) => 1.5 + 0.45 * Math.sin(z * 0.043) + 0.25 * Math.sin(z * 0.117 + 1.0);
+// how far along z the stream runs, for whoever lays water or reeds along it
+export const STREAM_RANGE = [STREAM.z0, STREAM.z1];
+// ratio of distance along the bank to distance along z at this z
+export const streamStretch = (z) => Math.sqrt(1 + streamOf(z, 1) ** 2);
+
+// Ground height from the survey, with the stream's channel cut in.
 export function heightAt(x, z) {
-  let h = 5.0 * Math.sin(x / 310 + 1.0) * Math.cos(z / 270 + 0.3);
-  h += 2.2 * Math.sin(x / 97 + z / 131);
-  h += 0.5 * Math.sin(x / 31 - z / 43 + 2.0);
-  const d = x * SWX + z * SWZ; // distance toward the mountains
-  const rise = smooth(700, 9000, d);
-  h += rise * rise * 250;
-  h += smooth(500, 5000, d) * (38 * Math.sin(x / 640 + 0.7) * Math.sin(z / 520 + 1.9) + 22 * Math.sin((x - z) / 290));
-  // A shallow stream valley to the north.
-  const v = z + 520 + 60 * Math.sin(x / 400);
-  h -= 9 * Math.exp(-(v * v) / (2 * 110 * 110));
+  const k = blendAt(x, z);
+  let h = k <= 0 ? grid(NEAR, x, z) : k >= 1 ? grid(FAR, x, z) : grid(NEAR, x, z) * (1 - k) + grid(FAR, x, z) * k;
+  const v = streamV(x, z);
+  if (v > -40 && v < 40) {
+    const bed = streamOf(z, 2);
+    if (h > bed) h -= (h - bed) * Math.exp(-(v * v) / (2 * BANK * BANK)) * smooth(0, 60, Math.min(z - STREAM.z0, STREAM.z1 - z));
+  }
   return h;
 }
 
-// Woodland mask, mirrored in the terrain shader. > 0 means trees.
+// Woodland, from the satellite land cover. > 0 means trees.
 export function woodAt(x, z) {
-  const d = x * SWX + z * SWZ;
-  const n =
-    Math.sin(x * 0.0021 + 1.3) * Math.sin(z * 0.0017 + 0.4) +
-    0.6 * Math.sin((x + z) * 0.0043 + 2.0) * Math.sin((x - z) * 0.0031) +
-    0.3 * Math.sin(x * 0.011) * Math.sin(z * 0.013 + 1.0);
-  const v = z + 520 + 60 * Math.sin(x / 400); // alder and willow along the stream
-  return n - 0.62 + smooth(1500, 6000, d) * 1.6 + 0.9 * Math.exp(-(v * v) / (2 * 16 * 16));
+  return (landAt2(x, z, 0) - 0.5) * 0.8;
+}
+// Share of grass (pasture, hay meadow, village greens) rather than ploughland, 0..1.
+export function grassAt(x, z) {
+  return landAt2(x, z, 1);
 }
 
 // Small deterministic hash -> [0, 1)

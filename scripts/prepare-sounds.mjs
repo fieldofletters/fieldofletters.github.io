@@ -1,0 +1,60 @@
+// Fetches the field recordings listed in sounds.sources.json and cuts them for the game:
+// mono, filtered down to the animal's own band, peak-levelled, MP3. Needs ffmpeg.
+//
+//   node scripts/prepare-sounds.mjs
+//
+// Writes public/sounds/*.mp3 and CREDITS.md, and src/data/sounds.json. Originals are cached
+// in the temp directory. The clips are adaptations of their sources and carry the same licences.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const sources = JSON.parse(fs.readFileSync(path.join(here, 'sounds.sources.json'), 'utf8'));
+const cache = path.join(os.tmpdir(), 'sunflower-sound-cache');
+const outDir = path.join(here, '..', 'public', 'sounds');
+fs.mkdirSync(cache, { recursive: true });
+fs.mkdirSync(outDir, { recursive: true });
+const ff = (args) => execFileSync('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+const manifest = [];
+for (const s of sources) {
+  const src = path.join(cache, `${s.id}.src`);
+  if (!fs.existsSync(src) || !fs.statSync(src).size) {
+    for (let t = 0; ; t++) {
+      const res = await fetch(s.url, { headers: { 'User-Agent': 'generic-client/1.0' } });
+      if (res.ok) { fs.writeFileSync(src, Buffer.from(await res.arrayBuffer())); break; }
+      if (t >= 5) throw new Error(`${s.id}: HTTP ${res.status}`);
+      await new Promise((r) => setTimeout(r, 20000 * (t + 1))); // the file server throttles
+    }
+  }
+  const cut = s.trim ? ['-ss', String(s.trim[0]), '-t', String(s.trim[1] - s.trim[0])] : [];
+  const base = `pan=mono|c0=c0,${s.filter}`; // one microphone: mixing a stereo pair smears it
+  // first pass finds the peak after filtering, second sets it 3 dB under full scale
+  const log = execFileSync('sh', ['-c', `ffmpeg -hide_banner -nostdin ${cut.join(' ')} -i "${src}" -af "${base},volumedetect" -f null - 2>&1`], { encoding: 'utf8' });
+  const peak = parseFloat(/max_volume: (-?[\d.]+) dB/.exec(log)[1]);
+  const dur = parseFloat(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src], { encoding: 'utf8' }));
+  const len = s.trim ? Math.min(s.trim[1], dur) - s.trim[0] : dur;
+  const file = `${s.id}.mp3`;
+  const gain = `volume=${(-3 - peak).toFixed(1)}dB`;
+  const enc = ['-ar', '44100', '-ac', '1', '-c:a', 'libmp3lame', '-q:a', '4', path.join(outDir, file)];
+  if (s.loop) {
+    // A clip that plays round and round: the second half goes first and the original ends are
+    // crossfaded in the middle, so the place where it wraps is continuous sound. The player
+    // loops from 0.1 s to 0.1 s before the end, which is the same instant of the recording.
+    const h = len / 2;
+    ff([...cut, '-i', src, '-filter_complex', `[0:a]${base},${gain},asplit[a][b];[a]atrim=start=${(h - 0.2).toFixed(3)},asetpts=PTS-STARTPTS[x];[b]atrim=end=${h.toFixed(3)},asetpts=PTS-STARTPTS[y];[x][y]acrossfade=d=1.5:c1=tri:c2=tri`, ...enc]);
+  } else ff([...cut, '-i', src, '-af', `${base},${gain},afade=t=in:d=0.3,afade=t=out:st=${(len - 0.4).toFixed(2)}:d=0.4`, ...enc]);
+  manifest.push({ id: s.id, file, loop: !!s.loop, species: s.species, latin: s.latin, author: s.author, licence: s.licence, inUkraine: s.inUkraine });
+  console.log(`${s.id.padEnd(13)} ${len.toFixed(1).padStart(5)} s  peak ${peak} dB  ${(fs.statSync(path.join(outDir, file)).size / 1024).toFixed(0)} KB`);
+}
+fs.writeFileSync(path.join(here, '..', 'src', 'data', 'sounds.json'), JSON.stringify(manifest, null, 1));
+const credits = ['# Field recordings', '',
+  'Each clip is an excerpt of the recording named below: reduced to one channel, filtered to the animal\'s own band, levelled and re-encoded. The clips are shared under the same licence as their source.', '',
+  '| Clip | Species | Recording | Author | Licence |', '|---|---|---|---|---|',
+  ...sources.map((s) => `| ${s.id}.mp3 | ${s.species} (*${s.latin}*) | [${s.what}](${s.page}) | ${s.author} | [${s.licence}](${s.licenceUrl}) |`), '',
+  `Recorded in Ukraine: ${sources.filter((s) => s.inUkraine).map((s) => s.species).join(', ') || 'none'}. The others are the same species recorded elsewhere in Europe, because a search of Wikimedia Commons found no openly licensed recording of them from Ukraine.`, ''];
+fs.writeFileSync(path.join(outDir, 'CREDITS.md'), credits.join('\n'));
+console.log(`total ${(fs.readdirSync(outDir).filter((f) => f.endsWith('.mp3')).reduce((n, f) => n + fs.statSync(path.join(outDir, f)).size, 0) / 1048576).toFixed(1)} MB`);

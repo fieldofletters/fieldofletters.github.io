@@ -145,22 +145,6 @@ export function buildTrees(scene, mat, quality = 1) {
     const g = 0.82 + b * 0.32; // keep every tint a green: red and blue never exceed it
     return new THREE.Color(g * (0.78 + a * 0.2), g, g * (0.62 + a * 0.22));
   };
-  // shelterbelt along the western and part of the northern edge of the field
-  for (let z = FIELD.z0 - 20; z < FIELD.z1 + 20; z += 4.5) {
-    for (let r = 0; r < 2; r++) {
-      const i = Math.round(z * 3), j = r;
-      if (hash2(i, j, 1) < 0.12) continue;
-      const tall = hash2(i, j, 2) < 0.35;
-      const h = (tall ? 19 : 13) + hash2(i, j, 3) * 7;
-      put(sets[tall ? 1 : hash2(i, j, 8) < 0.5 ? 0 : 3], FIELD.x0 - 12 - r * 6 + (hash2(i, j, 4) - 0.5) * 3, z + hash2(i, j, 6) * 3, h, h, tintOf(i, j));
-    }
-  }
-  for (let x = FIELD.x0; x < 40; x += 5.5) {
-    const i = Math.round(x * 3);
-    if (hash2(i, 9, 1) < 0.3) continue;
-    const h = 11 + hash2(i, 9, 3) * 8;
-    put(sets[0], x + hash2(i, 9, 4) * 3, FIELD.z0 - 14 + (hash2(i, 9, 6) - 0.5) * 5, h, h, tintOf(i, 9));
-  }
   // woods near and far
   const scatter = (step, rMin, rMax, set, scale) => {
     const n = Math.ceil(rMax / step);

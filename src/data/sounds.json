@@ -1,0 +1,132 @@
+[
+ {
+  "id": "skylark",
+  "file": "skylark.mp3",
+  "loop": true,
+  "species": "Eurasian skylark",
+  "latin": "Alauda arvensis",
+  "author": "Marie-Lan Taÿ Pamart",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "quail",
+  "file": "quail.mp3",
+  "loop": false,
+  "species": "Common quail",
+  "latin": "Coturnix coturnix",
+  "author": "British Library",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "yellowhammer",
+  "file": "yellowhammer.mp3",
+  "loop": false,
+  "species": "Yellowhammer",
+  "latin": "Emberiza citrinella",
+  "author": "Benoît Van Hecke",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "songbird",
+  "file": "songbird.mp3",
+  "loop": false,
+  "species": "Corn bunting",
+  "latin": "Emberiza calandra",
+  "author": "British Library",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "oriole",
+  "file": "oriole.mp3",
+  "loop": false,
+  "species": "Golden oriole",
+  "latin": "Oriolus oriolus",
+  "author": "Alexander Kürthy",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "cuckoo",
+  "file": "cuckoo.mp3",
+  "loop": false,
+  "species": "Common cuckoo",
+  "latin": "Cuculus canorus",
+  "author": "British Library",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "stork",
+  "file": "stork.mp3",
+  "loop": false,
+  "species": "White stork",
+  "latin": "Ciconia ciconia",
+  "author": "felix.blume",
+  "licence": "CC BY-SA 3.0",
+  "inUkraine": false
+ },
+ {
+  "id": "corncrake",
+  "file": "corncrake.mp3",
+  "loop": false,
+  "species": "Corncrake",
+  "latin": "Crex crex",
+  "author": "Slawojar2",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "nightingale",
+  "file": "nightingale.mp3",
+  "loop": false,
+  "species": "Thrush nightingale",
+  "latin": "Luscinia luscinia",
+  "author": "Yu Moskalenko",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": true
+ },
+ {
+  "id": "frogs",
+  "file": "frogs.mp3",
+  "loop": true,
+  "species": "Edible frog",
+  "latin": "Pelophylax kl. esculentus",
+  "author": "WrS.tm.pl",
+  "licence": "Public domain",
+  "inUkraine": false
+ },
+ {
+  "id": "grasshoppers",
+  "file": "grasshoppers.mp3",
+  "loop": true,
+  "species": "Meadow grasshopper",
+  "latin": "Chorthippus parallelus",
+  "author": "Baudewijn Odé",
+  "licence": "CC BY-SA 4.0",
+  "inUkraine": false
+ },
+ {
+  "id": "crickets",
+  "file": "crickets.mp3",
+  "loop": true,
+  "species": "Field cricket",
+  "latin": "Gryllus campestris",
+  "author": "BioAcoustica",
+  "licence": "CC BY 3.0",
+  "inUkraine": false
+ },
+ {
+  "id": "bushcricket",
+  "file": "bushcricket.mp3",
+  "loop": true,
+  "species": "Great green bush-cricket",
+  "latin": "Tettigonia viridissima",
+  "author": "Andreas Plank",
+  "licence": "CC BY-SA 3.0",
+  "inUkraine": false
+ }
+]

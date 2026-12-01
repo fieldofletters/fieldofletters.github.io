@@ -17,40 +17,57 @@
         opacity: 0; transition: opacity 1.5s ease; pointer-events: none; z-index: 1; }
       #hint .touch { display: none; }
       @media (pointer: coarse) { #hint .keys { display: none; } #hint .touch { display: inline; } #hint { bottom: auto; top: calc(1.2rem + env(safe-area-inset-top, 0px)); } }
+      /* Title and pause screen: a film frame. Two bars, a title that fades up in the sky, and one line to start. */
       #gate {
-        position: fixed; inset: 0; display: grid; place-items: center; overflow: hidden;
-        background: radial-gradient(ellipse at 50% 55%, rgba(10, 12, 6, 0.3), rgba(6, 8, 4, 0.78));
-        color: #f5ecd2; font-family: Georgia, 'Times New Roman', serif; text-align: center;
-        cursor: pointer; transition: opacity 1.2s ease; z-index: 2;
+        --bar: calc(clamp(2.4rem, 9.5vh, 5.6rem));
+        position: fixed; inset: 0; overflow: hidden; cursor: pointer; z-index: 2;
+        background: radial-gradient(ellipse at 50% 45%, rgba(5, 7, 12, 0.06) 40%, rgba(5, 7, 12, 0.42) 100%);
+        color: #f7f0dc; font-family: Georgia, 'Times New Roman', serif; text-align: center;
+        transition: opacity 1.6s ease;
       }
       #gate.hidden { opacity: 0; pointer-events: none; }
-      #gate > div { box-sizing: border-box; width: 100%; max-width: 40rem; max-height: 100dvh;
-        padding: 1.2rem calc(1.4rem + env(safe-area-inset-right, 0px)) 1.2rem calc(1.4rem + env(safe-area-inset-left, 0px)); }
-      #gate h1 { font-weight: normal; font-size: clamp(1.9rem, min(9vw, 13vh), 4rem); line-height: 1.1; margin: 0 0 0.35em; letter-spacing: 0.04em; }
-      #gate p { margin: 0; font-size: clamp(0.9rem, 2.4vmin, 1.1rem); line-height: 1.5; opacity: 0.85; text-wrap: balance; }
-      #gate .enter { display: inline-block; margin-top: clamp(1rem, 5vh, 2.2rem); padding: 0.75em 2.2em; border: 1px solid rgba(245, 236, 210, 0.55);
-        border-radius: 2em; font-size: 0.95rem; letter-spacing: 0.16em; text-transform: uppercase; background: rgba(246, 194, 10, 0.14); transition: background 0.3s; }
-      #gate:hover .enter { background: rgba(246, 194, 10, 0.28); }
-      #gate .how { margin-top: 1.1em; font: 0.78rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.05em; opacity: 0.65; }
-      #gate .touch { display: none; }
-      @media (pointer: coarse) { #gate .keys { display: none; } #gate .touch { display: inline; } }
-      #gate .opts { margin-top: clamp(0.8rem, 3vh, 1.4rem); display: flex; gap: 1.4em; justify-content: center; }
-      #gate .opt { font: 0.75rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.06em; color: #f5ecd2; opacity: 0.75; background: none; border: 0;
-        padding: 0.6em 0.4em; min-height: 44px; cursor: pointer; }
+      #gate .bar { position: absolute; left: 0; right: 0; box-sizing: border-box; background: #05070c; display: flex; align-items: center; justify-content: space-between;
+        padding: 0 calc(clamp(1rem, 3.5vw, 2.6rem) + env(safe-area-inset-right, 0px)) 0 calc(clamp(1rem, 3.5vw, 2.6rem) + env(safe-area-inset-left, 0px));
+        font: 600 clamp(0.6rem, 1.5vmin, 0.74rem) ui-rounded, system-ui, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(247, 240, 220, 0.62);
+        transition: transform 1.3s cubic-bezier(0.6, 0, 0.3, 1); }
+      #gate .bar.top { top: 0; height: calc(var(--bar) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
+      #gate .bar.bottom { bottom: 0; height: calc(var(--bar) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); justify-content: center; }
+      #gate.hidden .bar.top { transform: translateY(-100%); }
+      #gate.hidden .bar.bottom { transform: translateY(100%); }
+      #gate #when { font-variant-numeric: tabular-nums; }
+      #gate .place i { font-style: normal; }
+      #gate .title { position: absolute; left: 0; right: 0; top: calc(var(--bar) + 13vh); padding: 0 1rem; text-shadow: 0 0 2.2rem rgba(5, 12, 30, 0.55), 0 1px 3px rgba(5, 12, 30, 0.35); }
+      #gate h1 { margin: 0; font-weight: normal; text-transform: uppercase; font-size: clamp(1.5rem, min(6.4vw, 13vh), 5.2rem); line-height: 1.1;
+        letter-spacing: 0.26em; padding-left: 0.26em; animation: title 4.5s cubic-bezier(0.2, 0.6, 0.2, 1) 1.4s both; }
+      #gate .lede { margin: 0.9em 0 0; font-size: clamp(0.85rem, 2.3vmin, 1.15rem); font-style: italic; letter-spacing: 0.04em; opacity: 0.92; animation: fadein 3s ease 3.4s both; }
+      @keyframes title { from { opacity: 0; letter-spacing: 0.42em; padding-left: 0.42em; } }
+      @keyframes fadein { from { opacity: 0; } }
+      #gate .enter { color: #f7f0dc; animation: fadein 2s ease 5s both, breathe 3.2s ease-in-out 7s infinite; }
+      @keyframes breathe { 50% { opacity: 0.45; } }
+      #gate .opt { position: absolute; right: calc(clamp(0.6rem, 3vw, 2.2rem) + env(safe-area-inset-right, 0px)); top: 0; height: var(--bar); min-height: 44px; min-width: 44px;
+        font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; background: none; border: 0; padding: 0 0.4em; cursor: pointer; }
       #gate .opt b { font-weight: 600; color: #f6c20a; }
+      /* paused mid-drive: no title sequence, just the frame */
+      #gate.resume h1 { font-size: clamp(1.1rem, min(3.6vw, 8vh), 2.4rem); animation: none; }
+      #gate.resume .lede { display: none; }
+      #gate.resume .enter { animation: breathe 3.2s ease-in-out infinite; }
+      @media (max-width: 520px) { #gate .place i { display: none; } }
+      @media (prefers-reduced-motion: reduce) { #gate h1, #gate .lede, #gate .enter { animation: none; } #gate .bar { transition: none; } }
     </style>
   </head>
   <body>
     <div id="gate">
-      <div>
-        <h1>Соняшники</h1>
-        <p>A slow drive through sunflower country in Prykarpattia, Ukraine.</p>
-        <span class="enter"><span class="keys">Click to begin</span><span class="touch">Tap to begin</span></span>
-        <p class="how"><span class="keys">W A S D to drive · move the mouse to look</span><span class="touch">Left thumb drives · drag anywhere to look</span></p>
-        <div class="opts"><button class="opt" id="opt-music" type="button">Music <b></b></button></div>
+      <div class="bar top"><span class="place">Prykarpattia<i> · Ukraine</i></span><span id="when"></span></div>
+      <div class="title">
+        <h1 lang="uk">Соняшники</h1>
+        <p class="lede">A slow drive through sunflower country.</p>
+      </div>
+      <div class="bar bottom">
+        <span class="enter" id="enter">Click to begin</span>
+        <button class="opt" id="opt-music" type="button">Music <b></b></button>
       </div>
     </div>
-    <div id="fade"></div>
+    <div id="fade" style="opacity: 1; transition-duration: 1.6s"></div>
     <div id="hint"><span class="keys">W A S D to drive · mouse to look · scroll to zoom · C for the cab · [ ] to change the hour · Esc to pause</span><span class="touch">left thumb drives · drag to look · pinch to zoom</span></div>
     <script type="module" src="/src/main.js"></script>
   </body>

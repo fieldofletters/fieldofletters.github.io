@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { CELLS, cellUV, tileUV } from './atlas.js';
 import { Geo, mix3, windUniforms, CLOUD_GLSL } from './vegetation.js';
 import { heightAt, hash2, sunVector, FIELD } from './world.js';
-import { LAND, ROW_YAW, landAt, landTone, streamV, streamZ, streamHalf, groundUniforms, noiseTexture } from './terrain.js';
+import { LAND, ROW_YAW, landAt, landTone, streamV, streamX, streamHalf, streamStretch, STREAM_RANGE, groundUniforms, noiseTexture } from './terrain.js';
 
 // Ground cover for everything that is not the sunflower field: hay meadow, baulks and
 // headlands, stubble, standing wheat, maize, soya, the neighbours' sunflowers, weedy
@@ -199,14 +199,15 @@ function buildWater() {
   const pos = [];
   const across = [];
   const idx = [];
-  const X0 = -1400, X1 = 1400, STEP = 2.5;
-  const n = Math.round((X1 - X0) / STEP);
+  // the centre line is x = streamX(z); the ribbon is laid along z and widened where the stream runs aslant
+  const Z0 = STREAM_RANGE[0] + 30, Z1 = STREAM_RANGE[1] - 30, STEP = 2.5;
+  const n = Math.round((Z1 - Z0) / STEP);
   for (let i = 0; i <= n; i++) {
-    const x = X0 + i * STEP;
-    const zc = streamZ(x);
-    const hw = streamHalf(x);
+    const z = Z0 + i * STEP;
+    const xc = streamX(z);
+    const hw = streamHalf(z);
     for (let k = -1; k <= 1; k++) {
-      const z = zc + k * (hw + 0.6);
+      const x = xc + k * (hw + 0.6) * streamStretch(z);
       pos.push(x, heightAt(x, z) + 0.03, z);
       across.push((k * (hw + 0.6)) / hw);
     }
@@ -251,11 +252,11 @@ function buildWater() {
         '#include <map_fragment>',
         `{
           vec2 p = vWorld.xz;
-          // flows east, quicker in mid-stream
-          float flow = uTime * ( 0.25 + 0.3 * ( 1.0 - vAcross * vAcross ) );
-          vec4 n1 = texture2D( uNoise, vec2( p.x - flow, p.y ) * vec2( 0.11, 0.23 ) );
-          vec4 n2 = texture2D( uNoise, vec2( p.x - flow * 1.7, p.y + 0.1 * uTime ) * vec2( 0.31, 0.47 ) + 0.4 );
-          vec4 n3 = texture2D( uNoise, vec2( p.x - flow * 0.6, p.y ) * 1.3 );
+          // flows south-east, quicker in mid-stream
+          float flow = 0.7 * uTime * ( 0.25 + 0.3 * ( 1.0 - vAcross * vAcross ) );
+          vec4 n1 = texture2D( uNoise, vec2( p.x - flow, p.y - flow ) * vec2( 0.17, 0.17 ) );
+          vec4 n2 = texture2D( uNoise, vec2( p.x - flow * 1.7, p.y - flow * 1.5 ) * vec2( 0.39, 0.39 ) + 0.4 );
+          vec4 n3 = texture2D( uNoise, vec2( p.x - flow * 0.6, p.y - flow * 0.6 ) * 1.3 );
           if ( abs( vAcross ) > 1.0 + ( n3.r - 0.5 ) * 0.5 ) discard;
           vec2 g = ( n1.rg - 0.5 ) * 0.22 + ( n2.rg - 0.5 ) * 0.16 + ( n3.rg - 0.5 ) * 0.06;
           vec3 N = normalize( vec3( g.x, 1.0, g.y ) );
@@ -419,15 +420,15 @@ export function createMeadow(scene, vegetationMaterial, { quality = 1 } = {}) {
     // reeds and reedmace along the banks of the stream
     if (L.reeds && Math.abs(streamV((x0 + x1) / 2, (z0 + z1) / 2)) < S * 0.72 + 6) {
       const STEP = 0.42;
-      for (let i = Math.ceil(x0 / STEP); i * STEP < x1; i++) {
+      for (let i = Math.ceil(Math.max(z0, STREAM_RANGE[0] + 30) / STEP); i * STEP < Math.min(z1, STREAM_RANGE[1] - 30); i++) {
         for (let k = 0; k < 4; k++) {
           const side = k < 2 ? -1 : 1;
-          const x = i * STEP + (hash2(i, k, 301) - 0.5) * STEP;
+          const z = i * STEP + (hash2(i, k, 301) - 0.5) * STEP;
           // reedbeds come and go along the bank
-          const bed = Math.sin(x * 0.047 + side * 1.1) + 0.6 * Math.sin(x * 0.013 + side * 2.0 + 1.0);
+          const bed = Math.sin(z * 0.047 + side * 1.1) + 0.6 * Math.sin(z * 0.013 + side * 2.0 + 1.0);
           if (bed < -0.15 || hash2(i, k, 302) > keep * (k % 2 ? 0.55 : 0.9)) continue;
-          const z = streamZ(x) + side * (streamHalf(x) + (k % 2 ? 0.75 + hash2(i, k, 303) * 0.9 : -0.1 + hash2(i, k, 303) * 0.7));
-          if (z < z0 || z >= z1) continue;
+          const x = streamX(z) + side * (streamHalf(z) + (k % 2 ? 0.75 + hash2(i, k, 303) * 0.9 : -0.1 + hash2(i, k, 303) * 0.7)) * streamStretch(z);
+          if (x < x0 || x >= x1) continue;
           const size = 0.6 + 0.5 * hash2(i, k, 304) + 0.15 * Math.min(1, bed);
           const lum = 0.82 + 0.3 * hash2(i, k, 305);
           add(setFor(G.reed), x, z, hash2(i, k, 306) * 6.283, size * fat, size, 0.95 * lum, lum, 0.85 * lum, fadeOf(hash2(i, k, 307) * 0.7, 1));

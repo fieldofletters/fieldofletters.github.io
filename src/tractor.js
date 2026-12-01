@@ -1372,7 +1372,8 @@ export function buildTractor(renderer) {
     // so a wheel rolls onto the rows instead of stepping up at the field edge.
     const d = Math.min(wx - FIELD.x0, FIELD.x1 - wx, wz - FIELD.z0, FIELD.z1 - wz, Math.abs(wz) - VERGE_HALF);
     const w = sstep(-0.2, 1.4, d);
-    const crop = 0.035 * Math.sin((wx / 0.7) * Math.PI * 2) + 0.03 * Math.sin(wx * 1.9 + wz * 2.3);
+    // a tyre this size bridges the 70 cm rows, so they are only a faint ripple under the slower heave of the clods
+    const crop = 0.01 * Math.sin((wx / 0.7) * Math.PI * 2) + 0.018 * Math.sin(wx * 1.9 + wz * 2.3);
     const track = 0.012 * Math.sin(wx * 2.7) * Math.sin(wz * 3.1);
     return heightAt(wx, wz) + track + (crop - track) * w;
   };
@@ -1433,7 +1434,7 @@ export function buildTractor(renderer) {
     // body rides on the four contact points through a soft, lightly damped spring
     // a tyre bridges small steps: ease each contact height instead of snapping to the sample
     const raw = [ground(-REAR_TRACK / 2, 0), ground(REAR_TRACK / 2, 0), ground(-FRONT_TRACK / 2, -WHEELBASE), ground(FRONT_TRACK / 2, -WHEELBASE)];
-    const ease = Math.min(1, dt * 22);
+    const ease = Math.min(1, dt * 14);
     for (let i = 0; i < 4; i++) wh[i] = Math.abs(raw[i] - wh[i]) < 0.4 ? wh[i] + (raw[i] - wh[i]) * ease : raw[i];
     const hRL = wh[0], hRR = wh[1], hFL = wh[2], hFR = wh[3];
     const tY = (hRL + hRR) / 2;
@@ -1446,7 +1447,7 @@ export function buildTractor(renderer) {
       s.roll = tRoll;
       s.vy = s.vPitch = s.vRoll = 0;
     }
-    const k = 90, c = 9;
+    const k = 90, c = 14; // heavy and well damped: it settles in one swing rather than bobbing
     s.vy += ((tY - s.y) * k - s.vy * c) * dt; s.y += s.vy * dt;
     s.vPitch += ((tPitch - s.pitch) * k - s.vPitch * c) * dt; s.pitch += s.vPitch * dt;
     s.vRoll += ((tRoll - s.roll) * k - s.vRoll * c) * dt; s.roll += s.vRoll * dt;
@@ -1455,7 +1456,7 @@ export function buildTractor(renderer) {
     root.rotation.set(0, s.heading, 0);
     // engine shake at idle, smoothing out with revs
     const run = input.running ? 1 : 0;
-    const idle = (0.004 / (1 + Math.abs(s.speed))) * run;
+    const idle = (0.0011 / (1 + Math.abs(s.speed))) * run; // about a millimetre: felt more than seen
     body.position.y = s.y - tY + Math.sin(t * 82) * idle;
     body.rotation.set(s.pitch, 0, s.roll + Math.sin(t * 41) * idle, 'YXZ');
     wheels[0].pivot.position.y = REAR_R + hRL - tY;
@@ -1484,16 +1485,16 @@ export function buildTractor(renderer) {
     bones.flap.rotation.x = clamp(an.flap.x, 0, 1.25);
     bones.levers.rotation.set(Math.sin(t * 82) * idle * 5, 0, Math.sin(t * 41 + 1) * idle * 4);
     // aerial: whips back under acceleration and sideways in turns
-    stepSpr(an.antX, 0, 150, 3.2, dt, an.acc * 7 + s.vPitch * 60 + ay * 0.6);
-    stepSpr(an.antZ, 0, 150, 3.2, dt, -lat * 6 + s.vRoll * 60);
-    stepSpr(an.antX2, an.antX.x * 1.4, 220, 5, dt);
-    stepSpr(an.antZ2, an.antZ.x * 1.4, 220, 5, dt);
+    stepSpr(an.antX, 0, 150, 5.5, dt, an.acc * 4 + s.vPitch * 35 + ay * 0.3);
+    stepSpr(an.antZ, 0, 150, 5.5, dt, -lat * 3.5 + s.vRoll * 35);
+    stepSpr(an.antX2, an.antX.x * 1.4, 220, 8, dt);
+    stepSpr(an.antZ2, an.antZ.x * 1.4, 220, 8, dt);
     bones.ant0.rotation.set(clamp(an.antX.x, -0.5, 0.5), 0, clamp(an.antZ.x, -0.5, 0.5));
     bones.ant1.rotation.set(clamp(an.antX2.x, -0.6, 0.6), 0, clamp(an.antZ2.x, -0.6, 0.6));
-    stepSpr(an.mirL, 0, 380, 7, dt, ay * 0.9 + s.vRoll * 30);
-    stepSpr(an.mirR, 0, 340, 6, dt, ay * 0.8 - s.vRoll * 30);
-    bones.mirL.rotation.set(0, clamp(an.mirL.x, -0.12, 0.12) + Math.sin(t * 82) * idle * 3, 0);
-    bones.mirR.rotation.set(0, clamp(an.mirR.x, -0.12, 0.12) + Math.sin(t * 82 + 2) * idle * 3, 0);
+    stepSpr(an.mirL, 0, 380, 12, dt, ay * 0.35 + s.vRoll * 12);
+    stepSpr(an.mirR, 0, 340, 11, dt, ay * 0.3 - s.vRoll * 12);
+    bones.mirL.rotation.set(0, clamp(an.mirL.x, -0.04, 0.04) + Math.sin(t * 82) * idle * 3, 0);
+    bones.mirR.rotation.set(0, clamp(an.mirR.x, -0.04, 0.04) + Math.sin(t * 82 + 2) * idle * 3, 0);
 
     // ---- particles
     // dust: only the rear wheels on the bare ruts, and only once they are moving briskly

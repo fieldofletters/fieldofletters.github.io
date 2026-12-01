@@ -1,4 +1,5 @@
-// The soundscape is synthesised live with Web Audio: no recordings, no assets.
+// The synthesised half of the soundscape, made live with Web Audio. The birds, insects and frogs
+// that have a field recording are played by fieldsound.js instead, through this module's master.
 //
 // Day:   wind in the leaves, grasshoppers, passing bees, a skylark overhead, a quail in the
 //        crop, a yellowhammer on the hedge.
@@ -1044,12 +1045,14 @@ export async function renderOffline({ seconds = 10, sampleRate = 44100, seed = 1
 // evaluated twice (hot reload): the handle lives on globalThis, not in module scope.
 const KEY = Symbol.for('sunflower.audio');
 
-export function startAudio() {
+// opts.sources: which synthesised voices to run (default all); main.js leaves out the ones
+// that have a field recording.
+export function startAudio(opts = {}) {
   if (globalThis[KEY]) return globalThis[KEY];
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return null;
   const ctx = new AC();
-  const s = createSoundscape(ctx, ctx.destination, { live: true, fadeIn: 4 });
+  const s = createSoundscape(ctx, ctx.destination, { live: true, fadeIn: 4, sources: opts.sources });
   const timer = setInterval(s.tick, 150);
 
   let paused = false;

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { woodAt, mulberry, ROW_SPACING } from './world.js';
+import { woodAt, streamX, mulberry, ROW_SPACING } from './world.js';
 import { windUniforms, CLOUD_GLSL } from './vegetation.js';
 
 // Animal life of a Prykarpattia sunflower field in late July.
@@ -690,10 +690,10 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
   }
   addSpot('stork-soaring', 'bird', 'White stork (лелека білий)', soarers[0].pos, 90);
 
-  // ---- a pair of storks foraging in the wet meadow above the stream
+  // ---- a pair of storks foraging in the rough grass beside the stream
   const open = (x, z) => woodAt(x, z) < -0.15 && !inField(x, z);
-  const meadow = { x: 150, z: -445 };
-  for (let k = 0; k < 40 && !open(meadow.x, meadow.z); k++) meadow.x += 20;
+  const meadow = { x: streamX(-150) - 16, z: -150 };
+  for (let k = 0; k < 40 && !open(meadow.x, meadow.z); k++) meadow.x -= 10;
   const waders = [0, 1].map((i) => ({ pos: new THREE.Vector3(meadow.x + i * 7, 0, meadow.z + i * 5), yaw: R(0, TAU), want: 0, tx: 0, tz: 0, mode: 'look', tm: R(1, 4), phase: 0, neck: 0, lean: 0, speed: 0 }));
   const wadeFlock = flock(scene, 'storks-meadow', storkStanding(), bodyMat, bodyDepth, waders.length, true);
   function updateWaders(dt, t, focus) {

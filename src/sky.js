@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
-import { mulberry } from './world.js';
+import { TERRAIN } from './world.js';
 
 export function buildSky(sunDir) {
   const sky = new Sky();
@@ -22,30 +22,27 @@ export function buildSky(sunDir) {
   return sky;
 }
 
-// The Carpathians: low blue ridges along the south-western horizon.
+// The skyline all the way round, as it stands from this spot: the highest ground in each
+// direction in three bands of distance (baked from the elevation model, with the curve of the
+// earth taken off). The Carpathians are the long blue line from the south round to the west.
 export function buildMountains(hazeColor) {
   const group = new THREE.Group();
-  const rnd = mulberry(99);
+  const { step, angles } = TERRAIN.skyline;
   const layers = [
-    { R: 21000, H: 880, col: new THREE.Color('#6f8894'), seed: 1 },
-    { R: 29000, H: 1500, col: new THREE.Color('#8aa1ae'), seed: 2 },
-    { R: 39000, H: 2250, col: new THREE.Color('#a3b6c2'), seed: 3 },
+    { R: 21000, col: new THREE.Color('#6f8894') },
+    { R: 29000, col: new THREE.Color('#8aa1ae') },
+    { R: 39000, col: new THREE.Color('#a3b6c2') },
   ];
   const deg = Math.PI / 180;
-  for (const L of layers) {
-    const N = 520;
-    const a0 = 128 * deg;
-    const a1 = 318 * deg;
-    const ph = [rnd() * 9, rnd() * 9, rnd() * 9, rnd() * 9, rnd() * 9];
+  layers.forEach((L, b) => {
+    const a = angles[b];
+    const N = a.length;
     const pos = [];
     const col = [];
     const idx = [];
     for (let i = 0; i <= N; i++) {
-      const t = i / N;
-      const az = a0 + (a1 - a0) * t;
-      const env = Math.pow(Math.sin(Math.PI * t), 0.6) * (0.75 + 0.25 * Math.sin(Math.PI * Math.min(1, t * 1.6)));
-      let n = 0.5 * Math.sin(az * 9 + ph[0]) + 0.3 * Math.sin(az * 23 + ph[1]) + 0.2 * Math.sin(az * 51 + ph[2]) + 0.1 * Math.sin(az * 117 + ph[3]) + 0.05 * Math.sin(az * 260 + ph[4]);
-      const h = L.H * env * (0.72 + 0.28 * n);
+      const az = i * step * deg;
+      const h = Math.tan(a[i % N] * deg) * L.R;
       const x = Math.sin(az) * L.R;
       const z = -Math.cos(az) * L.R;
       pos.push(x, -400, z, x, h, z);
@@ -59,6 +56,6 @@ export function buildMountains(hazeColor) {
     const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide, toneMapped: false }));
     m.frustumCulled = false;
     group.add(m);
-  }
+  });
   return group;
 }

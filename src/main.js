@@ -8,14 +8,15 @@ import { buildTrees } from './trees.js';
 import { buildVerge } from './verge.js';
 import { buildTractor } from './tractor.js';
 import { makeTrample } from './trample.js';
-import { startAudio } from './audio.js';
+import { startAudio, SOURCES } from './audio.js';
+import { createFieldSound, REPLACED } from './fieldsound.js';
 import { createTouchControls } from './touch.js';
-import { heightAt, inField, FIELD } from './world.js';
+import { heightAt, inField, woodAt, streamX, STREAM_RANGE, FIELD } from './world.js';
 import { createWildlife } from './wildlife.js';
 import { createPostFX } from './postfx.js';
 import { createMeadow } from './meadow.js';
 import { createClouds } from './clouds.js';
-import { DAY, lightingAt, advance } from './daycycle.js';
+import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { buildNightSky } from './nightsky.js';
 
 const params = new URLSearchParams(location.search);
@@ -127,7 +128,18 @@ if (params.has('pitch')) state.pitch = (parseFloat(params.get('pitch')) * Math.P
 const keys = new Set();
 const gate = document.getElementById('gate');
 let audio = null;
+let fieldSound = null;
 let dragging = false;
+
+// Title shot: before the first start the camera skims the flower heads beside the track,
+// far behind the tractor, and closes on it ever more slowly; the sun is behind the lens, so
+// every head is lit. Starting sweeps it into the chase camera. Not used when a view is given in the URL.
+const TITLE = { from: 64, to: 15, ease: 30, side: 3.3, height: 2.45 }; // metres; ease is the time constant in seconds
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const titlePos = new THREE.Vector3();
+let introT = 0;
+let started = false;
+let intro = params.has('yaw') || params.has('pitch') ? 0 : 1; // 1 title shot, 0 chase camera
 
 const look = (dx, dy) => {
   state.yaw -= dx * 0.0022;
@@ -146,6 +158,14 @@ optMusic.addEventListener('click', (e) => {
   optMusic.querySelector('b').textContent = musicOn ? 'on' : 'off';
   audio?.setMusic?.(musicOn);
 });
+const enterText = document.getElementById('enter');
+const whenText = document.getElementById('when');
+const labelGate = () => {
+  enterText.textContent = `${coarse ? 'Tap' : 'Click'} to ${started ? 'continue' : 'begin'}`;
+  whenText.textContent = `20 July · ${clockText(hour)}`;
+  gate.classList.toggle('resume', started);
+};
+labelGate();
 const hint = document.getElementById('hint');
 let hintTimer = 0;
 function showHint() {
@@ -156,6 +176,7 @@ function showHint() {
 let paused = true;
 function setPaused(p) {
   paused = p;
+  if (p) labelGate();
   gate.classList.toggle('hidden', !p);
   audio?.setPaused(p);
   touchUI.setVisible(!p);
@@ -163,10 +184,13 @@ function setPaused(p) {
 }
 gate.addEventListener('click', () => {
   if (!audio) {
-    audio = startAudio();
+    audio = startAudio({ sources: SOURCES.filter((n) => !REPLACED.includes(n)) });
     audio.setMusic?.(musicOn);
+    // field recordings, each sounding from where its animal is
+    fieldSound = createFieldSound(audio.ctx, audio.soundscape.master, { spots: wildlife.spots, heightAt, woodAt, inField, streamX, streamRange: STREAM_RANGE });
   }
   audio.ctx.resume?.();
+  started = true;
   setPaused(false);
   // desktop mouse-look; phones have no pointer lock and do not need it
   if (!touchUI.input.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
@@ -188,6 +212,7 @@ window.addEventListener('wheel', (e) => zoom(1 + Math.sign(e.deltaY) * 0.08), { 
 const zoom = (k) => (state.dist = Math.max(4.5, Math.min(26, state.dist * k)));
 const toggleCab = () => {
   state.cab = !state.cab;
+  intro = 0;
   state.pitch = state.cab ? -0.08 : -0.3;
   state.yaw = tractor.state.heading;
 };
@@ -242,6 +267,7 @@ function frame() {
 
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
+  let yaw = state.yaw, pitch = state.pitch;
   if (state.cab) {
     // driver's seat: the view turns with the tractor
     state.yaw += ts.yawRate * dt;
@@ -250,17 +276,33 @@ function frame() {
     // chase camera: orbit with the mouse, drift back behind the tractor when left alone
     state.idle += dt;
     if (state.idle > 1.5 && Math.abs(ts.speed) > 0.5) state.yaw += wrap(ts.heading + (ts.speed < 0 ? Math.PI : 0) - state.yaw) * Math.min(1, dt * 1.2);
-    const cp = Math.cos(state.pitch);
-    const dir = new THREE.Vector3(-Math.sin(state.yaw) * cp, Math.sin(state.pitch), -Math.cos(state.yaw) * cp);
+    const cp = Math.cos(pitch);
+    const dir = new THREE.Vector3(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp);
     camera.position.copy(focus).addScaledVector(dir, -state.dist);
+    if (intro > 0) {
+      // blend toward the live chase view, so looking around during the move still works
+      if (started && !paused) intro = Math.max(0, intro - dt / 4);
+      else introT += dt;
+      const k = intro * intro * (3 - 2 * intro);
+      const back = still ? 24 : TITLE.to + (TITLE.from - TITLE.to) * Math.exp(-introT / TITLE.ease);
+      const [gx, gz] = tractor.toWorld(TITLE.side, back);
+      titlePos.set(gx, heightAt(gx, gz) + TITLE.height, gz);
+      const ax = focus.x - gx, ay = focus.y + 1.2 - titlePos.y, az = focus.z - gz;
+      yaw += wrap(Math.atan2(-ax, -az) - yaw) * k;
+      pitch += (Math.atan2(ay, Math.hypot(ax, az)) - pitch) * k;
+      camera.position.lerp(titlePos, k);
+    }
     camera.position.y = Math.max(camera.position.y, heightAt(camera.position.x, camera.position.z) + 0.5);
   }
-  camera.rotation.set(state.pitch, state.yaw, 0);
+  camera.rotation.set(pitch, yaw, 0);
   if (inField(tx, tz) && Math.abs(ts.speed) > 0.05) trample.stamp(tx, tz, ts.heading, 1.1, 2.0, Math.sign(ts.speed));
   camera.updateMatrixWorld();
 
   // keep the shadow map centred on the action, snapped to whole metres to stop it crawling
-  const fx = Math.round(focus.x), fz = Math.round(focus.z);
+  // (on the title shot the tractor is far off, so the shadows go to the flowers under the lens instead)
+  const sk = intro * intro * (3 - 2 * intro);
+  const sdx = -Math.sin(yaw) * 9, sdz = -Math.cos(yaw) * 9;
+  const fx = Math.round(focus.x + (camera.position.x + sdx - focus.x) * sk), fz = Math.round(focus.z + (camera.position.z + sdz - focus.z) * sk);
   sunLight.target.position.set(fx, heightAt(fx, fz), fz);
   sunLight.position.copy(sunLight.target.position).addScaledVector(sunDir, 160);
 
@@ -279,15 +321,21 @@ function frame() {
     audio.setWind(gustAt(camera.position.x, camera.position.z, t));
     audio.setTimeOfDay?.(light.dusk);
     audio.setEngine(true, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
+    if (!paused) fieldSound?.update(camera, focus, { dusk: light.dusk, hour });
   }
 
   // the shadow pass is the costliest part of the frame; every third frame is plenty
   renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 1) === 0;
   postfx.render();
 
+  if (frameNo === 20) {
+    fade.style.opacity = 0; // the scene comes up out of the dark under the title
+    setTimeout(() => (fade.style.transitionDuration = ''), 1700);
+  }
   frames++;
   fpsT += dt;
   if (fpsT > 1) {
+    if (paused) whenText.textContent = `20 July · ${clockText(hour)}`;
     stats.fps = Math.round(frames / fpsT);
     // Resolution settles while the title screen is up, where a change cannot be seen.
     // Once driving it only ever steps down, and only after five slow seconds in a row.
@@ -305,4 +353,4 @@ function frame() {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { get fieldSound() { return fieldSound; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
