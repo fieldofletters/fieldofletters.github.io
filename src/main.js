@@ -21,6 +21,7 @@ import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { pushOut } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
+import { createMirrors } from './mirrors.js';
 import { buildNightSky } from './nightsky.js';
 
 const params = new URLSearchParams(location.search);
@@ -128,6 +129,7 @@ const groundAt = (x, z) => {
   if (kind === LAND.WOOD) return 'litter';
   return kind === LAND.MEADOW || (kind === LAND.HOME && !inField(x, z)) ? 'grass' : 'soil';
 };
+const mirrors = createMirrors(renderer, scene, { body: tractor.body, seat: tractor.seat, placements: tractor.mirrorPlaces });
 const tracks = createTracks(scene, {
   toWorld: tractor.toWorld,
   groundAt,
@@ -402,6 +404,7 @@ function frame(now = performance.now()) {
 
   // the shadow map is redrawn every frame at full detail (SHADOW_EVERY frames otherwise): skipping frames flickered
   renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 1) === 0;
+  mirrors.update(frameNo, state.cab);
   postfx.render();
 
   if (frameNo === 20) {
@@ -428,4 +431,4 @@ function frame(now = performance.now()) {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

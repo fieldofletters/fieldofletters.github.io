@@ -54,4 +54,5 @@ Sunflowers are grown in Ivano-Frankivsk Oblast (roughly 15 to 19 thousand hectar
 - `src/terrain.js` ground and the surrounding patchwork of fields
 - `src/sky.js` sky and mountains, `src/trees.js`, `src/verge.js`
 - `src/audio.js` synthesised soundscape, `src/fieldsound.js` field recordings placed in the world
+- `src/mirrors.js` the wing mirrors' real reflections
 - `src/notebook.js` the field notebook, `src/obstacles.js` what is solid, `src/tracks.js` tyre marks, `src/enginesound.js` the recorded engine

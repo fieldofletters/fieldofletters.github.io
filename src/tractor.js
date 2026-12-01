@@ -755,6 +755,7 @@ export function buildTractor(renderer) {
 
   const root = new THREE.Group();
   const body = new THREE.Group(); // sprung mass
+  const mirrorPlaces = [];
   root.add(body);
 
   // --- collecting geometry by material
@@ -1092,19 +1093,8 @@ export function buildTractor(renderer) {
       const arm = new THREE.CatmullRomCurve3([V(sx * 0.585, 2.36, ZF), V(sx * 0.72, 2.38, ZF - 0.05), V(sx * 0.88, 2.3, ZF - 0.125), V(sx * 0.88, 2.12, ZF - 0.125), V(sx * 0.72, 2.04, ZF - 0.05), V(sx * 0.6, 2.06, ZF)], false, 'catmullrom', 0.3);
       add('skin', new THREE.TubeGeometry(arm, 20, 0.009, 6), BLACK, { bone: b, pal: 1 });
       add('skin', rb(0.16, 0.25, 0.035, 0.016, 2).rotateY(-sx * 0.35).translate(sx * 0.9, 2.2, ZF - 0.07), BLACK, { bone: b, pal: 1 });
-      // No second view of the world is drawn for these: the glass carries what a mirror
-      // angled back along the tractor would show, in bands: sky, the far tree line, the crop.
-      // stops down the glass: [share of the height from the top, colour]
-      const STOPS = [[0, '#7fa9d6'], [0.34, '#b7cfe3'], [0.47, '#dfe5e1'], [0.475, '#34502b'], [0.5, '#3f5c2e'], [0.505, '#c2a024'], [0.62, '#a8952a'], [0.78, '#6f8a2e'], [1, '#3f6426']];
-      const N = 26, ca = new THREE.Color(), cb = new THREE.Color();
-      for (let k = 0; k < N; k++) {
-        const t = (k + 0.5) / N;
-        let i = 0;
-        while (i < STOPS.length - 2 && STOPS[i + 1][0] <= t) i++;
-        const col = ca.set(STOPS[i][1]).clone().lerp(cb.set(STOPS[i + 1][1]), clamp((t - STOPS[i][0]) / (STOPS[i + 1][0] - STOPS[i][0]), 0, 1));
-        const h = 0.225 / N;
-        add('skin', new THREE.PlaneGeometry(0.135, h * 1.02).translate(0, 0.1125 - (k + 0.5) * h, 0.0185).rotateY(-sx * 0.35).translate(sx * 0.9, 2.2, ZF - 0.07), col, { bone: b, pal: 1 });
-      }
+      // (the glass itself is hung on by mirrors.js, which draws what it reflects)
+      mirrorPlaces.push({ position: V(sx * 0.9 + Math.sin(-sx * 0.35) * 0.0195, 2.2, ZF - 0.07 + Math.cos(-sx * 0.35) * 0.0195), yaw: -sx * 0.35 });
     }
     // aerial
     add('skin', lathe([[0.016, 0], [0.016, 0.02], [0.008, 0.04], [0.004, 0.045]], 8).translate(0.5, ROOF + 0.115, 0.36), BLACK, { pal: 1 });
@@ -1583,5 +1573,5 @@ export function buildTractor(renderer) {
     dGeo.attributes.aInfo.needsUpdate = true;
   }
   update(0.016, { throttle: 0, steer: 0, brake: false, running: false }, 0);
-  return { root, dust, seat, state: s, update, WHEELBASE, REAR_TRACK, FRONT_TRACK, toWorld, setLights, setEnvIntensity, materials };
+  return { root, body, mirrorPlaces, dust, seat, state: s, update, WHEELBASE, REAR_TRACK, FRONT_TRACK, toWorld, setLights, setEnvIntensity, materials };
 }
