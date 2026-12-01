@@ -15,6 +15,7 @@ import { createWildlife } from './wildlife.js';
 import { createPostFX } from './postfx.js';
 import { createGame } from './game.js';
 import { createMeadow } from './meadow.js';
+import { createClouds } from './clouds.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { buildNightSky } from './nightsky.js';
 
@@ -73,6 +74,11 @@ const hemi = new THREE.HemisphereLight('#bfd6f2', '#77693f', 1.15);
 scene.add(sunLight, sunLight.target, hemi);
 const sky = buildSky(sunDir);
 scene.add(sky);
+const clouds = params.get('clouds') === '0' ? null : createClouds({ quality });
+if (clouds) {
+  if (sky.material.uniforms.cloudCoverage) sky.material.uniforms.cloudCoverage.value = 0; // the sky's own flat cloud layer
+  scene.add(clouds.mesh);
+}
 const mountains = buildMountains(HAZE_DAY);
 scene.add(mountains);
 const nightSky = buildNightSky(scene);
@@ -273,6 +279,7 @@ function frame() {
   mountains.position.set(camera.position.x, 0, camera.position.z);
   field.update(camera);
   meadow.update(camera);
+  clouds?.update(t, camera, sunDir, light);
   wildlife.update(dt, t, focus, camera);
   game.update(dt, t, camera);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
