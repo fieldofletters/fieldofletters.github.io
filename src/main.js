@@ -9,14 +9,24 @@ import { buildVerge } from './verge.js';
 import { buildTractor } from './tractor.js';
 import { makeTrample } from './trample.js';
 import { startAudio } from './audio.js';
-import { heightAt, inField, sunAngles, sunVector } from './world.js';
+import { createTouchControls } from './touch.js';
+import { heightAt, inField } from './world.js';
+import { DAY, lightingAt, advance, clockText } from './daycycle.js';
+import { buildNightSky } from './nightsky.js';
 
 const params = new URLSearchParams(location.search);
-const quality = Math.min(1.5, Math.max(0.4, parseFloat(params.get('q') || '1')));
-const SHADOW_R = 27;
+// Phones get a lighter scene; desktops the full one. ?q= overrides.
+const coarse = matchMedia('(pointer: coarse)').matches;
+const small = Math.min(screen.width, screen.height) < 820;
+const phone = coarse && small;
+const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || (phone ? '0.5' : coarse ? '0.75' : '1'))));
+const shadowR = quality >= 1 ? 27 : 18;
+const MAX_PIXEL_RATIO = quality >= 1 ? 2 : quality >= 0.75 ? 1.6 : 1.35;
+const SHADOW_EVERY = 3;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, quality >= 1 ? 2 : 1.25));
+renderer.domElement.id = 'view';
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, MAX_PIXEL_RATIO));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.58;
@@ -26,37 +36,69 @@ renderer.shadowMap.autoUpdate = false;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
-const haze = new THREE.Color('#c3d0d6');
+const HAZE_DAY = new THREE.Color('#c3d0d6');
+const haze = HAZE_DAY.clone();
 scene.fog = new THREE.FogExp2(haze, 0.00016);
 
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.08, 60000);
+// hold the horizontal view steady so a portrait phone sees as much field as a wide monitor does sky
+function fitCamera() {
+  const aspect = window.innerWidth / window.innerHeight;
+  camera.aspect = aspect;
+  camera.fov = aspect >= 1.2 ? 62 : Math.min(92, (2 * Math.atan(Math.tan((62 * Math.PI) / 360) * (1.2 / aspect)) * 180) / Math.PI);
+  camera.updateProjectionMatrix();
+}
+fitCamera();
 camera.rotation.order = 'YXZ';
 
 // --- sun for this place, date and hour
-const angles = sunAngles();
-const sunDir = new THREE.Vector3(...sunVector(angles));
+let hour = params.has('time') ? parseFloat(params.get('time')) : DAY.start;
+let light = lightingAt(hour);
+const sunDir = new THREE.Vector3(...light.sunDir);
 const sunLight = new THREE.DirectionalLight('#ffe6c2', 3.6);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.set(2048, 2048);
-Object.assign(sunLight.shadow.camera, { left: -SHADOW_R, right: SHADOW_R, top: SHADOW_R, bottom: -SHADOW_R, near: 1, far: 320 });
+sunLight.shadow.mapSize.set(quality >= 1 ? 2048 : 1024, quality >= 1 ? 2048 : 1024);
+Object.assign(sunLight.shadow.camera, { left: -shadowR, right: shadowR, top: shadowR, bottom: -shadowR, near: 1, far: 320 });
 sunLight.shadow.bias = -0.0006;
 sunLight.shadow.normalBias = 0.03;
 const hemi = new THREE.HemisphereLight('#bfd6f2', '#77693f', 1.15);
 scene.add(sunLight, sunLight.target, hemi);
-windUniforms.uSunCol.value.copy(sunLight.color).multiplyScalar(sunLight.intensity / Math.PI);
-
 const sky = buildSky(sunDir);
 scene.add(sky);
-const mountains = buildMountains(haze);
+const mountains = buildMountains(HAZE_DAY);
 scene.add(mountains);
+const nightSky = buildNightSky(scene);
+const clockEl = document.getElementById('clock');
+const fade = document.getElementById('fade');
+let clockShown = '';
+
+function applyLight(L) {
+  sunDir.set(...L.sunDir);
+  sunLight.color.setRGB(...L.sunColor);
+  sunLight.intensity = L.sunPower;
+  sunLight.castShadow = L.elevation > 2.5;
+  hemi.color.setRGB(...L.skyColor);
+  hemi.groundColor.setRGB(...L.groundColor);
+  hemi.intensity = L.skyPower;
+  haze.setRGB(...L.haze);
+  // the ridges were painted for daylight haze; tint them along with it
+  for (const m of mountains.children) m.material.color.setRGB(L.haze[0] / HAZE_DAY.r, L.haze[1] / HAZE_DAY.g, L.haze[2] / HAZE_DAY.b);
+  sky.material.uniforms.sunPosition.value.copy(sunDir);
+  // low sun shines through more air: redder, hazier
+  sky.material.uniforms.turbidity.value = 5.5 + L.dusk * 7;
+  sky.material.uniforms.rayleigh.value = 1.6 + L.dusk * 1.6;
+  sky.material.uniforms.mieCoefficient.value = 0.006 + L.dusk * 0.012;
+  windUniforms.uSunCol.value.copy(sunLight.color).multiplyScalar(sunLight.intensity / Math.PI);
+}
+applyLight(light);
 
 const atlas = buildAtlas();
 const vegetation = makeVegetationMaterial(atlas);
 const trample = makeTrample();
 const field = new SunflowerField(scene, vegetation, { quality });
-field.shadowRadius = SHADOW_R;
-scene.add(buildTerrain({ farRadius: field.radii[2], shadowRadius: SHADOW_R }));
-const treeCounts = buildTrees(scene, vegetation);
+field.shadowRadius = shadowR;
+scene.add(buildTerrain({ farRadius: field.radii[2], shadowRadius: shadowR }));
+const treeCounts = buildTrees(scene, vegetation, quality);
 buildVerge(scene, vegetation);
 const tractor = buildTractor();
 scene.add(tractor.root, tractor.dust);
@@ -80,53 +122,49 @@ const look = (dx, dy) => {
   state.pitch = Math.max(lo, Math.min(hi, state.pitch - dy * 0.0022));
   state.idle = 0;
 };
+let paused = true;
+function setPaused(p) {
+  paused = p;
+  gate.classList.toggle('hidden', !p);
+  audio?.setPaused(p);
+  touchUI.setVisible(!p);
+}
 gate.addEventListener('click', () => {
   if (!audio) audio = startAudio();
-  else audio.ctx.resume();
-  audio?.setPaused(false);
-  gate.classList.add('hidden');
-  renderer.domElement.requestPointerLock?.();
+  audio.ctx.resume?.();
+  setPaused(false);
+  // desktop mouse-look; phones have no pointer lock and do not need it
+  if (!touchUI.input.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
 });
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && !dragging) {
-    gate.classList.remove('hidden');
-    audio?.setPaused(true);
-  }
+  if (!document.pointerLockElement && !dragging && !touchUI.input.active) setPaused(true);
 });
+document.addEventListener('visibilitychange', () => document.hidden && setPaused(true));
 renderer.domElement.addEventListener('mousedown', () => {
   dragging = true;
-  if (!document.pointerLockElement) renderer.domElement.requestPointerLock?.();
+  if (!document.pointerLockElement && !touchUI.input.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
 });
 window.addEventListener('mouseup', () => (dragging = false));
 window.addEventListener('mousemove', (e) => {
   if (document.pointerLockElement === renderer.domElement) look(e.movementX, e.movementY);
   else if (dragging) look(-e.movementX, -e.movementY);
 });
-window.addEventListener('wheel', (e) => (state.dist = Math.max(4.5, Math.min(26, state.dist * (1 + Math.sign(e.deltaY) * 0.08)))), { passive: true });
-let touch = null;
-renderer.domElement.addEventListener('touchstart', (e) => (touch = e.touches[0]), { passive: true });
-renderer.domElement.addEventListener(
-  'touchmove',
-  (e) => {
-    const t = e.touches[0];
-    if (touch) look(-(t.clientX - touch.clientX) * 1.6, -(t.clientY - touch.clientY) * 1.6);
-    touch = t;
-  },
-  { passive: true }
-);
+window.addEventListener('wheel', (e) => zoom(1 + Math.sign(e.deltaY) * 0.08), { passive: true });
+const zoom = (k) => (state.dist = Math.max(4.5, Math.min(26, state.dist * k)));
+const toggleCab = () => {
+  state.cab = !state.cab;
+  state.pitch = state.cab ? -0.08 : -0.3;
+  state.yaw = tractor.state.heading;
+};
+const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true) });
 window.addEventListener('keydown', (e) => {
-  if (e.code === 'KeyC' && !e.repeat) {
-    state.cab = !state.cab;
-    state.pitch = state.cab ? -0.08 : -0.3;
-    state.yaw = tractor.state.heading;
-  }
+  if (e.code === 'KeyC' && !e.repeat) toggleCab();
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
 window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
+  fitCamera();
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
@@ -143,10 +181,25 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function frame() {
   const dt = Math.min(0.05, clock.getDelta());
   const t = clock.elapsedTime;
-  const f = (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0);
-  const r = (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0);
+  const ti = touchUI.input;
+  const f = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0) + ti.throttle));
+  const r = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) - ti.steer));
   const ts = tractor.state;
-  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space'), running: true }, t);
+
+  // the day moves on; [ and ] wind the clock back and forward
+  const before = hour;
+  hour = advance(hour, dt, (keys.has('BracketRight') ? 1.2 : 0) - (keys.has('BracketLeft') ? 1.2 : 0));
+  if (Math.abs(hour - before) > 6) {
+    fade.style.opacity = 1; // night passes in a blink
+    setTimeout(() => (fade.style.opacity = 0), 900);
+  }
+  light = lightingAt(hour);
+  applyLight(light);
+  const ct = clockText(hour);
+  if (ct !== clockShown) clockEl.textContent = clockShown = ct;
+  tractor.setLights?.(light.night > 0.15);
+
+  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space') || ti.brake, running: true }, t);
 
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
@@ -178,14 +231,16 @@ function frame() {
   sky.position.copy(camera.position);
   mountains.position.set(camera.position.x, 0, camera.position.z);
   field.update(camera);
+  nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
 
   if (audio) {
     audio.setWind(gustAt(camera.position.x, camera.position.z, t));
+    audio.setTimeOfDay?.(light.dusk);
     audio.setEngine(true, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
   }
 
   // the shadow pass is the costliest part of the frame; every third frame is plenty
-  renderer.shadowMap.needsUpdate = frameNo++ % 3 === 0;
+  renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : SHADOW_EVERY + 2) === 0;
   renderer.render(scene, camera);
 
   frames++;
@@ -194,7 +249,7 @@ function frame() {
     stats.fps = Math.round(frames / fpsT);
     // ease the resolution down on slower machines
     const pr = renderer.getPixelRatio();
-    if (stats.fps < 40 && pr > 1 && t > 4) renderer.setPixelRatio(Math.max(1, pr - 0.25));
+    if (stats.fps < 40 && pr > 0.75 && t > 4) renderer.setPixelRatio(Math.max(0.75, pr - 0.25));
     frames = 0;
     fpsT = 0;
   }
@@ -203,4 +258,4 @@ function frame() {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { state, camera, renderer, field, stats, sun: angles, scene, tractor, treeCounts };
+window.sunflower = { quality, phone, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

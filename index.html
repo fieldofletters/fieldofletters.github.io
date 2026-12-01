@@ -2,12 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0f0a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%23f6c20a%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2222%22 fill=%22%234a3712%22/%3E%3C/svg%3E" />
     <title>Соняшники · Prykarpattia</title>
     <style>
-      html, body { margin: 0; height: 100%; background: #0c0f0a; overflow: hidden; }
-      canvas { display: block; }
+      html, body { margin: 0; height: 100%; background: #0c0f0a; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
+      #view { display: block; position: fixed; inset: 0; width: 100vw; height: 100dvh; }
       #gate {
         position: fixed; inset: 0; display: grid; place-items: center;
         background: radial-gradient(ellipse at 50% 60%, rgba(10, 12, 6, 0.35), rgba(6, 8, 4, 0.82));
@@ -21,7 +24,14 @@
         display: inline-block; margin-top: 2em; padding: 0.7em 2.2em; border: 1px solid rgba(245, 236, 210, 0.6);
         border-radius: 2em; font-size: 1rem; letter-spacing: 0.15em; text-transform: uppercase;
       }
-      #gate .keys { margin-top: 1.6em; font-size: 0.8rem; opacity: 0.6; font-family: ui-monospace, Menlo, monospace; }
+      #clock { position: fixed; right: calc(1.4em + env(safe-area-inset-right, 0px)); top: calc(1.1em + env(safe-area-inset-top, 0px)); color: #f5ecd2; font: 0.95rem Georgia, serif; letter-spacing: 0.08em;
+        text-shadow: 0 1px 6px rgba(0,0,0,0.6); opacity: 0.85; z-index: 1; pointer-events: none; }
+      #fade { position: fixed; inset: 0; background: #05070c; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; z-index: 1; }
+      #gate > div { padding: 1.2em calc(1.2em + env(safe-area-inset-right, 0px)) 1.2em calc(1.2em + env(safe-area-inset-left, 0px)); max-width: 46em; }
+      #gate .touch { display: none; }
+      @media (pointer: coarse) { #gate .keys { display: none; } #gate .touch { display: block; } }
+      @media (max-height: 460px) { #gate h1 { font-size: 1.9rem; } #gate .enter { margin-top: 0.9em; } }
+      #gate .keys, #gate .touch { margin-top: 1.6em; font-size: 0.8rem; opacity: 0.6; font-family: ui-monospace, Menlo, monospace; }
     </style>
   </head>
   <body>
@@ -29,11 +39,14 @@
       <div>
         <h1>Соняшники</h1>
         <p>A sunflower field in Prykarpattia, Ivano-Frankivsk Oblast, Ukraine</p>
-        <p>48.9° N, 24.7° E · late July · 08:30</p>
+        <p>48.9° N, 24.7° E · a day in late July</p>
         <span class="enter">Start the tractor</span>
-        <p class="keys">W S drive · A D steer · space brake · mouse to look around · scroll to zoom · C cab view · esc to pause · sound on</p>
+        <p class="touch">left thumb drives · drag to look around · pinch to zoom · sound on</p>
+        <p class="keys">W S drive · A D steer · space brake · mouse to look around · scroll to zoom · C cab view · [ ] time of day · esc to pause · sound on</p>
       </div>
     </div>
+    <div id="fade"></div>
+    <div id="clock"></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

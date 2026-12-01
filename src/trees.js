@@ -54,7 +54,7 @@ function treeGeometry(seed, cards, tall) {
 }
 
 // Shelterbelts, copses and woods. Geometry is unit height; instances scale it.
-export function buildTrees(scene, mat) {
+export function buildTrees(scene, mat, quality = 1) {
   const sets = [
     { geo: treeGeometry(1, 120, false), list: [] },
     { geo: treeGeometry(2, 90, true), list: [] },
@@ -108,7 +108,7 @@ export function buildTrees(scene, mat) {
     }
   };
   scatter(16, 0, 1500, null, 0);
-  scatter(38, 1500, 5200, sets[2], 1.9);
+  scatter(quality >= 1 ? 38 : 60, 1500, quality >= 1 ? 5200 : 3600, sets[2], 1.9);
   let total = 0;
   const counts = [];
   for (const s of sets) {
