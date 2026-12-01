@@ -12,6 +12,7 @@ import { startAudio } from './audio.js';
 import { createTouchControls } from './touch.js';
 import { heightAt, inField, FIELD } from './world.js';
 import { createWildlife } from './wildlife.js';
+import { createPostFX } from './postfx.js';
 import { DAY, lightingAt, advance, clockText } from './daycycle.js';
 import { buildNightSky } from './nightsky.js';
 
@@ -194,8 +195,11 @@ window.addEventListener('blur', () => keys.clear());
 window.addEventListener('resize', () => {
   fitCamera();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  postfx.setSize(window.innerWidth, window.innerHeight);
 });
 
+const postfx = createPostFX(renderer, scene, camera, { quality });
+if (params.get('fx') === '0') postfx.enabled = false;
 const clock = new THREE.Clock();
 const sunView = windUniforms.uSunView.value;
 const focus = new THREE.Vector3();
@@ -271,7 +275,7 @@ function frame() {
 
   // the shadow pass is the costliest part of the frame; every third frame is plenty
   renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 3) === 0;
-  renderer.render(scene, camera);
+  postfx.render();
 
   frames++;
   fpsT += dt;
@@ -291,4 +295,4 @@ function frame() {
 frame();
 
 // handy when tuning from the console
-window.sunflower = { quality, phone, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
