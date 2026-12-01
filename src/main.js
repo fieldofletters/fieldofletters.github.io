@@ -29,9 +29,9 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch { re
 const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || (phone ? 0.5 : coarse ? 0.75 : 1))));
 const MIN_PIXEL_RATIO = quality >= 1 ? 1 : 0.8;
 let musicOn = store.get('sf-music') !== 'off';
-const shadowR = quality >= 1 ? 22 : 16;
+const shadowR = quality >= 1 ? 16 : 12;
 const MAX_PIXEL_RATIO = quality > 1 ? 2 : quality >= 1 ? 1.5 : quality >= 0.75 ? 1.35 : 1.25;
-const SHADOW_EVERY = 2;
+const SHADOW_EVERY = 1;
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.domElement.id = 'view';
@@ -206,6 +206,7 @@ window.addEventListener('resize', () => {
 });
 
 const postfx = createPostFX(renderer, scene, camera, { quality });
+postfx.params.grain = 0; // animated grain reads as flicker
 if (params.get('fx') === '0') postfx.enabled = false;
 const clock = new THREE.Clock();
 const sunView = windUniforms.uSunView.value;
@@ -281,7 +282,7 @@ function frame() {
   }
 
   // the shadow pass is the costliest part of the frame; every third frame is plenty
-  renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 3) === 0;
+  renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 1) === 0;
   postfx.render();
 
   frames++;
