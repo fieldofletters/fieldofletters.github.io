@@ -218,6 +218,23 @@ function swallowGeo() {
   });
 }
 
+// A swallow at rest: the same bird with its wings shut along its back, crossing over the tail.
+function swallowPerchedGeo() {
+  const blue = [0.03, 0.05, 0.13];
+  return smallBird({
+    body: [0.021, 0.019, 0.055],
+    bodyCol: (x, y, z) => (y > 0.004 ? blue : z > 0.03 ? [0.42, 0.11, 0.05] : [0.86, 0.8, 0.68]),
+    head: [0.017, 0.016, 0.02],
+    headCol: (x, y) => (y > 0.002 ? blue : [0.45, 0.12, 0.05]),
+    wing: [[0.006, 0.03, 0.0], [0.021, 0.026, -0.03], [0.019, -0.02, -0.075], [0.008, -0.1, -0.125]],
+    wingCol: blue,
+    tail: [
+      [0.0, -0.045, 0.008, -0.045, 0.008, -0.085, 0.0, -0.08],
+      [0.004, -0.05, 0.01, -0.05, 0.016, -0.15, 0.012, -0.15],
+    ],
+  });
+}
+
 function larkGeo() {
   const brown = [0.42, 0.33, 0.21];
   return smallBird({
@@ -688,7 +705,66 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir, pushOu
   // ---- barn swallows hawking insects low over the crop
   const swallows = [];
   for (let i = 0; i < 6; i++) swallows.push({ pos: new THREE.Vector3(), yaw: R(0, TAU), w: 0, ph: R(0, TAU), speed: R(9, 12), phase: 0, vy: 0, wing: 0, born: false });
-  const swFlock = flock(scene, 'swallows', swallowGeo(), bodyMat, bodyDepth, swallows.length, true);
+  // ---- and swallows resting on the wires, as they do in late July, where the line crosses the
+  // track. Each has its place on one of the two outer wires. When the tractor comes under, or
+  // now and then for no reason, it drops off, flies a round out over the crop on its own side
+  // of the line (so it never has a wire to cross) and comes back in along the wire to settle.
+  const wireBirds = [];
+  if (powerLine) {
+    const c = powerLine.crossing;
+    for (const [i, w, at] of [[c, 1, 0.36], [c, 1, 0.383], [c, 1, 0.455], [c, 2, 0.57], [c, 2, 0.6], [c + 1, 1, 0.3], [c + 1, 1, 0.322]]) {
+      const slot = powerLine.wireAt(i, w, at, new THREE.Vector3());
+      slot.y += 0.03;
+      wireBirds.push({ slot, side: w === 1 ? -1 : 1, face: rnd() < 0.8 ? 0 : Math.PI, mode: 'sit', th: 0, turns: 1, sense: 1, r: 18, drop: 2, tm: R(25, 110), ph: R(0, TAU), phase: 0, yaw: 0, pos: new THREE.Vector3().copy(slot) });
+    }
+  }
+  const perchFlock = wireBirds.length ? flock(scene, 'swallows-perched', swallowPerchedGeo(), bodyMat, bodyDepth, wireBirds.length, false) : null;
+  function updateWireBirds(dt, t, focus) {
+    const ax = powerLine.along, nx = powerLine.across, moving = vel.lengthSq() > 0.3;
+    const acrossYaw = Math.atan2(nx.x, nx.z);
+    for (let k = 0; k < wireBirds.length; k++) {
+      const b = wireBirds[k], s = b.slot, p = b.pos, fly = swallows.length + k;
+      const D = Math.hypot(focus.x - s.x, focus.z - s.z);
+      if (b.mode === 'sit') {
+        b.tm -= dt;
+        // (one neighbour going sets the next off a moment later: tm is each bird's own fuse)
+        if ((moving && D < 16 - 9 * calm && b.tm > 1.2) || b.tm <= 0) {
+          if (b.tm > 1.2) { b.tm = R(0.05, 1.1); } else if (b.tm <= 0) {
+            b.mode = 'fly'; b.th = 0; b.turns = 1; b.sense = rnd() < 0.5 ? 1 : -1; b.r = R(13, 24); b.drop = R(1.6, 3.4);
+          }
+        }
+        // sitting: it looks about, and shifts its weight
+        const look = 0.35 * Math.sin(t * 0.7 + b.ph) * Math.sin(t * 0.23 + b.ph * 2);
+        perchFlock.place(k, s.x, s.y + 0.02, s.z, acrossYaw + b.face + look, -0.75 + 0.05 * Math.sin(t * 1.1 + b.ph), 0, 1.35);
+        swFlock.place(fly, s.x, GONE, s.z, 0, 0, 0, 0);
+      } else {
+        // a round of radius r that touches the wire at the bird's place and lies wholly on its side of the line
+        const total = TAU * b.turns, edge = Math.min(b.th, total - b.th);
+        const w = (9.5 / b.r) * (0.3 + 0.7 * clamp(edge / 0.7, 0, 1));
+        b.th += w * dt;
+        if (b.th >= total) {
+          // still being driven under? Go round again (but not for ever)
+          if (moving && D < 16 - 9 * calm && b.turns < 4) b.turns++;
+          else { b.mode = 'sit'; b.tm = R(30, 130); }
+        }
+        const cx = s.x + nx.x * b.side * b.r, cz = s.z + nx.z * b.side * b.r;
+        const co = Math.cos(b.th), si = Math.sin(b.th) * b.sense;
+        const x = cx - nx.x * b.side * b.r * co + ax.x * b.r * si, z = cz - nx.z * b.side * b.r * co + ax.z * b.r * si;
+        const y = s.y + 0.05 - b.drop * 0.5 * (1 - co);
+        const yaw = Math.atan2(x - p.x, z - p.z), turn = angDiff(yaw, b.yaw) / Math.max(dt, 1e-3), climb = (y - p.y) / Math.max(dt, 1e-3);
+        b.yaw = yaw;
+        p.set(x, y, z);
+        clearOf(p, 0.7);
+        const flap = edge < 1.2 || Math.sin(t * 1.3 + b.ph * 4) > -0.2;
+        if (flap) b.phase += dt * 8 * TAU;
+        swFlock.place(fly, p.x, p.y, p.z, yaw, clamp(-climb / 9.5, -0.5, 0.5) - 0.5 * clamp(1 - edge / 0.25, 0, 1), clamp(-turn * 0.75, -1.1, 1.1), 1.35);
+        swFlock.pose(fly, flap ? 0.15 + 0.75 * Math.sin(b.phase) : 0.08);
+        perchFlock.place(k, s.x, GONE, s.z, 0, 0, 0, 0);
+      }
+    }
+    perchFlock.done();
+  }
+  const swFlock = flock(scene, 'swallows', swallowGeo(), bodyMat, bodyDepth, swallows.length + wireBirds.length, true);
   function updateSwallows(dt, t, focus) {
     for (let i = 0; i < swallows.length; i++) {
       const s = swallows[i], p = s.pos;
@@ -729,6 +805,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir, pushOu
       swFlock.place(i, p.x, p.y, p.z, s.yaw, clamp(-s.vy / sp, -0.5, 0.5), clamp(-s.w * 0.75, -1.3, 1.3), 1.35);
       swFlock.pose(i, s.wing);
     }
+    if (perchFlock) updateWireBirds(dt, t, focus);
     swFlock.done();
   }
   addSpot('swallow', 'bird', 'Barn swallow (ластівка сільська)', swallows[0].pos, 14);

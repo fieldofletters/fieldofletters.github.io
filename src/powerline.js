@@ -234,5 +234,5 @@ export function createPowerLine(scene) {
     const d = distance(x, z);
     return d > 18 ? Infinity : lowest(along(x, z)) - 1.3 + Math.max(0, d - 2) * 0.5;
   }
-  return { group, poles, wireAt, ceiling, distance, spans: poles.length - 1, crossing: poles.findIndex((p) => p.s > 0) - 1 };
+  return { group, poles, wireAt, ceiling, distance, along: { x: dx, z: dz }, across: { x: nx, z: nz }, spans: poles.length - 1, crossing: poles.findIndex((p) => p.s > 0) - 1 };
 }
