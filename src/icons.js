@@ -1,7 +1,7 @@
 // The few pictures the game speaks in, wherever it would otherwise use words: a key or a
 // gesture, and what it does. (index.html and touch.js draw the same ones.)
-// the fuel pump: drawn on the gauge, in the prompts, and (from these same paths) on the sign by the tank
-export const PUMP_PATHS = ['M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20', 'M3.5 20h12', 'M7.2 6.8h4.6v3.6H7.2z', 'M14 9.500h1.800a1.400 1.400 0 0 1 1.400 1.400V16a1.500 1.500 0 0 0 3 0V8.700L18 6.500'];
+// the fuel pump, on the gauge and in the prompts
+const PUMP_PATHS = ['M5 20V5.5A1.5 1.5 0 0 1 6.5 4h6A1.5 1.5 0 0 1 14 5.5V20', 'M3.5 20h12', 'M7.2 6.8h4.6v3.6H7.2z', 'M14 9.500h1.800a1.400 1.400 0 0 1 1.400 1.400V16a1.500 1.500 0 0 0 3 0V8.700L18 6.500'];
 const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
 export const ICON = {
   eye: svg('<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/>'),
