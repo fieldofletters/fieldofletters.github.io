@@ -470,7 +470,7 @@ function cutVariant(base, topY) {
   return m;
 }
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-const QUARTER = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+const CELLS_ACROSS = 4; // the close-up plants of a chunk are kept in this many cells a side, each drawn or not by itself
 
 export class SunflowerField {
   constructor(scene, material, { quality = 1 } = {}) {
@@ -502,7 +502,7 @@ export class SunflowerField {
   makeChunk(cx, cz) {
     const lists = [[], []];
     const tints = [[], []];
-    const quarters = [[], []]; // which quarter of the chunk each plant stands in
+    const quarters = [[], []]; // which cell of the chunk each plant stands in
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
@@ -528,7 +528,7 @@ export class SunflowerField {
         const vi = hash2(gi, gj, 11) < 0.5 ? 0 : 1;
         const list = lists[vi];
         for (let i = 0; i < 16; i++) list.push(m.elements[i]);
-        quarters[vi].push((r < ROWS_PER / 2 ? 0 : 1) + (k < PER_ROW / 2 ? 0 : 2));
+        quarters[vi].push(Math.floor((r * CELLS_ACROSS) / ROWS_PER) + CELLS_ACROSS * Math.floor((k * CELLS_ACROSS) / PER_ROW));
         // no two plants are quite the same green; patches of the field run paler or darker
         const patch = hash2(gi >> 4, gj >> 6, 12) * 0.14;
         const lum = 0.84 + hash2(gi, gj, 13) * 0.24 + patch;
@@ -604,14 +604,16 @@ export class SunflowerField {
     for (const mesh of chunk.cast || []) mesh.visible = chunk.shadow;
   }
 
-  // Show or put away the close-up plants of each quarter of a chunk. px, pz: the camera.
+  // Show or put away the close-up plants of each cell of a chunk. px, pz: the camera.
+  // (Small cells: every close-up plant sent to the GPU costs its several hundred triangles whether
+  // or not it turns out near enough to show, so as few as may be are sent that are not.)
   setNear(chunk, px, pz, reach) {
-    const half = CHUNK / 4;
-    for (let qi = 0; qi < 4; qi++) {
-      const qx = chunk.x + QUARTER[qi][0] * half, qz = chunk.z + QUARTER[qi][1] * half;
+    const half = CHUNK / CELLS_ACROSS / 2;
+    for (let qi = 0; qi < CELLS_ACROSS * CELLS_ACROSS; qi++) {
+      const qx = chunk.x + ((qi % CELLS_ACROSS) * 2 + 1 - CELLS_ACROSS) * half, qz = chunk.z + (Math.floor(qi / CELLS_ACROSS) * 2 + 1 - CELLS_ACROSS) * half;
       const want = Math.hypot(Math.max(0, Math.abs(px - qx) - half), Math.max(0, Math.abs(pz - qz) - half)) < reach;
       if (!want && !chunk.near) continue;
-      if (!chunk.near) chunk.near = [null, null, null, null];
+      if (!chunk.near) chunk.near = new Array(CELLS_ACROSS * CELLS_ACROSS).fill(null);
       if (want && !chunk.near[qi]) {
         chunk.near[qi] = [];
         const sphere = new THREE.Sphere(new THREE.Vector3(qx, chunk.sphere.center.y, qz), half * 1.5 + 2);
