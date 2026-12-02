@@ -4,33 +4,18 @@
 // just here, at the east end of the field (OpenStreetMap: the branch leaves the track 11 m
 // west of this corner). So this is where one stands: on the headland, facing the track.
 //
-// It is the kind most often seen in the villages round about: a tall cross on a stepped
-// plinth with a small crucifix, an arched tin canopy over it, an embroidered towel (рушник)
-// hung over the arms, flowers at the foot, and a low railing. It bears no inscription: we
+// Its parts are each taken from photographed crosses of Kolomyia raion and the next oblast
+// (Wikimedia Commons): a plain white cross with a small dark-gold corpus on a stepped plinth
+// ("Придорожній хрест в с. Радча.jpg", CC BY 4.0), a half-round tin canopy over it and a
+// wreath of artificial flowers ("Cross near the church in the village of Nyzhniy Verbizh,
+// Ukraine.jpg", CC BY-SA 4.0), and a low square sky-blue railing in open farmland ("На
+// повороті. - panoramio.jpg", CC BY 3.0). It bears no inscription: the real ones do, but we
 // could verify the wording of none, so there is no plate and nothing lettered.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { CROSS } from './world.js';
 
 // (it faces south, toward the track)
-
-// the towel's two ends: white linen, bands of red and black cross-stitch (a pattern, not writing)
-function towelTexture() {
-  const cv = document.createElement('canvas');
-  cv.width = 64; cv.height = 256;
-  const c = cv.getContext('2d');
-  c.fillStyle = '#f1ede2';
-  c.fillRect(0, 0, 64, 256);
-  const band = (y, h, draw) => { for (let x = 0; x < 64; x += 4) for (let v = 0; v < h; v += 4) { const k = draw(x / 4, v / 4); if (k) { c.fillStyle = k === 1 ? '#b3201c' : '#1c1a19'; c.fillRect(x, y + v, 4, 4); } } };
-  for (const y0 of [8, 196]) {
-    band(y0, 8, (i, j) => (j === 0 ? 1 : (i + j) % 2 ? 2 : 0));
-    band(y0 + 12, 28, (i, j) => { const d = Math.abs((i % 8) - 3.5) + Math.abs(j - 3); return d < 1.6 ? 2 : d < 3.6 ? 1 : 0; }); // a row of diamonds
-    band(y0 + 44, 8, (i, j) => (j === 1 ? 1 : (i + j) % 2 ? 0 : 2));
-  }
-  const t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
 
 export function createCross(scene, { heightAt, addObstacle }) {
   const g = new THREE.Group();
@@ -41,30 +26,21 @@ export function createCross(scene, { heightAt, addObstacle }) {
 
   // the plinth, in three steps, limewashed
   put(mergeGeometries([box(1.2, 0.22, 1.2, 0, 0.11, 0), box(0.86, 0.3, 0.86, 0, 0.37, 0), box(0.56, 0.55, 0.56, 0, 0.79, 0)]), lambert('#dcd8cc'));
-  // the cross itself: 2.4 m above the plinth, its three ends trefoiled
-  const TOP = 3.45, ARM = 2.75, HALF = 0.62, T = 0.13;
-  const ends = [];
-  for (const [x, y] of [[0, TOP], [-HALF, ARM], [HALF, ARM]]) {
-    const s = new THREE.SphereGeometry(0.085, 10, 8); s.translate(x, y, 0); ends.push(s);
-    for (const a of [-1, 1]) { const k = new THREE.SphereGeometry(0.06, 8, 6); k.translate(x + (x ? 0 : a * 0.09), y + (x ? a * 0.09 : 0), 0); ends.push(k); }
-  }
-  put(mergeGeometries([box(T, TOP - 1.06, T, 0, (TOP + 1.06) / 2, 0), box(HALF * 2, T, T, 0, ARM, 0), ...ends]), lambert('#e6e3d8'));
+  // the cross itself: plain, 1.9 m above the plinth
+  const TOP = 2.95, ARM = 2.4, HALF = 0.5, T = 0.13;
+  put(mergeGeometries([box(T, TOP - 1.06, T, 0, (TOP + 1.06) / 2, 0), box(HALF * 2, T, T, 0, ARM, 0)]), lambert('#e6e3d8'));
   // the canopy: a strip of tin bent in an arch from arm to arm, painted silver
   const arch = new THREE.TorusGeometry(HALF + 0.02, 0.01, 4, 22, Math.PI);
-  arch.scale(1, 1.12, 9);
-  put(arch, lambert('#9aa0a3', { side: THREE.DoubleSide }), 0, ARM, 0.02);
+  arch.scale(1, 1.0, 9);
+  put(arch, lambert('#9aa0a3', { side: THREE.DoubleSide }), 0, ARM + 0.04, 0.02);
   // the crucifix: a small cast figure, gilt
-  const gilt = lambert('#b89238');
+  const gilt = lambert('#8a6a2c');
   put(mergeGeometries([
     box(0.07, 0.3, 0.035, 0, ARM - 0.22, 0), // body
     box(0.06, 0.26, 0.035, 0, ARM - 0.5, 0), // legs
     box(0.52, 0.035, 0.03, 0, ARM - 0.06, 0), // arms, a little raised at the hands
     new THREE.SphereGeometry(0.042, 8, 6).translate(0.012, ARM - 0.02, 0.006),
   ]), gilt, 0, 0, T / 2 + 0.02);
-  // the towel over the arms, its embroidered ends hanging either side
-  const linen = new THREE.MeshLambertMaterial({ map: towelTexture(), side: THREE.DoubleSide });
-  put(box(HALF * 1.5, 0.012, T + 0.03, 0, ARM + T / 2 + 0.008, 0), lambert('#f1ede2'));
-  for (const s of [-1, 1]) { const end = put(new THREE.PlaneGeometry(0.2, 0.66), linen, s * HALF * 0.74, ARM - 0.27, T / 2 + 0.02); end.rotation.z = s * 0.06; }
   // flowers at the foot (the plastic kind, that last): a wreath and two bunches
   const wreath = [];
   const COL = ['#c8262a', '#e7c531', '#e9e6dc', '#c8262a', '#d9658f'];

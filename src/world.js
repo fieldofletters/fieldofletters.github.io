@@ -37,12 +37,13 @@ export const LINE = {
   dx: 0.766, dz: 0.643, // the way it runs (unit vector): 40° south of east
   span: 70, // metres between poles
   reach: 1155, // how far it is built either way from the track (beyond that, south-east, a wood stands in its way)
-  top: 8.4, // the pole's head above the ground (a 10.5 m post, 2.1 m of it in the earth)
-  arm: 0.6, // the two lower wires hang this far either side of the pole
-  drop: 0.5, // and this far below the head
+  // the rest is the standard intermediate pole П10-1 (type design 3.407.1-143):
+  top: 8.0, // the post's head above the ground (10.5 m long, 2.5 m of it in the earth)
+  arm: 0.66, // the two lower wires are 1.32 m apart
+  drop: 0.25, // and hang this far below the head, at 7.75 m
+  rise: 0.85, // the third rides this far above it, at 8.85 m, on a steel upright
   pin: 0.24, // an insulator and its pin
-  sag: 1.25, // how far a wire hangs below its ends, mid-span
-  year: 1987,
+  sag: 1.2, // how far a wire hangs below its ends, mid-span, on a warm day
   first: 112, // the number on the north-westernmost pole
 };
 // Where its poles stand: one every span, the track half-way between two of them. In the

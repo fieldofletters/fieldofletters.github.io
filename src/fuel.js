@@ -12,8 +12,11 @@
 // 3.0): blue cab, orange tank, the warning stencilled dark along both sides, a sand box behind
 // the cab, a ladder to the filler, the hoses in tubes along the tank. What is written on it:
 //   - «ВОГНЕНЕБЕЗПЕЧНО» on the tank. The fire safety rules (ППБУ 10.14) have it painted on
-//     mobile filling stations; a farm tanker carries it by the same custom. (The truck in the
-//     photograph is in Russia and reads «ОГНЕОПАСНО».)
+//     mobile filling stations. The truck in the photograph is in Russia and reads «ОГНЕОПАСНО»;
+//     no photograph of a Ukrainian farm tanker could be found, so the Ukrainian wording is the
+//     rule's word put where the photographed truck has its own.
+//   - no orange ADR plate or class 3 diamond: the photographed truck has none, and whether a
+//     farm's own tanker carries them could not be verified.
 //   - «ПІСОК» on the sand box, as on the photographed one («ПЕСОК»).
 // It has no number plate, because any number would be made up.
 //

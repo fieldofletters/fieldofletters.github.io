@@ -2,17 +2,16 @@
 // across every field in Ukraine. It comes down from the north-west, crosses our field and the
 // track at an angle, and goes on to the south-east, keeping well clear of the wood.
 //
-// Its course is ours: no survey we have maps the 10 kV lines here. What is on the poles is not:
-//   - a number and the year the pole was set, stencilled in black no lower than 1.5 m (here
-//     at 2 m, clear of the sunflowers) (ПУЕ,
-//     розд. 2: «На кожній опорі … повинні бути встановлені (нанесені) порядковий номер і рік
-//     встановлення опори»). The numbers and the year themselves are, of course, made up.
-//   - on the poles either side of the track, the electric-shock warning triangle, stencilled
-//     straight onto the concrete at 2.5–3 m: border and arrow black, the concrete for a
-//     ground (НПАОП 40.1-1.07-01, додаток 8). It carries no words. The rule asks for it in
-//     settled places and where a line crosses a road; a farm track is a modest road, so here
-//     it is likely rather than certain.
-// Nothing else is posted on them.
+// Its course is ours: no survey we have maps the 10 kV lines here. The pole is the standard
+// one, П10-1 on a СВ105 post, to the type design's measurements (серия 3.407.1-143), checked
+// against a photograph of such a line by a field track in Ternopil oblast (Wikimedia Commons,
+// "Шманьківці, Дорога на Пастуше, 808.jpg", CC BY-SA 4.0).
+//
+// What is painted on the poles is what the rules ask of a line in open country (ПУЕ 2.5.18):
+// a number on every pole, no lower than 1.5 m (here at 2 m, clear of the sunflowers), turned
+// to face the road where the line crosses one. No year: that is asked of low-voltage lines.
+// No warning triangle either: those go on poles in settled places, and this is a field. The
+// numbers themselves are, of course, made up.
 //
 // Everything that moves is kept out of it: each pole is an obstacle to the tractor and the
 // camera (obstacles.js), and ceiling() tells whatever flies how high it may go near the wires.
@@ -39,35 +38,24 @@ function stencil(draw) {
   t.anisotropy = 4;
   return t;
 }
-const numberStencil = (n, year) => stencil((c) => {
+const numberStencil = (n) => stencil((c) => {
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  c.font = '700 92px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
-  c.fillText(String(n), 64, 70, 116);
-  c.font = '700 58px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
-  c.fillText(String(year), 64, 180, 116);
-});
-const triangleStencil = () => stencil((c) => {
-  c.lineJoin = 'miter';
-  c.lineWidth = 9;
-  c.beginPath(); c.moveTo(64, 76); c.lineTo(120, 176); c.lineTo(8, 176); c.closePath(); c.stroke();
-  // the arrow: a lightning stroke, pointing down
-  c.beginPath();
-  c.moveTo(70, 100); c.lineTo(52, 132); c.lineTo(66, 132); c.lineTo(54, 160); c.lineTo(50, 150); c.lineTo(52, 168); c.lineTo(68, 158); c.lineTo(59, 157); c.lineTo(80, 124); c.lineTo(66, 124); c.lineTo(78, 100);
-  c.closePath(); c.fill();
+  c.font = '700 96px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+  c.fillText(String(n), 64, 128, 118);
 });
 
 // One pole, standing at the origin, its cross-arm along x. Returns [concrete, steel, porcelain].
 function poleParts() {
   const concrete = [], steel = [], china = [];
   const H = LINE.top;
-  // the post: rectangular, tapering (280 × 185 mm at the ground to 165 × 150 at the head), its broad faces along the line
+  // the post: 280 mm across the line and 190 along it at the ground, tapering a fifth toward the head
   const post = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, H + 0.3, 4, 1);
   post.rotateY(Math.PI / 4);
   const pp = post.attributes.position;
   for (let i = 0; i < pp.count; i++) {
     const up = pp.getY(i) > 0;
-    pp.setXYZ(i, pp.getX(i) * (up ? 0.165 : 0.28), pp.getY(i) + (H - 0.3) / 2, pp.getZ(i) * (up ? 0.15 : 0.185));
+    pp.setXYZ(i, pp.getX(i) * (up ? 0.225 : 0.28), pp.getY(i) + (H - 0.3) / 2, pp.getZ(i) * (up ? 0.155 : 0.19));
   }
   post.computeVertexNormals();
   concrete.push(post);
@@ -77,13 +65,12 @@ function poleParts() {
     const skirt = new THREE.CylinderGeometry(0.035, 0.07, 0.07, 8); skirt.translate(x, y + LINE.pin - 0.075, 0); china.push(skirt);
     const cap = new THREE.CylinderGeometry(0.04, 0.045, 0.06, 8); cap.translate(x, y + LINE.pin - 0.03, 0); china.push(cap);
   };
-  // the cross-arm (a steel angle) with its two braces, the band that clamps it on, and the head pin
+  // the cross-arm (one steel angle, clamped on) for two of the wires, and a steel upright above the head for the third
   const armY = H - LINE.drop - LINE.pin;
-  box(steel, LINE.arm * 2 + 0.12, 0.06, 0.06, 0, armY, 0.105);
-  for (const s of [-1, 1]) box(steel, 0.66, 0.035, 0.035, s * 0.3, armY - 0.27, 0.105, s * 1.0);
-  box(steel, 0.2, 0.07, 0.24, 0, armY, 0);
-  box(steel, 0.19, 0.07, 0.2, 0, H - 0.2, 0);
-  pin(-LINE.arm, armY); pin(LINE.arm, armY); pin(0, H - 0.02);
+  box(steel, LINE.arm * 2 + 0.1, 0.063, 0.063, 0, armY, 0.11);
+  box(steel, 0.26, 0.07, 0.24, 0, armY, 0);
+  box(steel, 0.05, LINE.rise - LINE.pin + 0.5, 0.05, 0, H + (LINE.rise - LINE.pin - 0.5) / 2, 0.1);
+  pin(-LINE.arm, armY); pin(LINE.arm, armY); pin(0, H + LINE.rise - LINE.pin);
   return [mergeGeometries(concrete), mergeGeometries(steel), mergeGeometries(china)];
 }
 
@@ -96,7 +83,7 @@ export function createPowerLine(scene) {
   // ---- the poles (world.js says where they stand)
   const poles = POLES.map((p, k) => ({ ...p, y: heightAt(p.x, p.z), number: LINE.first + k }));
   const parts = poleParts();
-  const mats = [new THREE.MeshLambertMaterial({ color: '#a7a398' }), new THREE.MeshLambertMaterial({ color: '#4b4a47' }), new THREE.MeshLambertMaterial({ color: '#d8d5cb' })];
+  const mats = [new THREE.MeshLambertMaterial({ color: '#a7a398' }), new THREE.MeshLambertMaterial({ color: '#4b4a47' }), new THREE.MeshLambertMaterial({ color: '#4d3022' })];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(nx, nz) - Math.PI / 2), one = new THREE.Vector3(1, 1, 1);
   parts.forEach((geo, i) => {
     const mesh = new THREE.InstancedMesh(geo, mats[i], poles.length);
@@ -109,11 +96,10 @@ export function createPowerLine(scene) {
   for (const p of poles) addObstacle(p.x, p.z, 0.2);
 
   // ---- the paint. A pole's number looks back along the line toward the track, where anyone
-  // reading it would be standing; so does the triangle on the two poles beside the track.
-  const tri = new THREE.MeshLambertMaterial({ map: triangleStencil(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 });
+  // reading it would be standing.
   const decal = (p, mat, w, h, y) => {
     const toward = p.s > 0 ? -1 : 1; // which way along the line the track lies
-    const face = 0.5 * (0.185 + (0.15 - 0.185) * (y / LINE.top)) + 0.004; // half the post's thickness at this height
+    const face = 0.5 * (0.19 + (0.155 - 0.19) * (y / LINE.top)) + 0.004; // half the post's thickness at this height
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
     mesh.position.set(p.x + dx * toward * face, p.y + y, p.z + dz * toward * face);
     mesh.rotation.y = Math.atan2(dx * toward, dz * toward);
@@ -121,12 +107,11 @@ export function createPowerLine(scene) {
   };
   for (const p of poles) {
     if (Math.abs(p.s) > 330) continue; // further off than anyone could make a 7 cm figure out
-    decal(p, new THREE.MeshLambertMaterial({ map: numberStencil(p.number, LINE.year), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0.15, 0.3, 2.14);
-    if (Math.abs(p.s) < span) decal(p, tri, 0.2, 0.4, 2.74);
+    decal(p, new THREE.MeshLambertMaterial({ map: numberStencil(p.number), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0.15, 0.3, 2.14);
   }
 
   // ---- the wires. Three to a span: one on the head, two on the arm.
-  const HANG = [[0, LINE.top - 0.02 + LINE.pin], [-LINE.arm, LINE.top - LINE.drop], [LINE.arm, LINE.top - LINE.drop]]; // [across, up] from a pole's foot
+  const HANG = [[0, LINE.top + LINE.rise], [-LINE.arm, LINE.top - LINE.drop], [LINE.arm, LINE.top - LINE.drop]]; // [across, up] from a pole's foot
   // a point on wire w of the span from pole i to pole i + 1, t of the way along (the curve of a hanging wire is all but a parabola)
   const wireAt = (i, w, t, out) => {
     const a = poles[i], b = poles[i + 1], [off, up] = HANG[w];
