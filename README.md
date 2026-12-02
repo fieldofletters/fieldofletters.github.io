@@ -1,6 +1,6 @@
 # sunflower
 
-A slow tractor drive through a sunflower field in Prykarpattia, Ivano-Frankivsk Oblast, western Ukraine, on a late-July morning. The place is real: the ground, the woods, the stream and the skyline come from open survey data. Natural landscape only: no buildings.
+A slow tractor drive through a sunflower field in Prykarpattia, Ivano-Frankivsk Oblast, western Ukraine, on a late-July morning. The place is real: the ground, the woods, the stream and the skyline come from open survey data. There are no buildings: only what stands in such a field (a power line, a wayside cross, the farm's fuel tanker).
 
 ```
 npm install
@@ -13,7 +13,8 @@ Open the printed local URL, click to enter, and turn the sound on.
 - The day passes, dawn to dusk in about 23 minutes. `[` and `]` wind the hour back and forward; on the title and pause screen the sun can be dragged along its arc. The wind is lightest about dawn and dusk, the leaves hang in the afternoon heat, and the bees and butterflies keep their hours.
 - `E` switches the engine off. Stopped and silent, the recordings are no longer masked, the animals let you nearer (the hare crosses the track, the storks work along the bank toward you), and any voice you turn toward and hold on for a few seconds is written in the field notebook. `E` again starts it.
 - `N` opens the notebook: one page per species, heard or seen, with its Ukrainian name. It is kept between visits.
-- Tree trunks are solid, and nothing flies or walks through the tractor.
+- `Shift` is the road range: faster, louder, thirstier. The gauge (bottom right) shows the diesel left. The farm's tanker waits where the track runs out over the hay meadow east of the field: stop beside it and the tank fills. Run dry and the tractor is towed there.
+- Tree trunks, the poles of the power line, the tanker and the cross are solid to the tractor, the camera and the animals, and nothing flies or walks through the tractor. Swallows pass under the wires, never through them, and rest on them where the line crosses the track.
 - Each wheel leaves its tread behind it, deeper in soil than on the dry track, fading after a couple of hundred metres.
 - From the title and pause screen: a link to this very place, heading and hour can be copied and sent (whoever opens it is set down there), and in Chrome or Edge the field can be put in a small window of its own that stays above the others.
 - Left while driving, the tab goes on sounding with the engine off, and the notebook takes down a voice now and then. Paused first, it stays silent.
@@ -53,6 +54,19 @@ The recordings (`public/sounds`, credited in [`public/sounds/CREDITS.md`](public
 
 Sunflowers are grown in Ivano-Frankivsk Oblast (roughly 15 to 19 thousand hectares in recent years), though far less than in the central, southern and eastern steppe that people usually picture.
 
+## What is written on things
+
+Only what such things in Ukraine carry, each from a rule or a photograph. Where neither could be found, nothing is lettered.
+
+| | | |
+|---|---|---|
+| Fuel | A ГАЗ-53 tanker parked off the field, 60 m from the sunflowers and 39 m from the nearest crop | Farm fire rules (ППБ в АПК 8.1.13): machines are fuelled «за межами поля (не ближче 30 м) паливозаправниками». Drawn from a photograph on Wikimedia Commons ("GAZ-53 fuel tank truck Karachayevsk.jpg", CC BY-SA 3.0) |
+| On the tanker | «ВОГНЕНЕБЕЗПЕЧНО» along both sides of the tank, «ПІСОК» on the sand box | Fire safety rules (ППБУ 10.14) for mobile fuelling units; the sand box as on the photographed truck. No number plate: any number would be invented |
+| Power line | 10 kV on concrete poles 70 m apart, the lowest wire 6.2 m over the ground | Its course is ours: no open map shows the 10 kV lines here. It runs toward the real edge of the village |
+| On the poles | A number and a year, stencilled black; on the two poles by the track the electric-shock triangle, stencilled on the bare concrete | ПУЕ («порядковий номер і рік встановлення опори», no lower than 1.5 m) and НПАОП 40.1-1.07-01. The numbers and the year are made up; the signs carry no words |
+| Wayside cross | At the field's east end, without inscription | OpenStreetMap has a track forking off there, and crosses stand where ways meet. No wording could be verified, so none is given |
+| Left out | The village sign, road signs, pesticide and hunting boards | The white «Лісна Слобідка» sign stands where the houses begin on a paved road: about 700 m south of here, out of sight. A field track carries no road signs, and a field in bloom is not being sprayed |
+
 ## Layout
 
 - `src/world.js` the site: baked heights, land cover and stream, sun position
@@ -68,4 +82,5 @@ Sunflowers are grown in Ivano-Frankivsk Oblast (roughly 15 to 19 thousand hectar
 - `src/touch.js` touch controls, `src/icons.js` the pictures the prompts are made of
 - `src/bench.js` the `?bench` measurement, `scripts/bench.mjs` its headless runner
 - `src/farfield.js` the painted far field (a trial)
+- `src/fuel.js` the tanker and the fuel gauge, `src/powerline.js` the power line, `src/cross.js` the wayside cross
 - `src/notebook.js` the field notebook, `src/obstacles.js` what is solid, `src/tracks.js` tyre marks, `src/enginesound.js` the recorded engine
