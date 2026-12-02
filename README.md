@@ -9,19 +9,28 @@ npm run dev
 
 Open the printed local URL, click to enter, and turn the sound on.
 
-- Mouse to look, `W A S D` to drive, `Space` to brake, `C` for the cab, `Esc` to pause.
+- Mouse to look, `W A S D` to drive, `Space` to brake, `C` for the cab, `Esc` to pause. On a phone: the left thumb drives, a drag looks round, a pinch zooms, and three buttons give the cab, the notebook and the engine.
+- The day passes, dawn to dusk in about 23 minutes. `[` and `]` wind the hour back and forward; on the title and pause screen the sun can be dragged along its arc. The wind is lightest about dawn and dusk, the leaves hang in the afternoon heat, and the bees and butterflies keep their hours.
 - `E` switches the engine off. Stopped and silent, the recordings are no longer masked, the animals let you nearer (the hare crosses the track, the storks work along the bank toward you), and any voice you turn toward and hold on for a few seconds is written in the field notebook. `E` again starts it.
 - `N` opens the notebook: one page per species, heard or seen, with its Ukrainian name. It is kept between visits.
 - Tree trunks are solid, and nothing flies or walks through the tractor.
 - Each wheel leaves its tread behind it, deeper in soil than on the dry track, fading after a couple of hundred metres.
-- `?q=0.6` lowers the detail for slower machines (`?q=1.3` raises it).
+- From the title and pause screen: a link to this very place, heading and hour can be copied and sent (whoever opens it is set down there), and in Chrome or Edge the field can be put in a small window of its own that stays above the others.
+- Left while driving, the tab goes on sounding with the engine off, and the notebook takes down a voice now and then. Paused first, it stays silent.
+- `?q=0.6` lowers the detail for slower machines (`?q=1.3` raises it). Phones and tablets get a lighter scene by themselves.
+
+## Measuring
+
+`?bench` drives to four set places and shows what a frame costs at each: triangles, draw calls, frame pacing and, where the browser gives it, GPU time. It works on a phone. With the dev server running, `BENCH_URL=http://localhost:5173/ npm run bench -- "what changed"` runs it headless at desktop and phone size, compares with the last run and appends to `scripts/bench-history.jsonl`. Timings move with whatever else the machine is doing; the triangle counts do not.
+
+Two trials are in the code, off unless asked for: `?paint=25` (or `P`) paints the far field onto cards, and `?cut=1` leaves out the part of each far plant that the crop in front of it hides. Neither has yet been shown to be worth turning on.
 
 ## What is modelled
 
 | | |
 |---|---|
 | Place | 48.6262° N, 24.9768° E, 371 m above sea level: a farm track through ploughland beside Lisna Slobidka, about 12 km north-north-west of Kolomyia, on the plain between the Dniester and the Carpathians |
-| Time | 20 July, 08:30 Kyiv time. The sun position is computed for that place and moment: almost due east, 26° above the horizon |
+| Time | 20 July, from 08:30 Kyiv time. The sun position is computed for that place and each moment of the day: at the start almost due east, 26° above the horizon |
 | Crop | Oilseed sunflower in 70 cm rows at about 50 000 plants per hectare, 1.6 to 1.9 m tall, in full bloom |
 | Heads | All face east. Sunflowers stop tracking the sun once they flower and stay turned to the east |
 | Land | The real ground, from an open elevation model of about 30 m: fields falling gently south, the wood to the north-east, the Dobrovidka stream along its edge, and the Carpathians as a low blue line from the south round to the west (Hoverla, 63 km away, stands 1.2° above the horizon) |
@@ -55,4 +64,8 @@ Sunflowers are grown in Ivano-Frankivsk Oblast (roughly 15 to 19 thousand hectar
 - `src/sky.js` sky and mountains, `src/trees.js`, `src/verge.js`
 - `src/audio.js` synthesised soundscape, `src/fieldsound.js` field recordings placed in the world
 - `src/mirrors.js` the wing mirrors' real reflections
+- `src/daycycle.js` the light and the day's rhythm by the hour, `src/sundial.js` the sun on its arc that shows and sets it
+- `src/touch.js` touch controls, `src/icons.js` the pictures the prompts are made of
+- `src/bench.js` the `?bench` measurement, `scripts/bench.mjs` its headless runner
+- `src/farfield.js` the painted far field (a trial)
 - `src/notebook.js` the field notebook, `src/obstacles.js` what is solid, `src/tracks.js` tyre marks, `src/enginesound.js` the recorded engine
