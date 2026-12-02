@@ -750,7 +750,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir, pushOu
         const cx = s.x + nx.x * b.side * b.r, cz = s.z + nx.z * b.side * b.r;
         const co = Math.cos(b.th), si = Math.sin(b.th) * b.sense;
         const x = cx - nx.x * b.side * b.r * co + ax.x * b.r * si, z = cz - nx.z * b.side * b.r * co + ax.z * b.r * si;
-        const y = s.y + 0.05 - b.drop * 0.5 * (1 - co);
+        const y = Math.max(s.y + 0.05 - b.drop * 0.5 * (1 - co), Math.min(s.y, heightAt(x, z) + crop(x, z) + 1.3)); // never down into the crop
         const yaw = Math.atan2(x - p.x, z - p.z), turn = angDiff(yaw, b.yaw) / Math.max(dt, 1e-3), climb = (y - p.y) / Math.max(dt, 1e-3);
         b.yaw = yaw;
         p.set(x, y, z);

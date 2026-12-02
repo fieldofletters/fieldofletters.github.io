@@ -22,8 +22,8 @@ export const FIELD = { x0: -380, x1: 330, z0: -230, z1: 250 };
 export const TRACK_HALF = 1.45; // bare wheel ruts
 export const VERGE_HALF = 2.3; // grassy margin before the first plants
 // The track runs a little way out of the field at each end. At the east end it goes on across a
-// hay meadow that lies between the field and the wood (the satellite sees a third to two thirds
-// of that ground as grass): far enough from any crop for a fuel tanker to stand.
+// hay meadow that lies between the field and the wood (the satellite sees between a tenth and two thirds
+// of that ground as grass, here less, there more): far enough from any crop for a fuel tanker to stand.
 export const TRACK = { x0: FIELD.x0 - 30, x1: FIELD.x1 + 76 };
 export const HAY = { x: 398, z: 0, hx: 46, hz: 54 }; // the meadow: its middle, and half its size each way
 
@@ -31,8 +31,48 @@ export const HAY = { x: 398, z: 0, hx: 46, hz: 54 }; // the meadow: its middle, 
 export const ROW_SPACING = 0.7;
 export const PLANT_SPACING = 0.28;
 
+// The power line (powerline.js draws it): a 10 kV line that crosses the field and the track at an angle.
+export const LINE = {
+  x: 100, z: 0, // where it crosses the track
+  dx: 0.766, dz: 0.643, // the way it runs (unit vector): 40° south of east
+  span: 70, // metres between poles
+  reach: 1155, // how far it is built either way from the track (beyond that, south-east, a wood stands in its way)
+  top: 8.4, // the pole's head above the ground (a 10.5 m post, 2.1 m of it in the earth)
+  arm: 0.6, // the two lower wires hang this far either side of the pole
+  drop: 0.5, // and this far below the head
+  pin: 0.24, // an insulator and its pin
+  sag: 1.25, // how far a wire hangs below its ends, mid-span
+  year: 1987,
+  first: 112, // the number on the north-westernmost pole
+};
+// Where its poles stand: one every span, the track half-way between two of them. In the
+// sunflowers a pole is set between two rows.
+export const POLES = [];
+{
+  const n = Math.floor((LINE.reach - LINE.span / 2) / LINE.span);
+  for (let k = -n - 1; k <= n; k++) {
+    const s = (k + 0.5) * LINE.span;
+    let x = LINE.x + LINE.dx * s;
+    const z = LINE.z + LINE.dz * s;
+    if (x > FIELD.x0 && x < FIELD.x1 && z > FIELD.z0 && z < FIELD.z1) x = Math.round(x / ROW_SPACING) * ROW_SPACING;
+    POLES.push({ x, z, s });
+  }
+}
+// Is (x, z) within r of a pole's foot?
+export function byPole(x, z, r) {
+  if (Math.abs((x - LINE.x) * -LINE.dz + (z - LINE.z) * LINE.dx) > r + 0.4) return false;
+  const p = POLES[Math.round(((x - LINE.x) * LINE.dx + (z - LINE.z) * LINE.dz - POLES[0].s) / LINE.span)];
+  return !!p && (x - p.x) ** 2 + (z - p.z) ** 2 < r * r;
+}
+
+// Things that stand on the grass, and the ground each takes up (nothing grows through them).
+export const TANKER = { x: 392, z: 6.6 }; // the fuel tanker (fuel.js), parked along the track
+export const CROSS = { x: FIELD.x1 + 7, z: -7.5 }; // the wayside cross (cross.js)
+export const taken = (x, z) => (Math.abs(x - TANKER.x + 0.3) < 4.3 && Math.abs(z - TANKER.z) < 1.5) || (Math.abs(x - CROSS.x) < 1.5 && Math.abs(z - CROSS.z) < 1.5);
+
+// Where sunflowers stand: the field, less the track with its verges and a bare patch round each pole.
 export function inField(x, z) {
-  return x > FIELD.x0 && x < FIELD.x1 && z > FIELD.z0 && z < FIELD.z1 && Math.abs(z) > VERGE_HALF;
+  return x > FIELD.x0 && x < FIELD.x1 && z > FIELD.z0 && z < FIELD.z1 && Math.abs(z) > VERGE_HALF && !byPole(x, z, 0.75);
 }
 
 function smooth(a, b, v) {

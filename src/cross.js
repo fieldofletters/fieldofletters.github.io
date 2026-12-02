@@ -10,9 +10,9 @@
 // could verify the wording of none, so there is no plate and nothing lettered.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { FIELD } from './world.js';
+import { CROSS } from './world.js';
 
-export const CROSS = { x: FIELD.x1 + 7, z: -7.5 }; // faces south, toward the track
+// (it faces south, toward the track)
 
 // the towel's two ends: white linen, bands of red and black cross-stitch (a pattern, not writing)
 function towelTexture() {

@@ -4,15 +4,16 @@
 // «за межами поля (не ближче 30 м) паливозаправниками, коли заглушені двигуни»: off the field,
 // no nearer than 30 m, from a fuel tanker, with engines stopped. So that is what is here. Where
 // the track runs out over the hay meadow east of the field the farm's tanker is parked beside
-// it, 60 m from the sunflowers and 40 m from the neighbour's maize. Pull up by it and stop, and
+// it, 60 m from the sunflowers and 39 m from the neighbour's maize. Pull up by it and stop, and
 // the tank fills. (The tractor's engine may be left running: that much is still for the game.)
 //
 // The tanker is the one such farms have had for fifty years, a ГАЗ-53 with a 3.8 m³ tank, drawn
 // from a photograph (Wikimedia Commons, "GAZ-53 fuel tank truck Karachayevsk.jpg", CC BY-SA
 // 3.0): blue cab, orange tank, the warning stencilled dark along both sides, a sand box behind
 // the cab, a ladder to the filler, the hoses in tubes along the tank. What is written on it:
-//   - «ВОГНЕНЕБЕЗПЕЧНО» on the tank: the fire safety rules (ППБУ 10.14) have it painted on
-//     mobile fuelling units. (The truck in the photograph is in Russia and reads «ОГНЕОПАСНО».)
+//   - «ВОГНЕНЕБЕЗПЕЧНО» on the tank. The fire safety rules (ППБУ 10.14) have it painted on
+//     mobile filling stations; a farm tanker carries it by the same custom. (The truck in the
+//     photograph is in Russia and reads «ОГНЕОПАСНО».)
 //   - «ПІСОК» on the sand box, as on the photographed one («ПЕСОК»).
 // It has no number plate, because any number would be made up.
 //
@@ -20,9 +21,11 @@
 // phone top left, clear of the thumbs): a needle over an arc, red at the empty end, and a pump.
 // When fuel is low the pump turns amber and an arrow and a distance point the way to the tanker.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ICON } from './icons.js';
+import { TANKER } from './world.js';
 
-export const PUMP = { x: 392, z: 6.6, reach: 9, seconds: 9 }; // reach: how near is near enough. seconds: empty to full
+export const PUMP = { ...TANKER, reach: 9, seconds: 9 }; // reach: how near is near enough. seconds: empty to full
 const LOW = 0.2;
 const FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 
@@ -88,6 +91,7 @@ function buildTanker(heightAt) {
   const box = (w, h, d, mat, x, y, z) => put(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
   const rod = (r, l, mat, x, y, z, axis) => { const m = put(new THREE.CylinderGeometry(r, r, l, 10), mat, x, y, z); if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2; return m; };
 
+  const archMat = new THREE.MeshLambertMaterial({ color: '#2a2826', side: THREE.DoubleSide });
   // chassis and wheels (twin tyres behind)
   for (const z of [-0.42, 0.42]) box(6.1, 0.2, 0.09, frame, -0.2, 0.86, z);
   const wheel = (x, z, w) => {
@@ -132,17 +136,17 @@ function buildTanker(heightAt) {
   for (const s of [-1, 1]) put(new THREE.SphereGeometry(1, 28, 12), orange, -1.55 + s * 1.75, 1.7, 0).scale.set(0.16, 0.62, 0.96);
   for (const x of [-0.5, -2.6]) box(0.12, 0.3, 1.5, frame, x, 1.02, 0);
   // the filler dome with its lid, and the ladder up to it
-  rod(0.36, 0.26, orange, -0.75, 2.4, 0, 'y');
-  rod(0.39, 0.05, orange, -0.75, 2.55, 0, 'y');
-  for (const dx of [-0.2, 0.2]) box(0.035, 1.55, 0.035, orange, -0.75 + dx, 1.62, -1.0);
-  for (let i = 0; i < 5; i++) box(0.4, 0.03, 0.03, orange, -0.75, 0.98 + i * 0.32, -1.0);
-  for (const dx of [-0.2, 0.2]) { const top = box(0.035, 0.035, 0.5, orange, -0.75 + dx, 2.4, -0.78); top.rotation.x = -0.5; }
+  rod(0.36, 0.26, orange, -0.12, 2.4, 0, 'y');
+  rod(0.39, 0.05, orange, -0.12, 2.55, 0, 'y');
+  for (const dx of [-0.2, 0.2]) box(0.035, 1.55, 0.035, orange, -0.12 + dx, 1.62, -1.0);
+  for (let i = 0; i < 5; i++) box(0.4, 0.03, 0.03, orange, -0.12, 0.98 + i * 0.32, -1.0);
+  for (const dx of [-0.2, 0.2]) { const top = box(0.035, 0.035, 0.5, orange, -0.12 + dx, 2.4, -0.78); top.rotation.x = -0.5; }
   // the hose tubes along each side, the pump's cabinet at the back, wings and flaps over the back wheels
   for (const s of [-1, 1]) {
     rod(0.1, 3.5, orange, -1.55, 1.2, s * 0.93, 'x');
     const arch = put(new THREE.CylinderGeometry(0.62, 0.62, 0.56, 14, 1, true, Math.PI / 2, Math.PI), frame, -1.7, 0.6, s * 0.8);
     arch.rotation.x = Math.PI / 2;
-    arch.material = new THREE.MeshLambertMaterial({ color: '#2a2826', side: THREE.DoubleSide });
+    arch.material = archMat;
     box(0.03, 0.5, 0.54, black, -2.36, 0.52, s * 0.8);
   }
   box(0.5, 0.75, 1.7, orange, -3.5, 1.3, 0);
@@ -155,6 +159,17 @@ function buildTanker(heightAt) {
   // and the chain that trails on the ground to earth it
   box(0.015, 0.82, 0.015, steel, -3.7, 0.4, 0.3).rotation.z = 0.12;
 
+  // one mesh for each paint, not one for each part
+  const byPaint = new Map();
+  for (const m of [...g.children]) {
+    if (Array.isArray(m.material) || m.material.map) continue;
+    m.updateMatrix();
+    m.geometry.applyMatrix4(m.matrix);
+    if (!byPaint.has(m.material)) byPaint.set(m.material, []);
+    byPaint.get(m.material).push(m.geometry);
+    g.remove(m);
+  }
+  for (const [mat, geos] of byPaint) { const m = new THREE.Mesh(mergeGeometries(geos), mat); m.castShadow = m.receiveShadow = true; g.add(m); }
   g.position.set(PUMP.x, heightAt(PUMP.x, PUMP.z) - 0.03, PUMP.z);
   g.name = 'fuel-tanker';
   return g;

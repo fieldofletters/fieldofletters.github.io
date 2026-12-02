@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { woodAt, grassAt, streamV, streamHalf, TERRAIN, hash2, mulberry, FIELD, TRACK, HAY, TRACK_HALF, VERGE_HALF } from './world.js';
+import { woodAt, grassAt, streamV, streamHalf, TERRAIN, hash2, mulberry, FIELD, TRACK, HAY, TRACK_HALF, VERGE_HALF, taken } from './world.js';
 export { streamV, streamX, streamHalf, streamStretch, STREAM_RANGE } from './world.js';
 import { windUniforms, CLOUD_GLSL } from './vegetation.js';
 
@@ -78,7 +78,7 @@ export function landAt(x, z) {
   if (outside < 22) kind = LAND.MEADOW; // headland round our own field
   if (Math.abs(x - HAY.x) < HAY.hx && Math.abs(z - HAY.z) < HAY.hz) kind = LAND.MEADOW; // the hay meadow at the track's east end
   if (woodAt(x, z) + woodEdge(x, z) > 0.015) kind = LAND.WOOD;
-  if (outside < 0 || (x > TRACK.x0 && x < TRACK.x1 && Math.abs(z) < VERGE_HALF + 0.25)) kind = LAND.HOME; // our field and the track
+  if (outside < 0 || (x > TRACK.x0 && x < TRACK.x1 && Math.abs(z) < VERGE_HALF + 0.25) || taken(x, z)) kind = LAND.HOME; // our field and the track
   if (av < streamHalf(z) + 0.25) kind = LAND.WATER;
   land.kind = kind;
   return land;

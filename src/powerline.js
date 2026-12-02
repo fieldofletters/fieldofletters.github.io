@@ -9,29 +9,18 @@
 //     встановлення опори»). The numbers and the year themselves are, of course, made up.
 //   - on the poles either side of the track, the electric-shock warning triangle, stencilled
 //     straight onto the concrete at 2.5–3 m: border and arrow black, the concrete for a
-//     ground (НПАОП 40.1-1.07-01, додаток 8). It carries no words.
+//     ground (НПАОП 40.1-1.07-01, додаток 8). It carries no words. The rule asks for it in
+//     settled places and where a line crosses a road; a farm track is a modest road, so here
+//     it is likely rather than certain.
 // Nothing else is posted on them.
 //
 // Everything that moves is kept out of it: each pole is an obstacle to the tractor and the
 // camera (obstacles.js), and ceiling() tells whatever flies how high it may go near the wires.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { heightAt, FIELD, ROW_SPACING } from './world.js';
+import { heightAt, LINE, POLES } from './world.js';
 import { addObstacle } from './obstacles.js';
 
-export const LINE = {
-  x: 100, z: 0, // where it crosses the track
-  dx: 0.766, dz: 0.643, // the way it runs (unit vector): 40° south of east
-  span: 70, // metres between poles
-  reach: 1365, // how far it is built either way from the track
-  top: 8.4, // the pole's head above the ground (a 10.5 m post, 2.1 m of it in the earth)
-  arm: 0.6, // the two lower wires hang this far either side of the pole
-  drop: 0.5, // and this far below the head
-  pin: 0.24, // an insulator and its pin
-  sag: 1.25, // how far a wire hangs below its ends, mid-span
-  year: 1987,
-  first: 112, // the number on the north-westernmost pole
-};
 const WIRE_R = 0.0048; // AC-50: 9.6 mm across
 const STEPS = 14; // straight pieces a span's curve is drawn in
 
@@ -104,16 +93,8 @@ export function createPowerLine(scene) {
   const group = new THREE.Group();
   group.name = 'power-line';
 
-  // ---- where the poles stand: every span, the track half-way between two of them. In the
-  // sunflowers a pole is set between two rows.
-  const poles = [];
-  const n = Math.floor((LINE.reach - span / 2) / span);
-  for (let k = -n - 1; k <= n; k++) {
-    const s = (k + 0.5) * span;
-    let x = X + dx * s; const z = Z + dz * s;
-    if (x > FIELD.x0 && x < FIELD.x1 && z > FIELD.z0 && z < FIELD.z1) x = Math.round(x / ROW_SPACING) * ROW_SPACING;
-    poles.push({ x, z, y: heightAt(x, z), s, number: LINE.first + k + n + 1 });
-  }
+  // ---- the poles (world.js says where they stand)
+  const poles = POLES.map((p, k) => ({ ...p, y: heightAt(p.x, p.z), number: LINE.first + k }));
   const parts = poleParts();
   const mats = [new THREE.MeshLambertMaterial({ color: '#a7a398' }), new THREE.MeshLambertMaterial({ color: '#4b4a47' }), new THREE.MeshLambertMaterial({ color: '#d8d5cb' })];
   const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(nx, nz) - Math.PI / 2), one = new THREE.Vector3(1, 1, 1);
