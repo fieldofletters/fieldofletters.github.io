@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { CELLS, cellUV } from './atlas.js';
-import { Geo, mul, mix3, comb } from './vegetation.js';
+import { Geo, mul, mix3, comb, windUniforms } from './vegetation.js';
 import { heightAt, inField, hash2, mulberry, ROW_SPACING, PLANT_SPACING } from './world.js';
 
 // A sunflower is modelled facing +X (east): once in bloom the heads stop
@@ -371,27 +371,127 @@ function buildPlant(seed, lod) {
       g.quad(c(-1, 0, 1), c(1, 0, 1), c(1, topY, 0), c(-1, topY, 0));
     }
     headCards(g, F, 1);
+    const geo = g.build();
+    geo.userData.cardTop = topY;
+    return geo;
   }
   return g.build();
 }
 
 // ---------------------------------------------------------------------------
 
-const CHUNK = ROW_SPACING * 14; // 9.8 m
+windUniforms.uLeafCell.value.set(cellUV(CELLS.leaf, 0, 0)[0], cellUV(CELLS.leaf, 1, 1)[0], cellUV(CELLS.leaf, 0, 0)[1], cellUV(CELLS.leaf, 1, 1)[1]);
+
+export const CHUNK = ROW_SPACING * 14; // 9.8 m
 const ROWS_PER = 14;
 const PER_ROW = Math.round(CHUNK / PLANT_SPACING); // 35
 const VARIANTS = 2;
 
-// drawn into the shadow map only: writes neither colour nor depth in the picture itself
+
+// Where the close-up plants give way to the middle-distance ones, each plant decides for itself:
+// it has its own distance, somewhere in a band a couple of metres deep, at which it changes.
+// So the change never arrives as a line or a block, only as one plant here and one there.
+// Both kinds are drawn across the band, and each plant puts itself away in the one it is not.
+// (the woods change their trees the same way, over a band of their own: see trees.js)
+// uLodFar: where the middle-distance plants in their turn give way to the painted far field (farfield.js)
+export const lodUniforms = { uLodEye: { value: new THREE.Vector3() }, uLod: { value: new THREE.Vector2(6, 2) }, uLodFar: { value: new THREE.Vector2(1e6, 0) } };
+const NO_FAR = { value: new THREE.Vector2(1e6, 0) };
+export function lodVariant(base, near, band = lodUniforms.uLod, name = 'sf', far = name === 'sf' ? lodUniforms.uLodFar : NO_FAR) {
+  const data = base.userData;
+  base.userData = {};
+  const m = base.clone();
+  base.userData = m.userData = data;
+  m.onBeforeCompile = (shader, r) => {
+    base.onBeforeCompile(shader, r);
+    Object.assign(shader.uniforms, { uLodEye: lodUniforms.uLodEye, uLod: band, uLodFar: far });
+    shader.vertexShader = shader.vertexShader.replace('#include <common>', '#include <common>\nuniform vec3 uLodEye;\nuniform vec2 uLod;\nuniform vec2 uLodFar;').replace(
+      '#include <logdepthbuf_vertex>',
+      `#include <logdepthbuf_vertex>
+      #ifdef USE_INSTANCING
+      {
+        vec2 sfAt = instanceMatrix[ 3 ].xz;
+        float sfOwn = fract( sin( dot( sfAt, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+        float sfTurn = uLod.x + uLod.y * sfOwn, sfFar = distance( sfAt, uLodEye.xz );
+        if ( sfFar ${near ? '>' : '<='} sfTurn${near ? '' : ' || sfFar > uLodFar.x + uLodFar.y * fract( sfOwn * 7.31 )'} ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 ); // out of sight
+      }
+      #endif`
+    );
+  };
+  m.customProgramCacheKey = () => `${name}-lod-${near ? 'near' : 'far'}`;
+  return m;
+}
+
+// --- What the crop hides of itself. (A trial, off unless ?cut=1: it is right to the eye, but
+// measured with ?bench it saved nothing on a desktop GPU. Kept to be tried on phones.)
+// A sown field is a closed canopy of known height. Seen from above it at a distance, the lower
+// part of every plant is behind the plants in front of it: a line of sight to a point at height
+// y on a plant D metres off runs its last (c - y) D / (h - y) metres under the canopy top c (h:
+// the eye's height), and a few metres of leaves let nothing through. So everything below
+//     y* = (c D - L h) / (D - L)
+// is unseen, L being the length of canopy that hides. The far plants' foliage cards are cut off
+// below y*, in the vertex shader, plant by plant: nothing is asked of the GPU or the scene to
+// find it out, and what is cut is drawn by no one. (Across the rows L is short. Along them the
+// eye looks down the gap between two rows, and L is several times longer.)
+// uCut. x: canopy top (m, for a plant of size 1), y: L across the rows (m), z: margin (m)
+export const cutUniforms = { uCut: { value: new THREE.Vector3(1.3, 4, 0.12) } };
+const CARD = [cellUV(CELLS.plant, 0, 0), cellUV(CELLS.plant, 1, 1)];
+function cutVariant(base, topY) {
+  const data = base.userData;
+  base.userData = {};
+  const m = base.clone();
+  base.userData = m.userData = data;
+  const own = { uCard: { value: new THREE.Vector4(CARD[0][0], CARD[1][0], CARD[0][1], CARD[1][1]) }, uCardTop: { value: topY } };
+  m.onBeforeCompile = (shader, r) => {
+    base.onBeforeCompile(shader, r);
+    Object.assign(shader.uniforms, { uLodEye: lodUniforms.uLodEye, ...cutUniforms, ...own });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLodEye;\nuniform vec3 uCut;\nuniform vec4 uCard;\nuniform float uCardTop;\nfloat sfCut = -1.0;')
+      .replace(
+        '#include <uv_vertex>',
+        `#include <uv_vertex>
+        #ifdef USE_INSTANCING
+        if ( uv.x > uCard.x - 0.001 && uv.x < uCard.y + 0.001 && uv.y > uCard.z - 0.001 && uv.y < uCard.w + 0.001 ) {
+          vec3 sfFoot = instanceMatrix[ 3 ].xyz;
+          float sfSize = length( instanceMatrix[ 1 ].xyz );
+          sfCut = 0.0;
+          if ( instanceMatrix[ 1 ].y > 0.9 * sfSize ) { // standing: a plant laid flat lies in the open
+            vec2 sfTo = sfFoot.xz - uLodEye.xz;
+            float sfD = length( sfTo ), sfH = uLodEye.y - sfFoot.y, sfTop = uCut.x * sfSize;
+            float sfL = uCut.y / max( abs( sfTo.x ) / max( sfD, 0.001 ), 0.2 ); // rows run along z
+            if ( sfH > sfTop + 0.4 && sfD > sfL + 1.0 ) sfCut = clamp( ( sfTop * sfD - sfL * sfH ) / ( sfD - sfL ) - uCut.z, 0.0, sfTop ) / sfSize;
+          }
+          vMapUv.y = mix( uCard.w, uCard.z, clamp( max( position.y, sfCut ) / uCardTop, 0.0, 1.0 ) );
+        }
+        #endif`
+      )
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nif ( sfCut >= 0.0 ) transformed.y = max( transformed.y, sfCut );');
+  };
+  m.customProgramCacheKey = () => 'sf-cut';
+  return m;
+}
 const UNSEEN = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const QUARTER = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
 
 export class SunflowerField {
   constructor(scene, material, { quality = 1 } = {}) {
     this.scene = scene;
     this.material = material;
-    this.radii = [9.5 * quality, 40 * quality, 130 * Math.sqrt(quality)];
+    this.nearMaterial = lodVariant(material, true);
+    this.midMaterial = lodVariant(material, false);
+    // close-up plants out to somewhere between 6 and 8 m, each to its own distance
+    // (a phone's field is drawn a little less far again: its far plants are most of what it draws)
+    this.radii = [8 * quality, 40 * quality, 130 * (quality < 0.75 ? Math.pow(quality, 0.75) : Math.sqrt(quality))];
+    this.band = [6 * quality, 2 * quality];
+    lodUniforms.uLod.value.set(...this.band);
+    this.close = true; // false: no close-up plants at all, the middle-distance ones stand in for them
+    this.stowed = [];
     this.shadowRadius = 38;
+    // paint > 0: real plants only out to that many metres, the rest of the field painted (farfield.js)
+    this.paint = 0;
+    this.paintBand = 4;
+    this.version = 0; // counts every look at which squares are where
     this.geoms = [0, 1, 2].map((lod) => [0, 1].map((v) => buildPlant(100 + v * 37, lod)));
+    this.farMaterials = this.geoms[2].map((geo) => cutVariant(material, geo.userData.cardTop));
     this.chunks = new Map();
     this.last = new THREE.Vector2(1e9, 1e9);
     this.group = new THREE.Group();
@@ -402,6 +502,7 @@ export class SunflowerField {
   makeChunk(cx, cz) {
     const lists = [[], []];
     const tints = [[], []];
+    const quarters = [[], []]; // which quarter of the chunk each plant stands in
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const e = new THREE.Euler();
@@ -427,6 +528,7 @@ export class SunflowerField {
         const vi = hash2(gi, gj, 11) < 0.5 ? 0 : 1;
         const list = lists[vi];
         for (let i = 0; i < 16; i++) list.push(m.elements[i]);
+        quarters[vi].push((r < ROWS_PER / 2 ? 0 : 1) + (k < PER_ROW / 2 ? 0 : 2));
         // no two plants are quite the same green; patches of the field run paler or darker
         const patch = hash2(gi >> 4, gj >> 6, 12) * 0.14;
         const lum = 0.84 + hash2(gi, gj, 13) * 0.24 + patch;
@@ -441,8 +543,12 @@ export class SunflowerField {
       z,
       attrs: lists.map((l) => (l.length ? new THREE.InstancedBufferAttribute(new Float32Array(l), 16) : null)),
       tints: tints.map((l) => (l.length ? new THREE.InstancedBufferAttribute(new Float32Array(l), 3) : null)),
+      quarters,
+      planted: lists[0].length + lists[1].length > 0,
+      far: 0, // metres from the camera to its middle, at the last look
       shadow: false,
       meshes: [[], [], []],
+      near: null, // the close-up plants, a quarter of the chunk at a time
       lod: -1,
       sphere: new THREE.Sphere(new THREE.Vector3(x, heightAt(x, z) + 1, z), CHUNK * 0.75 + 2),
     };
@@ -450,6 +556,7 @@ export class SunflowerField {
     return chunk;
   }
 
+  // Beyond the close-up plants: lod 1 (middle distance) or 2 (far).
   setLod(chunk, lod) {
     if (chunk.lod === lod) return;
     if (chunk.lod >= 0) for (const mesh of chunk.meshes[chunk.lod]) mesh.visible = false;
@@ -459,7 +566,7 @@ export class SunflowerField {
       for (let v = 0; v < VARIANTS; v++) {
         const attr = chunk.attrs[v];
         if (!attr) continue;
-        const mesh = new THREE.InstancedMesh(this.geoms[lod][v], this.material, attr.count);
+        const mesh = new THREE.InstancedMesh(this.geoms[lod][v], lod === 1 ? this.midMaterial : this.farMaterials[v], attr.count);
         mesh.instanceMatrix = attr;
         mesh.instanceColor = chunk.tints[v];
         mesh.receiveShadow = true;
@@ -474,35 +581,99 @@ export class SunflowerField {
     this.applyShadow(chunk);
   }
 
-  // Who casts the chunk's shadow. The nearest plants are eight hundred triangles each: drawn a
-  // second time for the shadow map they cost as much as the whole middle distance. So a near
-  // chunk casts through a stand-in made of the middle-distance plants, which is never seen itself.
+  // Drawn a second time for the shadow map, the plants near the camera would cost as much again
+  // as the whole middle distance. So none of the plants that are seen casts a shadow: each chunk
+  // within reach of the shadow map casts through a stand-in made of the far-distance plants (a
+  // few cards each, an eighth of the triangles), which is never seen itself.
   applyShadow(chunk) {
-    const near = chunk.lod === 0 && chunk.shadow;
-    for (const mesh of chunk.meshes[0]) mesh.castShadow = false;
-    for (const mesh of chunk.meshes[1]) mesh.castShadow = chunk.shadow;
-    if (near && !chunk.casters) {
-      chunk.casters = [];
+    if (chunk.shadow && !chunk.cast) {
+      chunk.cast = [];
       for (let v = 0; v < VARIANTS; v++) {
         const attr = chunk.attrs[v];
         if (!attr) continue;
-        const mesh = new THREE.InstancedMesh(this.geoms[1][v], UNSEEN, attr.count);
+        const mesh = new THREE.InstancedMesh(this.geoms[2][v], UNSEEN, attr.count);
         mesh.instanceMatrix = attr;
         mesh.castShadow = true;
         mesh.customDepthMaterial = this.material.userData.depth;
         mesh.boundingSphere = chunk.sphere;
         mesh.matrixAutoUpdate = false;
         this.group.add(mesh);
-        chunk.casters.push(mesh);
+        chunk.cast.push(mesh);
       }
     }
-    if (chunk.casters) for (const mesh of chunk.casters) mesh.visible = near;
+    for (const mesh of chunk.cast || []) mesh.visible = chunk.shadow;
+  }
+
+  // Show or put away the close-up plants of each quarter of a chunk. px, pz: the camera.
+  setNear(chunk, px, pz, reach) {
+    const half = CHUNK / 4;
+    for (let qi = 0; qi < 4; qi++) {
+      const qx = chunk.x + QUARTER[qi][0] * half, qz = chunk.z + QUARTER[qi][1] * half;
+      const want = Math.hypot(Math.max(0, Math.abs(px - qx) - half), Math.max(0, Math.abs(pz - qz) - half)) < reach;
+      if (!want && !chunk.near) continue;
+      if (!chunk.near) chunk.near = [null, null, null, null];
+      if (want && !chunk.near[qi]) {
+        chunk.near[qi] = [];
+        const sphere = new THREE.Sphere(new THREE.Vector3(qx, chunk.sphere.center.y, qz), half * 1.5 + 2);
+        for (let v = 0; v < VARIANTS; v++) {
+          const attr = chunk.attrs[v];
+          if (!attr) continue;
+          const pick = [];
+          chunk.quarters[v].forEach((q, i) => q === qi && pick.push(i));
+          if (!pick.length) continue;
+          const mats = new Float32Array(pick.length * 16), cols = new Float32Array(pick.length * 3);
+          pick.forEach((i, n) => {
+            mats.set(attr.array.subarray(i * 16, i * 16 + 16), n * 16);
+            cols.set(chunk.tints[v].array.subarray(i * 3, i * 3 + 3), n * 3);
+          });
+          const mesh = new THREE.InstancedMesh(this.geoms[0][v], this.nearMaterial, pick.length);
+          mesh.instanceMatrix = new THREE.InstancedBufferAttribute(mats, 16);
+          mesh.instanceColor = new THREE.InstancedBufferAttribute(cols, 3);
+          mesh.receiveShadow = true;
+          mesh.boundingSphere = sphere;
+          mesh.matrixAutoUpdate = false;
+          this.group.add(mesh);
+          chunk.near[qi].push(mesh);
+        }
+      }
+      if (chunk.near[qi]) for (const mesh of chunk.near[qi]) mesh.visible = want;
+    }
+  }
+
+  // The close-up plants are sent to the GPU whether or not the camera is near enough for any
+  // of them to show. Where it never is (a phone's camera, riding behind and above), leave them out.
+  setClose(on) {
+    if (on === this.close) return;
+    this.close = on;
+    lodUniforms.uLod.value.x = on ? this.band[0] : -1e3;
+    this.last.set(1e9, 1e9); // look again at every square
+  }
+
+  // For a small picture of the field (a wing mirror): middle-distance plants throughout.
+  // plain(true) before it is drawn, plain(false) after.
+  plain(on) {
+    if (on) {
+      for (const chunk of this.chunks.values())
+        if (chunk.near) for (const q of chunk.near) if (q) for (const mesh of q) if (mesh.visible) this.stowed.push(mesh);
+      for (const mesh of this.stowed) mesh.visible = false;
+    } else {
+      for (const mesh of this.stowed) mesh.visible = true;
+      this.stowed.length = 0;
+    }
+    lodUniforms.uLod.value.x = on || !this.close ? -1e3 : this.band[0];
+  }
+
+  setPaint(metres) {
+    this.paint = metres;
+    lodUniforms.uLodFar.value.set(metres || 1e6, metres ? this.paintBand : 0);
+    this.last.set(1e9, 1e9); // look again at every square
   }
 
   update(camera) {
     const px = camera.position.x;
     const pz = camera.position.z;
-    if (Math.hypot(px - this.last.x, pz - this.last.y) < 1.2) return;
+    lodUniforms.uLodEye.value.copy(camera.position); // every frame: each plant measures from here
+    if (Math.hypot(px - this.last.x, pz - this.last.y) < 0.6) return;
     this.last.set(px, pz);
     const R = this.radii[2];
     const c0x = Math.floor((px - R) / CHUNK);
@@ -519,10 +690,11 @@ export class SunflowerField {
         this.chunks.set(key, this.makeChunk(cx, cz));
       }
     }
+    this.version++;
     for (const [key, chunk] of this.chunks) {
       const d = Math.hypot(chunk.x - px, chunk.z - pz);
       if (d > R + CHUNK * 2) {
-        for (const tier of [...chunk.meshes, chunk.casters || []])
+        for (const tier of [...chunk.meshes, chunk.cast || [], ...(chunk.near || []).filter(Boolean)])
           for (const mesh of tier) {
             this.group.remove(mesh);
             mesh.dispose();
@@ -531,7 +703,11 @@ export class SunflowerField {
         this.chunks.delete(key);
         continue;
       }
-      this.setLod(chunk, d < this.radii[0] ? 0 : d < this.radii[1] ? 1 : d < R ? 2 : -1);
+      chunk.far = d;
+      if (this.paint) this.setLod(chunk, d - CHUNK * 0.75 < this.paint + this.paintBand ? 1 : -1);
+      else this.setLod(chunk, d < this.radii[1] ? 1 : d < R ? 2 : -1);
+      // (the camera may move 0.6 m before this is looked at again, and plants stand a little off their marks)
+      if (chunk.near || (this.close && d < this.radii[0] + CHUNK)) this.setNear(chunk, px, pz, this.close ? this.radii[0] + 0.9 : -1);
       const sh = d < this.shadowRadius + CHUNK;
       if (sh !== chunk.shadow) {
         chunk.shadow = sh;

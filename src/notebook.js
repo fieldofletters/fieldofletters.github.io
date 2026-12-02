@@ -70,6 +70,13 @@ const CSS = `
 .sf-book li.blank .uk { letter-spacing: 0.3em; }
 .sf-book li.new .uk { animation: sf-written 2.2s ease both; }
 @keyframes sf-written { from { color: #b07d00; letter-spacing: 0.08em; } }
+.sf-book .paper.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 4.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 4.5rem), transparent); }
+.sf-book .shut { display: none; }
+body:has(.sf-book.on) .sf-touch { visibility: hidden; } /* the driving controls would show through the foot of the page */
+@media (pointer: coarse) {
+  .sf-book h2 { position: sticky; top: calc(-1 * clamp(1rem, 3vh, 2rem)); margin: calc(-1 * clamp(1rem, 3vh, 2rem)) 0 0; padding: clamp(1rem, 3vh, 2rem) 2.6rem 0.3rem 0; background: #f3ead2; z-index: 1; }
+  .sf-book .shut { display: grid; place-items: center; position: absolute; right: -0.7rem; top: 50%; width: 2.75rem; height: 2.75rem; margin-top: -1rem; font: 1.5rem/1 Georgia, serif; opacity: 0.6; }
+}
 .sf-book .close { margin: 0.9rem 0 0; font: 0.7rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.55; text-align: right; }
 `;
 
@@ -102,7 +109,7 @@ export function createNotebook({ store, clockText, onWrite }) {
   const render = () => {
     const total = PAGES.filter((p) => p.spots || bySound.has(p.sound)).length;
     const done = PAGES.filter((p) => pages[p.id]).length;
-    paper.innerHTML = `<h2><span>Польовий записник</span><small>${done} of ${total}</small></h2>
+    paper.innerHTML = `<h2><span>Польовий записник</span><small>${done} of ${total}</small><span class="shut" aria-hidden="true">×</span></h2>
       <p class="lead">Field notebook. Switch the engine off, face a voice and keep still, and it is written here.</p>
       <ul>${PAGES.filter((p) => p.spots || bySound.has(p.sound)).map((p) => {
         const e = pages[p.id];
@@ -122,8 +129,15 @@ export function createNotebook({ store, clockText, onWrite }) {
     if (v) openedAt = performance.now();
     if (v) render();
     book.classList.toggle('on', v);
+    if (v) {
+      paper.scrollTop = 0;
+      more();
+    }
     if (!v) fresh = null;
   };
+  // more pages below the fold: the foot of the paper fades out until the last of them is in view
+  const more = () => paper.classList.toggle('more', paper.scrollTop + paper.clientHeight < paper.scrollHeight - 12);
+  paper.addEventListener('scroll', more, { passive: true });
   book.addEventListener('click', (e) => {
     e.stopPropagation();
     if (performance.now() - openedAt < 500) return; // the tap that opened it also lands here
@@ -219,5 +233,24 @@ export function createNotebook({ store, clockText, onWrite }) {
     else say('');
   }
 
-  return { update, toggle: () => setOpen(!open), close: () => setOpen(false), get open() { return open; }, say, pages: () => pages, PAGES };
+  // Left running with nobody at the wheel (see "Leaving it on" in main.js), the notebook still
+  // takes down a voice now and then, without being turned toward it: the loudest one not yet
+  // written, and no more than one a minute. Returns the page written, if one was.
+  let since = 0;
+  function overhear(sounding, { hour, focus, dt }) {
+    since += dt;
+    if (since < 60) return null;
+    let pick = null;
+    for (const v of sounding) {
+      const page = bySound.get(v.id);
+      if (!page || pages[page.id]?.heard || v.loud < 0.03) continue;
+      if (!pick || v.loud > pick.v.loud) pick = { page, v };
+    }
+    if (!pick) return null;
+    since = 0;
+    write(pick.page, 'heard', { at: clockText(hour), where: whereOf(pick.v, focus) });
+    return pick.page;
+  }
+
+  return { overhear, update, toggle: () => setOpen(!open), close: () => setOpen(false), get open() { return open; }, say, pages: () => pages, PAGES };
 }

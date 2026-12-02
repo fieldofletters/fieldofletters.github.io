@@ -4,6 +4,9 @@ import * as THREE from 'three';
 export const windUniforms = {
   uTime: { value: 0 },
   uWind: { value: new THREE.Vector2(0.94, 0.34) }, // prevailing westerly
+  // the day's rhythm. x: how hard it blows (1 in the afternoon, less early and late). y: how limp the leaves hang in the heat (0..1)
+  uDay: { value: new THREE.Vector2(1, 0) },
+  uLeafCell: { value: new THREE.Vector4(0, 0, 0, 0) }, // where in the atlas the sunflower's leaf is: only what is drawn from there hangs (plants.js sets it)
   uSunView: { value: new THREE.Vector3(1, 0.4, 0) },
   uSunCol: { value: new THREE.Color(1, 0.9, 0.75) },
   uTrample: { value: null },
@@ -51,21 +54,28 @@ const WIND_PARS = /* glsl */ `
   attribute float aFlex;
   uniform sampler2D uTrample;
   uniform vec4 uTrampleRect;
+  uniform vec2 uDay;
+  uniform vec4 uLeafCell;
   ${GUST_GLSL}
   vec3 sway(vec3 world, vec3 origin, float localY, float flex) {
     float h = clamp(localY / 1.7, 0.0, 1.3);
     float bend = h * h;
-    float g = gustAt(origin.xz);
+    float g = gustAt(origin.xz) * uDay.x;
     float id = fract(sin(dot(origin.xz, vec2(12.9898, 78.233))) * 43758.5453);
     float w = 5.0 + id * 2.4;
     float amp = 0.012 + 0.05 * g;
     float along = 0.015 + 0.12 * g * g + amp * sin(uTime * w + id * 6.283);
     float across = amp * 0.7 * sin(uTime * w * 0.87 + id * 17.0);
-    vec2 d = uWind * along + vec2(-uWind.y, uWind.x) * across;
+    vec2 d = (uWind * along + vec2(-uWind.y, uWind.x) * across) * (0.55 + 0.45 * uDay.x);
     world.xz += d * bend;
     world.y -= dot(d, d) * bend * 0.4;
     float fl = flex * (0.2 + g);
     world.xz += uWind * fl * 0.03;
+    // in the heat of the afternoon the blades hang: their free ends drop and draw in toward the stem
+    // (the sunflower's leaves only: not its rays, and not the leaves of trees or the grasses)
+    float limp = flex * uDay.y * smoothstep(0.3, 0.7, localY) * step(uLeafCell.x, uv.x) * step(uv.x, uLeafCell.y) * step(uLeafCell.z, uv.y) * step(uv.y, uLeafCell.w);
+    world.y -= limp * 0.08;
+    world.xz -= (world.xz - origin.xz) * limp * 0.1;
     // slow, small flutter: fast flutter turned distant leaves into flicker
     world.y += fl * 0.008 * sin(uTime * 2.3 + origin.x * 1.7 + origin.z * 1.3 + localY * 4.0);
     world.xz += fl * 0.005 * vec2(sin(uTime * 1.9 + origin.z * 1.1), cos(uTime * 1.7 + origin.x * 1.1));

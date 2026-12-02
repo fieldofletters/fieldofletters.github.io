@@ -1,5 +1,6 @@
 // Touch driving controls: a floating joystick on the left, drag anywhere else
-// to look around, pinch to zoom, and a small column of buttons.
+// to look around, pinch to zoom, three buttons under the right thumb and a pause in the corner.
+// (There is no brake: let go of the stick and the tractor comes to rest in gear.)
 // Returns live input values that main.js merges with the keyboard.
 
 const CSS = `
@@ -12,14 +13,23 @@ const CSS = `
   background: rgba(246, 194, 10, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
 .sf-buttons { position: absolute; right: calc(env(safe-area-inset-right, 0px) + clamp(14px, 4vmin, 30px)); bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 6vmin, 44px));
   display: flex; flex-direction: column; gap: 12px; pointer-events: auto; }
-.sf-btn { width: clamp(46px, 12vmin, 60px); aspect-ratio: 1; border-radius: 50%; border: 1.5px solid rgba(245, 236, 210, 0.45); background: rgba(30, 28, 18, 0.35);
-  color: #f5ecd2; font: 600 clamp(10px, 2.6vmin, 13px) ui-rounded, system-ui, sans-serif; letter-spacing: 0.04em; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+.sf-btn { width: clamp(52px, 14vmin, 64px); aspect-ratio: 1; border-radius: 50%; border: 1.5px solid rgba(245, 236, 210, 0.42); background: rgba(30, 28, 18, 0.32); padding: 0;
+  color: #f5ecd2; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: background 0.25s, border-color 0.25s, box-shadow 0.6s;
   display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.sf-btn svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-btn:active { background: rgba(246, 194, 10, 0.55); }
+/* the engine is off: this is the one to press to go on, so it glows, slowly */
+.sf-btn.waiting { border-color: rgba(246, 194, 10, 0.95); color: #f6c20a; animation: sf-wait 3.2s ease-in-out infinite; }
+@keyframes sf-wait { 50% { box-shadow: 0 0 0 7px rgba(246, 194, 10, 0.16); } }
+/* pause sits apart, small to the eye and full-sized to the thumb */
+.sf-pause { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: calc(env(safe-area-inset-right, 0px) + 6px); width: 48px; height: 48px; padding: 0; border: 0; background: none;
+  color: rgba(245, 236, 210, 0.8); pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; display: grid; place-items: center; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.6)); }
+.sf-pause svg { width: 20px; height: 20px; fill: currentColor; }
+@media (prefers-reduced-motion: reduce) { .sf-btn.waiting { animation: none; } }
 `;
 
 export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, onEngine, onNotebook }) {
-  const input = { throttle: 0, steer: 0, brake: false, active: false };
+  const input = { throttle: 0, steer: 0, active: false };
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -27,7 +37,12 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, on
   root.className = 'sf-touch';
   root.style.display = 'none';
   root.innerHTML = `<div class="sf-stick-zone"><div class="sf-stick"><div class="sf-knob"></div></div></div>
-    <div class="sf-buttons"><button class="sf-btn" data-a="pause" aria-label="Pause">II</button><button class="sf-btn" data-a="cab" aria-label="Cab view">VIEW</button><button class="sf-btn" data-a="engine" aria-label="Engine on or off">ENG</button><button class="sf-btn" data-a="book" aria-label="Field notebook">BOOK</button><button class="sf-btn" data-a="brake" aria-label="Brake">STOP</button></div>`;
+    <button class="sf-pause" data-a="pause" aria-label="Pause"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3" width="3.6" height="14" rx="1.2"/><rect x="11.9" y="3" width="3.6" height="14" rx="1.2"/></svg></button>
+    <div class="sf-buttons">
+      <button class="sf-btn" data-a="cab" aria-label="Cab view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
+      <button class="sf-btn" data-a="book" aria-label="Field notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.500 0 8.500 1.500 2-1.500 5-1.900 8.500-1.500V5C17 4.600 14 5 12 6.500zM12 6.500V19.500"/></svg></button>
+      <button class="sf-btn" data-a="engine" aria-label="Engine on or off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500v8M7 6.300a7.500 7.500 0 1 0 10 0"/></svg></button>
+    </div>`;
   document.body.appendChild(root);
   const zone = root.querySelector('.sf-stick-zone');
   const stick = root.querySelector('.sf-stick');
@@ -84,21 +99,16 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, on
   zone.addEventListener('pointercancel', endStick);
 
   // buttons
-  root.querySelectorAll('.sf-btn').forEach((b) => {
+  root.querySelectorAll('[data-a]').forEach((b) => {
     const a = b.dataset.a;
     b.addEventListener('pointerdown', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (a === 'brake') input.brake = true;
       if (a === 'cab') onCab();
       if (a === 'pause') onPause();
       if (a === 'engine') onEngine?.();
       if (a === 'book') onNotebook?.();
     });
-    const up = () => a === 'brake' && (input.brake = false);
-    b.addEventListener('pointerup', up);
-    b.addEventListener('pointercancel', up);
-    b.addEventListener('pointerleave', up);
   });
 
   // look and pinch on the canvas itself
@@ -130,5 +140,6 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, on
   canvas.addEventListener('pointerup', drop);
   canvas.addEventListener('pointercancel', drop);
 
-  return { input, setVisible: (v) => (root.style.visibility = v ? '' : 'hidden') };
+  const engine = root.querySelector('[data-a="engine"]');
+  return { input, setVisible: (v) => (root.style.visibility = v ? '' : 'hidden'), setEngine: (on) => engine.classList.toggle('waiting', !on) };
 }

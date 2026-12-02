@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { buildAtlas } from './atlas.js';
 import { makeVegetationMaterial, windUniforms, gustAt } from './vegetation.js';
-import { SunflowerField } from './plants.js';
+import { SunflowerField, cutUniforms } from './plants.js';
+import { createFarField } from './farfield.js';
 import { buildTerrain, landAt, LAND } from './terrain.js';
 import { buildSky, buildMountains } from './sky.js';
 import { buildTrees } from './trees.js';
@@ -17,7 +18,8 @@ import { createWildlife } from './wildlife.js';
 import { createPostFX } from './postfx.js';
 import { createMeadow } from './meadow.js';
 import { createClouds } from './clouds.js';
-import { DAY, lightingAt, advance, clockText } from './daycycle.js';
+import { DAY, lightingAt, rhythmAt, advance, clockText } from './daycycle.js';
+import { createSunDial } from './sundial.js';
 import { pushOut } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
@@ -36,7 +38,7 @@ const quality = Math.min(1.5, Math.max(0.35, parseFloat(params.get('q') || (phon
 const MIN_PIXEL_RATIO = quality >= 1 ? 1 : 0.8;
 const shadowR = quality >= 1 ? 16 : 12;
 const MAX_PIXEL_RATIO = quality > 1 ? 2 : quality >= 1 ? 1.5 : quality >= 0.75 ? 1.35 : 1.25;
-const SHADOW_EVERY = 1;
+const lite = quality < 1; // phones and tablets
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
 renderer.domElement.id = 'view';
@@ -45,7 +47,7 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.58;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.shadowMap.autoUpdate = false;
 document.body.appendChild(renderer.domElement);
 
@@ -56,8 +58,10 @@ scene.fog = new THREE.FogExp2(haze, 0.00016);
 
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.3, 60000);
 // hold the horizontal view steady so a portrait phone sees as much field as a wide monitor does sky
+// (the picture is usually in this window. It can be put in a small one of its own: see "A window onto the field")
+let host = window;
 function fitCamera() {
-  const aspect = window.innerWidth / window.innerHeight;
+  const aspect = host.innerWidth / host.innerHeight;
   camera.aspect = aspect;
   camera.fov = aspect >= 1.2 ? 62 : Math.min(92, (2 * Math.atan(Math.tan((62 * Math.PI) / 360) * (1.2 / aspect)) * 180) / Math.PI);
   camera.updateProjectionMatrix();
@@ -66,7 +70,7 @@ fitCamera();
 camera.rotation.order = 'YXZ';
 
 // --- sun for this place, date and hour
-let hour = params.has('time') ? parseFloat(params.get('time')) : DAY.start;
+let hour = Number.isFinite(parseFloat(params.get('time'))) ? Math.min(DAY.dusk - 0.05, Math.max(DAY.dawn + 0.05, parseFloat(params.get('time')))) : DAY.start;
 let light = lightingAt(hour);
 const sunDir = new THREE.Vector3(...light.sunDir);
 const sunLight = new THREE.DirectionalLight('#ffe6c2', 3.6);
@@ -115,6 +119,16 @@ const trample = makeTrample();
 const field = new SunflowerField(scene, vegetation, { quality });
 field.shadowRadius = shadowR;
 scene.add(buildTerrain({ farRadius: field.radii[2], shadowRadius: shadowR }));
+// A trial. ?paint=25: real plants to 25 m and the far field painted beyond. P turns it on and off, to compare.
+const PAINT = parseFloat(params.get('paint') || '0');
+const farField = createFarField(renderer, scene, { field, atlas });
+if (PAINT) field.setPaint(PAINT);
+// A trial. ?cut=1: far plants are drawn only as far down as the plants in front leave them in sight
+// (see "What the crop hides of itself" in plants.js). Off until it is shown to save anything:
+// on a desktop GPU it does not (?bench, with and without).
+const CUT_L = cutUniforms.uCut.value.y;
+const setCut = (on) => (cutUniforms.uCut.value.y = on ? CUT_L : 1e7);
+setCut(params.get('cut') === '1');
 const treeCounts = buildTrees(scene, vegetation, quality);
 buildVerge(scene, vegetation);
 const meadow = createMeadow(scene, vegetation, { quality: Math.min(quality, 1) * 0.75 });
@@ -129,7 +143,10 @@ const groundAt = (x, z) => {
   if (kind === LAND.WOOD) return 'litter';
   return kind === LAND.MEADOW || (kind === LAND.HOME && !inField(x, z)) ? 'grass' : 'soil';
 };
-const mirrors = createMirrors(renderer, scene, { body: tractor.body, seat: tractor.seat, placements: tractor.mirrorPlaces });
+const mirrors = createMirrors(renderer, scene, { body: tractor.body, seat: tractor.seat, placements: tractor.mirrorPlaces,
+  // The picture in a mirror is a couple of hundred pixels high: close-up plants would be wasted on it.
+  // On a phone each mirror is redrawn every sixth frame, not every second.
+  every: lite ? 3 : 1, before: () => field.plain(true), after: () => field.plain(false) });
 const tracks = createTracks(scene, {
   toWorld: tractor.toWorld,
   groundAt,
@@ -142,12 +159,21 @@ const tracks = createTracks(scene, {
 });
 
 // --- driving and looking
-const state = { yaw: Math.PI / 2 + 0.35, pitch: -0.3, dist: 9, idle: 0, cab: false };
-if (params.has('x')) tractor.state.x = parseFloat(params.get('x'));
-if (params.has('z')) tractor.state.z = parseFloat(params.get('z'));
-if (params.has('heading')) tractor.state.heading = (parseFloat(params.get('heading')) * Math.PI) / 180;
-if (params.has('yaw')) state.yaw = (parseFloat(params.get('yaw')) * Math.PI) / 180;
-if (params.has('pitch')) state.pitch = (parseFloat(params.get('pitch')) * Math.PI) / 180;
+// (held upright, a phone shows a narrow slice: the camera starts closer in, so the tractor is not lost in it)
+const state = { yaw: Math.PI / 2 + 0.35, pitch: -0.3, dist: window.innerWidth < window.innerHeight ? 6.8 : 9, idle: 0, cab: false };
+// A link may carry a place, a heading, a view and an hour (a postcard: see below). Links get
+// mangled in transit, so anything that is not a number is left out, and the rest is kept within the map and the day.
+const given = (k, lo, hi) => { const v = parseFloat(params.get(k)); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null; };
+const rad = (deg) => (deg * Math.PI) / 180;
+{
+  const x = given('x', -1600, 1600), z = given('z', -1600, 1600), heading = given('heading', -720, 720), yaw = given('yaw', -720, 720), pitch = given('pitch', -69, 40);
+  if (x !== null) tractor.state.x = x;
+  if (z !== null) tractor.state.z = z;
+  if (heading !== null) tractor.state.heading = rad(heading);
+  if (yaw !== null) state.yaw = rad(yaw);
+  if (pitch !== null) state.pitch = rad(pitch);
+  if (params.get('cab') === '1') state.cab = true;
+}
 const keys = new Set();
 const gate = document.getElementById('gate');
 let audio = null;
@@ -172,11 +198,22 @@ const look = (dx, dy) => {
   state.pitch = Math.max(lo, Math.min(hi, state.pitch - dy * 0.0022));
   state.idle = 0;
 };
+let away = 0, awayAt = 0, afloat = null; // see "Leaving it on", below
+const overheard = [];
 const enterText = document.getElementById('enter');
-const whenText = document.getElementById('when');
+// The hour is shown as the sun on its arc, and set by dragging it along: on the title and pause
+// screen (the only way to it without a keyboard), and floating over the picture for as long as
+// [ or ] is winding the clock. Whichever way it is set, the light glides to the new hour.
+const span = DAY.dusk - DAY.dawn;
+let hourGoal = null, wind = 0;
+const gateDial = createSunDial({ onInput: (share) => (hourGoal = DAY.dawn + 0.03 + share * (span - 0.06)) });
+document.getElementById('when').appendChild(gateDial.el);
+const playDial = createSunDial({ afloat: true });
+document.body.appendChild(playDial.el);
+const showHour = (dial) => dial.set((hour - DAY.dawn) / span, clockText(hour));
 const labelGate = () => {
-  enterText.textContent = `${coarse ? 'Tap' : 'Click'} to ${started ? 'continue' : 'begin'}`;
-  whenText.textContent = `20 July · ${clockText(hour)}`;
+  enterText.textContent = afloat ? 'Click to bring the field back' : `${coarse ? 'Tap' : 'Click'} to ${started ? 'continue' : 'begin'}`;
+  showHour(gateDial);
   gate.classList.toggle('resume', started);
 };
 labelGate();
@@ -188,8 +225,22 @@ function showHint() {
   hintTimer = setTimeout(() => (hint.style.opacity = 0), 7000);
 }
 let paused = true;
+// A phone dims and locks after half a minute untouched, and the best of this is sitting with
+// the engine off, touching nothing. So while the drive is on, the screen is asked to stay awake.
+let wake = null;
+async function keepAwake(on) {
+  try {
+    if (on && !wake && navigator.wakeLock) {
+      wake = await navigator.wakeLock.request('screen');
+      wake.addEventListener('release', () => (wake = null));
+    } else if (!on && wake) await wake.release();
+  } catch {}
+}
+let pausedAt = -1e9;
 function setPaused(p) {
+  if (p && !paused) pausedAt = performance.now();
   paused = p;
+  keepAwake(!p);
   if (p) {
     labelGate();
     notebook.close();
@@ -198,8 +249,116 @@ function setPaused(p) {
   audio?.setPaused(p);
   touchUI.setVisible(!p);
   if (!p) showHint();
+  if (!p && overheard.length) {
+    notebook.say(`While you were away: ${overheard.map((pg) => `<b lang="uk">${pg.uk}</b>`).join(', ')}`, null, 9);
+    overheard.length = 0;
+  }
 }
-gate.addEventListener('click', () => {
+
+// --- Leaving it on.
+// Driving, pausing, and two ways of leaving the field running without driving it:
+//
+//   away      the tab is left while the drive is on. Nothing is drawn (a hidden tab is given no
+//             frames), but the field goes on sounding, as a radio would, with the engine off
+//             and the hour moving on. Now and then something heard goes in the notebook.
+//             Coming back finds the pause screen. (Paused first and then left, it stays silent.)
+//   afloat    the picture is put in a small window of its own that stays above the others
+//             (Chrome and Edge have this), engine off, the camera drifting slowly round. This
+//             tab then only holds the way back.
+function radio() {
+  const now = performance.now(), dt = Math.min(5, (now - awayAt) / 1000);
+  awayAt = now;
+  clockT += dt;
+  hour = advance(hour, dt);
+  light = lightingAt(hour);
+  audio.setWind(gustAt(camera.position.x, camera.position.z, clockT) * rhythmAt(hour).wind);
+  audio.setTimeOfDay?.(light.dusk);
+  audio.setEngine(false, 0, 0);
+  engineSound?.set(false, 0, 0);
+  audio.setCrop?.(0);
+  fieldSound.setCalm(1);
+  fieldSound.update(camera, focus, { dusk: light.dusk, hour });
+  const page = notebook.overhear(fieldSound.sounding(camera.position), { hour, focus, dt });
+  if (page) overheard.push(page);
+}
+function setAway(on) {
+  if (!!away === on) return;
+  clearInterval(away);
+  away = on ? setInterval(radio, 500) : 0;
+  awayAt = performance.now();
+  audio.setPaused(!on); // coming back, the pause screen is up and it falls quiet
+}
+document.addEventListener('visibilitychange', () => {
+  if (afloat) return;
+  if (!document.hidden) return setAway(false);
+  // (leaving the tab lets go of the mouse, which pauses: so "was driving" allows for a pause this instant)
+  const driving = started && fieldSound && (!paused || performance.now() - pausedAt < 400);
+  setPaused(true);
+  if (driving) setAway(true);
+});
+
+// --- A window onto the field.
+const floatButton = document.getElementById('afloat');
+async function setAfloat(on) {
+  if (!!afloat === on) return;
+  if (on) {
+    let win;
+    try { win = await window.documentPictureInPicture.requestWindow({ width: 480, height: 270 }); } catch { return; }
+    afloat = host = win;
+    win.document.documentElement.style.cssText = win.document.body.style.cssText = 'margin:0;height:100%;background:#0c0f0a;overflow:hidden';
+    win.document.title = document.title;
+    win.document.body.appendChild(renderer.domElement);
+    win.addEventListener('resize', resize);
+    win.addEventListener('pagehide', () => setAfloat(false));
+    document.exitPointerLock?.();
+    begin(); // (straight from the title, too: the sound is begun by this same click)
+    if (engineOn) toggleEngine();
+    state.cab = false;
+    intro = 0;
+    gate.classList.remove('hidden');
+  } else {
+    const win = afloat;
+    afloat = null;
+    host = window;
+    document.body.insertBefore(renderer.domElement, document.body.firstChild);
+    try { win.close(); } catch {}
+    setPaused(true);
+  }
+  gate.classList.toggle('out', on);
+  labelGate();
+  resize();
+  restartFrames();
+}
+if (window.documentPictureInPicture && !coarse) {
+  floatButton.hidden = false;
+  floatButton.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setAfloat(true);
+  });
+}
+// A postcard: a link to this very spot, facing this way, at this hour. Whoever opens it is
+// set down here. (Nothing else goes in it: the place, the heading, the view and the time.)
+const postcard = () => {
+  const deg = (r) => (((r * 180) / Math.PI) % 360).toFixed(0);
+  const q = new URLSearchParams({ x: tractor.state.x.toFixed(0), z: tractor.state.z.toFixed(0), heading: deg(tractor.state.heading), yaw: deg(state.yaw), pitch: deg(state.pitch), time: hour.toFixed(2) });
+  if (state.cab) q.set('cab', '1');
+  return `${location.origin}${location.pathname}?${q}`;
+};
+const sendButton = document.getElementById('send');
+sendButton.addEventListener('click', async (e) => {
+  e.stopPropagation();
+  const url = postcard();
+  let sent = false;
+  try {
+    if (coarse && navigator.share) await navigator.share({ title: document.title, url });
+    else await navigator.clipboard.writeText(url);
+    sent = true;
+  } catch {}
+  sendButton.classList.toggle('done', sent);
+  setTimeout(() => sendButton.classList.remove('done'), 1800);
+});
+// The drive begins (or goes on): the sound is started by the click that asks for it.
+function begin() {
   if (!audio) {
     const engineKind = params.get('engine') || 'deere'; // deere, ursus (recordings) or synth
     // (the synthesised crickets are field crickets, out of season by late July: the bush-cricket recording has the dusk)
@@ -210,14 +369,21 @@ gate.addEventListener('click', () => {
   }
   audio.ctx.resume?.();
   started = true;
+  if (params.has('bench') && !probe.begun) {
+    probe.begun = true;
+    setTimeout(() => import('./bench.js').then((m) => m.runBench({ renderer, probe, tractor, state, quality })).then((r) => (probe.result = r)), 3000);
+  }
   setPaused(false);
+}
+gate.addEventListener('click', () => {
+  if (afloat) return setAfloat(false); // the field is out in its window: this brings it back
+  begin();
   // desktop mouse-look; phones have no pointer lock and do not need it
   if (!touchUI.input.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
 });
 document.addEventListener('pointerlockchange', () => {
-  if (!document.pointerLockElement && !dragging && !touchUI.input.active) setPaused(true);
+  if (!document.pointerLockElement && !dragging && !touchUI.input.active && !afloat) setPaused(true);
 });
-document.addEventListener('visibilitychange', () => document.hidden && setPaused(true));
 renderer.domElement.addEventListener('mousedown', () => {
   dragging = true;
   if (!document.pointerLockElement && !touchUI.input.active) renderer.domElement.requestPointerLock?.()?.catch?.(() => {});
@@ -240,15 +406,33 @@ const toggleCab = () => {
 let engineOn = true;
 let quietFor = 0; // seconds at rest with the engine off
 let cropMet = 0; // 0..1: standing crop being driven down right now
-const notebook = createNotebook({ store, clockText, onWrite: (page, how, first) => first && audio?.chime?.('pencil') });
+const notebook = createNotebook({ store, clockText, onWrite: (page, how, first) => {
+  if (!first) return;
+  audio?.chime?.('pencil');
+  try { navigator.vibrate?.(14); } catch {} // a pencil tick in the hand, where the phone can
+} });
+// The quiet is the best of it and nothing on screen says it is there. So once, a minute or so
+// into a first drive, the player is told; never again, and not at all if they found it themselves.
+let drove = 0;
+let told = store.get('sf-told') === '1' || Object.keys(notebook.pages()).length > 0;
+const tellOfQuiet = (dt) => {
+  if (told || paused || !started || !engineOn || notebook.open) return;
+  if ((drove += dt) < 70) return;
+  told = true;
+  store.set('sf-told', '1');
+  notebook.say(coarse ? 'The power button switches the engine off, to listen.' : 'Press E to switch the engine off, and listen.', null, 9);
+};
 const toggleEngine = () => {
   if (paused) return;
   engineOn = !engineOn;
+  if (!told) store.set('sf-told', '1');
+  told = true;
   quietFor = 0;
   // it shudders as it stops, and rocks on the starter
   tractor.state.vPitch += engineOn ? 0.1 : 0.16;
   tractor.state.vRoll += engineOn ? 0.12 : -0.14;
   if (engineOn) notebook.say('');
+  touchUI.setEngine(engineOn);
 };
 const toggleNotebook = () => !paused && notebook.toggle();
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
@@ -257,26 +441,36 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   if (e.code === 'KeyE' && !e.repeat) toggleEngine();
   if (e.code === 'KeyN' && !e.repeat) toggleNotebook();
+  if (e.code === 'KeyP' && !e.repeat) field.setPaint(field.paint ? 0 : PAINT || 25);
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
 window.addEventListener('blur', () => keys.clear());
-window.addEventListener('resize', () => {
+const resize = () => {
   fitCamera();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  postfx.setSize(window.innerWidth, window.innerHeight);
-});
+  renderer.setSize(host.innerWidth, host.innerHeight);
+  postfx.setSize(host.innerWidth, host.innerHeight);
+};
+window.addEventListener('resize', () => host === window && resize());
 
 // On a dense screen every pixel is already drawn at one and a half times or more, so two
 // samples of anti-aliasing do what four are needed for at plain resolution, at half the cost.
-const postfx = createPostFX(renderer, scene, camera, { quality, samples: renderer.getPixelRatio() >= 1.5 ? 2 : 4 });
+const postfx = createPostFX(renderer, scene, camera, { quality, samples: lite || renderer.getPixelRatio() >= 1.5 ? 2 : 4 });
 // Shader errors are for development; checking for them makes the first use of every material stall.
 renderer.debug.checkShaderErrors = import.meta.env.DEV;
 // Build every material's program now, behind the title, rather than the first time it is seen.
-renderer.compileAsync?.(scene, camera).catch(() => {});
+// (the field and the woods are laid out round the camera first, so their shaders are among those built)
+field.update(camera);
+treeCounts.update(camera);
+// Frames are slow while shaders are still being built. That says nothing about how fast the
+// scene draws, so the resolution is not judged until it is over.
+let settledAt = Infinity;
+const settled = () => (settledAt = performance.now() + 2500);
+if (renderer.compileAsync) renderer.compileAsync(scene, camera).then(settled, settled);
+else settled();
 postfx.params.grain = 0; // animated grain reads as flicker
 if (params.get('fx') === '0') postfx.enabled = false;
-const clock = new THREE.Clock();
+const clock = new THREE.Timer();
 const sunView = windUniforms.uSunView.value;
 const focus = new THREE.Vector3();
 let frames = 0;
@@ -293,33 +487,57 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const FRAME_MS = 1000 / 60;
 const pace = params.get('pace') !== '0'; // ?pace=0 draws on every callback, for measuring
 let drawnAt = -1e9;
-function frame(now = performance.now()) {
-  requestAnimationFrame(frame);
-  if (pace && now - drawnAt < FRAME_MS - 3) return;
+// ?bench measures what a frame costs (bench.js): it starts with the drive, and holds the resolution still while it runs
+const probe = { on: false, repeat: 1, drawn: 0, before: null, after: null, result: null };
+// Frames are asked of whichever window the picture is in (a hidden tab is given none). When it
+// changes windows a new chain of them is begun, and the old one, if it ever comes back, lets go.
+let chain = 0, clockT = 0;
+const nextFrame = () => { const mine = chain; host.requestAnimationFrame(() => mine === chain && frame()); };
+const restartFrames = () => { chain++; nextFrame(); };
+function frame() {
+  const now = performance.now(); // (not the time the frame was called with: each window counts that from its own opening)
+  nextFrame();
+  if (pace && !probe.on && now - drawnAt < FRAME_MS - 3) return;
   drawnAt = now;
+  clock.update(now);
   const dt = Math.min(0.05, clock.getDelta());
-  const t = clock.elapsedTime;
+  const t = (clockT = clock.getElapsed());
   const ti = touchUI.input;
   const asked = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0) + ti.throttle));
   const f = engineOn ? asked : 0;
-  if (!engineOn && asked !== 0) notebook.say(coarse ? 'The engine is off. ENG starts it.' : 'The engine is off. Press E to start it.', null, 2.5);
+  if (!engineOn && asked !== 0) notebook.say(coarse ? 'The engine is off. The glowing button starts it.' : 'The engine is off. Press E to start it.', null, 2.5);
   const r = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) - ti.steer));
   const ts = tractor.state;
 
   // the day moves on; [ and ] wind the clock back and forward
+  // (the winding gathers way and loses it again, and a dragged sun is followed, not jumped to)
   const before = hour;
-  hour = advance(hour, dt, (keys.has('BracketRight') ? 1.2 : 0) - (keys.has('BracketLeft') ? 1.2 : 0));
+  const winding = (keys.has('BracketRight') ? 1 : 0) - (keys.has('BracketLeft') ? 1 : 0);
+  wind += (winding * 1.8 - wind) * (1 - Math.exp(-dt * 4));
+  if (winding) hourGoal = null;
+  if (hourGoal !== null) {
+    hour += (hourGoal - hour) * (1 - Math.exp(-dt * 6));
+    if (Math.abs(hourGoal - hour) < 0.003) hourGoal = null;
+  } else hour = advance(hour, dt, Math.abs(wind) > 0.02 ? wind : 0);
+  if (paused) showHour(gateDial);
+  else if (winding || Math.abs(wind) > 0.05) {
+    showHour(playDial);
+    playDial.show();
+  }
   if (Math.abs(hour - before) > 6) {
     fade.style.opacity = 1; // night passes in a blink
     setTimeout(() => (fade.style.opacity = 0), 900);
   }
   light = lightingAt(hour);
   applyLight(light);
+  const rhythm = rhythmAt(hour);
+  windUniforms.uDay.value.set(rhythm.wind, rhythm.limp);
   tractor.setLights?.(light.night > 0.15);
 
-  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space') || ti.brake, running: engineOn }, t);
+  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space'), running: engineOn }, t);
   const atRest = !engineOn && Math.abs(tractor.state.speed) < 0.05;
   if (!paused) quietFor = atRest ? quietFor + dt : 0;
+  tellOfQuiet(dt);
   const calm = Math.min(1, Math.max(0, (quietFor - 6) / 50)); // a minute of stillness is full quiet
 
   tracks.update(ts.x, ts.z);
@@ -333,6 +551,7 @@ function frame(now = performance.now()) {
   } else {
     // chase camera: orbit with the mouse, drift back behind the tractor when left alone
     state.idle += dt;
+    if (afloat) state.yaw += dt * 0.02; // in its window, left to itself, the view comes slowly round
     if (state.idle > 1.5 && Math.abs(ts.speed) > 0.5) state.yaw += wrap(ts.heading + (ts.speed < 0 ? Math.PI : 0) - state.yaw) * Math.min(1, dt * 1.2);
     const cp = Math.cos(pitch);
     const dir = new THREE.Vector3(-Math.sin(yaw) * cp, Math.sin(pitch), -Math.cos(yaw) * cp);
@@ -379,14 +598,20 @@ function frame(now = performance.now()) {
   if (sky.material.uniforms.time) sky.material.uniforms.time.value = t;
   sky.position.copy(camera.position);
   mountains.position.set(camera.position.x, 0, camera.position.z);
+  // The close-up plants cost a phone a third of its frame even when none is near enough to show.
+  // So it keeps them only in the cab, or with the camera brought down among the heads. (And
+  // until the title screen has settled, so that their shader is built behind it.)
+  if (lite && now > settledAt) field.setClose(state.cab || camera.position.y - heightAt(camera.position.x, camera.position.z) < (field.close ? 3.6 : 3.2));
   field.update(camera);
+  farField.update();
+  treeCounts.update(camera);
   meadow.update(camera);
   clouds?.update(t, camera, sunDir, light);
   wildlife.update(dt, t, focus, camera, ts, calm);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
 
   if (audio) {
-    audio.setWind(gustAt(camera.position.x, camera.position.z, t));
+    audio.setWind(gustAt(camera.position.x, camera.position.z, t) * rhythm.wind);
     audio.setTimeOfDay?.(light.dusk);
     audio.setEngine(engineOn, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
     if (!paused) engineSound?.set(engineOn, Math.min(1, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.2), Math.abs(f));
@@ -402,10 +627,23 @@ function frame(now = performance.now()) {
     notebook.update(dt, { camera, yaw, focus, listening: atRest && !!fieldSound, sounding: fieldSound ? fieldSound.sounding(camera.position) : [], spots: wildlife.spots, hour, quietFor, speed: Math.abs(ts.speed) });
   }
 
-  // the shadow map is redrawn every frame at full detail (SHADOW_EVERY frames otherwise): skipping frames flickered
-  renderer.shadowMap.needsUpdate = frameNo++ % (quality >= 1 ? SHADOW_EVERY : 1) === 0;
+  // the shadow map is redrawn every frame: skipping frames flickered
+  renderer.shadowMap.needsUpdate = true;
+  frameNo++;
+  // A scaled picture costs more than a canvas of that size would (it is still resolved and
+  // finished at full size). So behind the title or the pause screen, where a stall cannot be
+  // felt, the canvas itself is brought down to it: here, before the frame is drawn, so that
+  // no blank canvas is ever shown.
+  if (paused && postfx.scale < 1) {
+    renderer.setPixelRatio(renderer.getPixelRatio() * postfx.scale);
+    postfx.scale = 1;
+  }
+  probe.before?.();
   mirrors.update(frameNo, state.cab);
   postfx.render();
+  for (let k = 1; k < probe.repeat; k++) postfx.render(); // (only ever more than once under ?bench)
+  probe.after?.();
+  probe.drawn++;
 
   if (frameNo === 20) {
     fade.style.opacity = 0; // the scene comes up out of the dark under the title
@@ -414,21 +652,25 @@ function frame(now = performance.now()) {
   frames++;
   fpsT += dt;
   if (fpsT > 1) {
-    if (paused) whenText.textContent = `20 July · ${clockText(hour)}`;
     stats.fps = Math.round(frames / fpsT);
     // Resolution settles while the title screen is up, where a change cannot be seen.
     // Once driving it only ever steps down, and only after five slow seconds in a row.
-    const pr = renderer.getPixelRatio();
+    // While driving the canvas keeps its size: only how much of it is really drawn changes
+    // (see postfx.js), so a step costs nothing and shows no blank frame.
+    const full = renderer.getPixelRatio(), pr = full * (postfx.scale ?? 1);
     slowSeconds = stats.fps < 52 ? slowSeconds + 1 : 0;
-    if (pr > MIN_PIXEL_RATIO && t > 2 && slowSeconds >= (paused ? 1 : 5)) {
+    if (performance.now() < settledAt || probe.on) slowSeconds = 0;
+    if (pr > MIN_PIXEL_RATIO + 0.01 && slowSeconds >= (paused ? 1 : 5)) {
       slowSeconds = 0;
-      renderer.setPixelRatio(Math.max(MIN_PIXEL_RATIO, pr - 0.25));
+      const next = Math.max(MIN_PIXEL_RATIO, pr - 0.25);
+      if (postfx.scale) postfx.scale = next / full;
+      else renderer.setPixelRatio(next);
     }
     frames = 0;
     fpsT = 0;
   }
 }
-frame();
+nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

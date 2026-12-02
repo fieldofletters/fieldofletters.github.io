@@ -9,9 +9,15 @@ import * as THREE from 'three';
 
 const W = 0.135, H = 0.225; // the glass, in metres
 const PX = [176, 288]; // its picture
+const FOLLOW = 0.12; // how much of the housing's shake reaches the picture
+// The glass is a little convex, as a tractor's is: it takes in three times the angle a flat one
+// would, enough for the tractor's own rear wheel, the ground behind and the horizon. (A flat one
+// this size shows a patch of field so narrow that it looks like a hole in the housing.)
+const CURVE = 3;
 
-export function createMirrors(renderer, scene, { body, seat, placements }) {
-  const mirrors = placements.map(({ position, yaw }) => {
+// every: in the cab a mirror is redrawn each `every` frames. before, after: called around each drawing.
+export function createMirrors(renderer, scene, { body, seat, placements, every = 1, before, after }) {
+  const mirrors = placements.map(({ position, yaw, parent }) => {
     const rt = new THREE.WebGLRenderTarget(PX[0], PX[1], { type: THREE.HalfFloatType, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: true });
     const geo = new THREE.PlaneGeometry(W, H);
     const uv = geo.attributes.uv;
@@ -21,17 +27,22 @@ export function createMirrors(renderer, scene, { body, seat, placements }) {
     mesh.position.copy(position);
     mesh.rotation.y = yaw;
     mesh.name = 'mirror-glass';
-    body.add(mesh);
+    (parent || body).add(mesh);
     const camera = new THREE.PerspectiveCamera(12, W / H, 0.5, 4000);
-    return { rt, mesh, camera, drawn: false };
+    return { rt, mesh, camera, drawn: false, rest: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw) };
   });
 
-  const eye = new THREE.Vector3(), centre = new THREE.Vector3(), normal = new THREE.Vector3(), virtual = new THREE.Vector3(), q = new THREE.Quaternion();
+  const eye = new THREE.Vector3(), centre = new THREE.Vector3(), normal = new THREE.Vector3(), virtual = new THREE.Vector3(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), plane = new THREE.Plane(), clip = new THREE.Vector4(), corner = new THREE.Vector4();
   let turn = 0;
 
   function draw(m) {
     m.mesh.getWorldPosition(centre);
+    // A mirror turned through an angle swings what it shows through twice that, and this one
+    // shows a very narrow slice of the field: followed exactly, every quiver of the arm would
+    // throw the picture about. So the picture takes only part of the housing's shake.
+    body.getWorldQuaternion(q0).multiply(m.rest);
     m.mesh.getWorldQuaternion(q);
+    q.slerpQuaternions(q0, q, FOLLOW);
     normal.set(0, 0, 1).applyQuaternion(q);
     seat.getWorldPosition(eye);
     // the eye, reflected in the plane of the glass
@@ -45,19 +56,35 @@ export function createMirrors(renderer, scene, { body, seat, placements }) {
     cam.lookAt(centre);
     // just wide enough to fill the glass, and seen at a slant it is narrower than it is
     const slant = Math.abs(centre.clone().sub(virtual).normalize().dot(normal));
-    cam.fov = (2 * Math.atan(H / 2 / reach) * 180) / Math.PI;
+    cam.fov = Math.min(60, (2 * Math.atan(H / 2 / reach) * 180 * CURVE) / Math.PI);
     cam.aspect = (W * slant) / H;
-    cam.near = reach * 0.98; // nothing on the driver's side of the glass belongs in the picture
+    cam.near = 0.05;
     cam.updateProjectionMatrix();
     cam.updateMatrixWorld();
+    // Nothing on the driver's side of the glass belongs in the picture, the mirror's own housing
+    // least of all. The picture is taken at a slant to the glass, so a plain near limit would cut
+    // square to the view and leave a wedge of housing down one edge: instead the near limit is
+    // laid along the glass itself (a hand's breadth in front of it, clear of the arm it hangs on).
+    plane.setFromNormalAndCoplanarPoint(normal, virtual.copy(centre).addScaledVector(normal, 0.09)).applyMatrix4(cam.matrixWorldInverse);
+    clip.set(plane.normal.x, plane.normal.y, plane.normal.z, plane.constant);
+    const pm = cam.projectionMatrix.elements;
+    corner.set((Math.sign(clip.x) + pm[8]) / pm[0], (Math.sign(clip.y) + pm[9]) / pm[5], -1, (1 + pm[10]) / pm[14]);
+    clip.multiplyScalar(2 / clip.dot(corner));
+    pm[2] = clip.x;
+    pm[6] = clip.y;
+    pm[10] = clip.z + 1;
+    pm[14] = clip.w;
+    cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert();
 
     const target = renderer.getRenderTarget();
     const tone = renderer.toneMapping;
     renderer.toneMapping = THREE.NoToneMapping; // the picture joins the scene before it is tone mapped
     m.mesh.visible = false;
+    before?.();
     renderer.setRenderTarget(m.rt);
     renderer.clear();
     renderer.render(scene, cam);
+    after?.();
     renderer.setRenderTarget(target);
     renderer.toneMapping = tone;
     m.mesh.visible = true;
@@ -66,7 +93,7 @@ export function createMirrors(renderer, scene, { body, seat, placements }) {
 
   // Call once a frame, before the scene is drawn.
   function update(frameNo, inCab) {
-    const due = inCab || frameNo % 20 === 0 || mirrors.some((m) => !m.drawn);
+    const due = (inCab && frameNo % every === 0) || frameNo % 20 === 0 || mirrors.some((m) => !m.drawn);
     if (!due) return;
     const m = mirrors.find((x) => !x.drawn) || mirrors[turn++ % mirrors.length];
     draw(m);

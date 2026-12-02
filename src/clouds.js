@@ -570,7 +570,8 @@ export function createClouds({ quality = 1 } = {}) {
       const make = () => new THREE.WebGLRenderTarget(w, h, { type: hdr ? THREE.HalfFloatType : THREE.UnsignedByteType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, generateMipmaps: false });
       targets = [make(), make()];
       hasHistory = false;
-    } else if (targets[0].width !== w || targets[0].height !== h) {
+    } else if (Math.abs(targets[0].width / targets[0].height - w / h) > 0.02 || w > targets[0].width * 1.03 || w < targets[0].width * 0.45) {
+      // (a change of drawing scale alone is let pass: the picture keeps its history and nothing stalls)
       targets[0].setSize(w, h);
       targets[1].setSize(w, h);
       hasHistory = false;

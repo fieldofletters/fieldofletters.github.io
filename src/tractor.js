@@ -1229,6 +1229,11 @@ export function buildTractor(renderer) {
     bones[name] = b;
   }
   skinned.bind(new THREE.Skeleton(boneNames.map((n) => bones[n])));
+  // each mirror's glass hangs from the same bone as its housing, so the two shake as one
+  mirrorPlaces.forEach((m, i) => {
+    m.parent = bones[i ? 'mirR' : 'mirL'];
+    m.position.sub(m.parent.position);
+  });
   skinned.castShadow = skinned.receiveShadow = true;
   skinned.frustumCulled = false;
   body.add(skinned);

@@ -7,16 +7,29 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2246%22 fill=%22%23f6c20a%22/%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2222%22 fill=%22%234a3712%22/%3E%3C/svg%3E" />
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Соняшники" />
     <title>Соняшники · Prykarpattia</title>
     <style>
       html, body { margin: 0; height: 100%; background: #0c0f0a; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
       #view { display: block; position: fixed; inset: 0; width: 100vw; height: 100dvh; }
       #fade { position: fixed; inset: 0; background: #05070c; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; z-index: 1; }
-      #hint { position: fixed; left: 0; right: 0; bottom: calc(1.4rem + env(safe-area-inset-bottom, 0px)); text-align: center; padding: 0 1rem;
-        color: #f5ecd2; font: 0.8rem/1.5 ui-rounded, system-ui, sans-serif; letter-spacing: 0.04em; text-shadow: 0 1px 6px rgba(0, 0, 0, 0.7);
-        opacity: 0; transition: opacity 1.5s ease; pointer-events: none; z-index: 1; }
+      /* The controls, shown for a few seconds when the drive begins: a key (or a gesture) and a picture of what it does. No words. */
+      #hint { position: fixed; left: 0; right: 0; bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px)); padding: 0 1.5rem;
+        display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.55rem 0.8rem;
+        color: #f5ecd2; font: 600 0.78rem/1 ui-rounded, system-ui, sans-serif;         opacity: 0; transition: opacity 1.5s ease; pointer-events: none; z-index: 1; }
+      /* what belongs together shares a dark lozenge (driving; the view; the day; pause), so it reads over sky and over flowers alike */
+      #hint i { display: inline-flex; align-items: center; gap: 0.32rem; font-style: normal; }
+      #hint span { display: inline-flex; align-items: center; gap: 1.15rem; padding: 0.42rem 0.9rem; border-radius: 999px; background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+      #hint kbd { box-sizing: border-box; min-width: 1.75em; height: 1.75em; padding: 0 0.42em; display: inline-grid; place-items: center; font: inherit;
+        border: 1px solid rgba(245, 236, 210, 0.6); border-bottom-width: 2px; border-radius: 0.36em; background: rgba(245, 236, 210, 0.08); }
+      #hint svg { width: 1.55rem; height: 1.55rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      #hint svg.does { margin-left: 0.25rem; color: #f6c20a; }
+      #hint .dot { fill: currentColor; stroke: none; }
       #hint .touch { display: none; }
-      @media (pointer: coarse) { #hint .keys { display: none; } #hint .touch { display: inline; } #hint { bottom: auto; top: calc(1.2rem + env(safe-area-inset-top, 0px)); } }
+      @media (pointer: coarse) { #hint .keys { display: none; } #hint .touch { display: inline-flex; } #hint { bottom: auto; top: calc(1.1rem + env(safe-area-inset-top, 0px)); padding: 0 3.6rem; gap: 0.5rem 0.6rem; } }
       /* Title and pause screen: a film frame. Two bars, a title that fades up in the sky, and one line to start. */
       #gate {
         --bar: calc(clamp(2.4rem, 9.5vh, 5.6rem));
@@ -34,7 +47,17 @@
       #gate .bar.bottom { bottom: 0; height: calc(var(--bar) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); justify-content: center; }
       #gate.hidden .bar.top { transform: translateY(-100%); }
       #gate.hidden .bar.bottom { transform: translateY(100%); }
-      #gate #when { font-variant-numeric: tabular-nums; }
+      #gate .clock { display: flex; align-items: center; gap: 1.1em; height: 100%; }
+      #gate #when { display: flex; align-items: center; height: 100%; --dial: calc(var(--bar) * 0.62); color: rgba(247, 240, 220, 0.86); }
+      @media (max-width: 30rem) { #gate .date { display: none; } }
+      #gate .enter { font-size: clamp(0.74rem, 2.2vmin, 0.9rem); }
+      /* small things to do from here, bottom right: send this place to someone; keep the field in a window of its own */
+      #gate .tools { position: absolute; right: calc(clamp(0.4rem, 2.5vw, 2rem) + env(safe-area-inset-right, 0px)); top: 0; height: var(--bar); display: flex; align-items: center; gap: 0.2rem; }
+      #gate .tools button { width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; transition: color 0.2s; }
+      #gate .tools button:hover, #gate .tools button:active, #gate .tools button.done { color: #f6c20a; }
+      #gate .tools svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+      #gate .tools .ok, #gate .tools .done .go, #gate .tools button[hidden], #gate.out .tools, #gate.out .clock { display: none; }
+      #gate .tools .done .ok { display: inline; }
       #gate .place i { font-style: normal; }
       #gate .title { position: absolute; left: 0; right: 0; top: calc(var(--bar) + 13vh); padding: 0 1rem; text-shadow: 0 0 2.2rem rgba(5, 12, 30, 0.55), 0 1px 3px rgba(5, 12, 30, 0.35); }
       #gate h1 { margin: 0; font-weight: normal; text-transform: uppercase; font-size: clamp(1.5rem, min(6.4vw, 13vh), 5.2rem); line-height: 1.1;
@@ -43,7 +66,7 @@
       @keyframes title { from { opacity: 0; letter-spacing: 0.42em; padding-left: 0.42em; } }
       @keyframes fadein { from { opacity: 0; } }
       #gate .enter { color: #f7f0dc; animation: fadein 2s ease 5s both, breathe 3.2s ease-in-out 7s infinite; }
-      @keyframes breathe { 50% { opacity: 0.45; } }
+      @keyframes breathe { 50% { opacity: 0.55; } }
       /* paused mid-drive: no title sequence, just the frame */
       #gate.resume h1 { font-size: clamp(1.1rem, min(3.6vw, 8vh), 2.4rem); animation: none; }
       #gate.resume .lede { display: none; }
@@ -54,17 +77,27 @@
   </head>
   <body>
     <div id="gate">
-      <div class="bar top"><span class="place">Prykarpattia<i> · Ukraine</i></span><span id="when"></span></div>
+      <div class="bar top"><span class="place">Prykarpattia<i> · Ukraine</i></span><span class="clock"><span class="date">20 July</span><span id="when"></span></span></div>
       <div class="title">
         <h1 lang="uk">Соняшники</h1>
         <p class="lede">A slow drive through sunflower country.</p>
       </div>
       <div class="bar bottom">
         <span class="enter" id="enter">Click to begin</span>
+        <span class="tools">
+          <button id="afloat" hidden aria-label="Keep the field in a small window of its own" title="Keep the field in a small window of its own"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1.500"/><rect x="11.500" y="11" width="7" height="5.500" rx="0.800" fill="currentColor"/></svg></button>
+          <button id="send" aria-label="Copy a link to this place and hour" title="Copy a link to this place and hour"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="go" d="M12 14.500V3.500M8 7.200l4-3.700 4 3.700M6.500 11H5v9.500h14V11h-1.500"/><path class="ok" d="M5 12.500l4.500 4.500L19 7.500"/></svg></button>
+        </span>
       </div>
     </div>
     <div id="fade" style="opacity: 1; transition-duration: 1.6s"></div>
-    <div id="hint"><span class="keys">W A S D to drive · mouse to look · scroll to zoom · C for the cab · E engine off, to listen · N notebook · [ ] to change the hour · Esc to pause</span><span class="touch">left thumb drives · drag to look · pinch to zoom · ENG off, to listen</span></div>
+    <div id="hint">
+      <span class="keys" role="group" aria-label="Driving"><i role="img" aria-label="Drive: W A S D"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 14v6.500M10.200 11.200 4 9.300M13.800 11.200 20 9.300"/></svg></i><i role="img" aria-label="Engine off, to listen: E"><kbd>E</kbd><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><path d="M12 3.500v8M7 6.300a7.500 7.500 0 1 0 10 0"/></svg></i></span>
+      <span class="keys" role="group" aria-label="View"><i role="img" aria-label="Look around: mouse"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 7v3"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><path d="M4.500 14c3.500-6 11.500-6 15 0M4.500 14v-4.200M4.500 14h4.200M19.500 14v-4.200M19.500 14h-4.200"/></svg></i><i role="img" aria-label="Zoom: scroll"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="5"/><path d="M12 6.500v4.500" stroke-width="2.800"/><path d="M2.500 9.500 4 8l1.500 1.500M2.500 14.500 4 16l1.500-1.500"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M10.500 8v5M8 10.500h5"/></svg></i><i role="img" aria-label="Cab view: C"><kbd>C</kbd><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><path d="M2.500 12s3.500-6 9.500-6 9.500 6 9.500 6-3.500 6-9.500 6-9.500-6-9.500-6z"/><circle cx="12" cy="12" r="2.600"/></svg></i></span>
+      <span class="keys" role="group" aria-label="The day"><i role="img" aria-label="Hour of the day: [ and ]"><kbd>[</kbd><kbd>]</kbd><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><circle cx="12" cy="12" r="3.800"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800"/></svg></i><i role="img" aria-label="Notebook: N"><kbd>N</kbd><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><path d="M12 6.500C10 5 7 4.600 3.500 5v13c3.500-.400 6.500 0 8.500 1.500 2-1.500 5-1.900 8.500-1.500V5C17 4.600 14 5 12 6.500zM12 6.500V19.500"/></svg></i></span>
+      <span class="keys" role="group" aria-label="Pause"><i role="img" aria-label="Pause: Esc"><kbd>Esc</kbd><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><path d="M9 5.500v13M15 5.500v13" stroke-width="2.600"/></svg></i></span>
+      <span class="touch" role="group" aria-label="Touch"><i role="img" aria-label="Drive: left thumb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><circle class="dot" cx="12" cy="12" r="3.400"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 14v6.500M10.200 11.200 4 9.300M13.800 11.200 20 9.300"/></svg></i><i role="img" aria-label="Look around: drag"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="dot" cx="6" cy="12" r="2.800"/><path d="M11.500 12H21M17.500 8.500 21 12l-3.500 3.500"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><path d="M4.500 14c3.500-6 11.500-6 15 0M4.500 14v-4.200M4.500 14h4.200M19.500 14v-4.200M19.500 14h-4.200"/></svg></i><i role="img" aria-label="Zoom: pinch"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="dot" cx="9" cy="15" r="2.400"/><circle class="dot" cx="15" cy="9" r="2.400"/><path d="M6.500 17.500 3.500 20.500M3.500 17.200v3.300h3.300M17.500 6.500l3-3M20.500 6.800V3.500h-3.300"/></svg><svg viewBox="0 0 24 24" aria-hidden="true" class="does"><circle cx="10.500" cy="10.500" r="6"/><path d="M15 15l5.500 5.500M10.500 8v5M8 10.500h5"/></svg></i></span>
+    </div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

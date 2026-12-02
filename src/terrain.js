@@ -483,7 +483,9 @@ export function buildTerrain({ farRadius, shadowRadius }) {
         bump = mix(bump, swardBump, meadowK);
         float woodK = smoothstep(-0.05, 0.08, woodAt(p));
         vec3 floorCol = s(0.10, 0.19, 0.08) * (0.7 + 0.6 * nMid.r);
-        floorCol = mix(floorCol, mix(soil * 0.45, floorCol, 0.4 + 0.6 * nFi.r), close); // leaf litter
+        // leaf litter, and the sun coming through the leaves onto it in patches
+        float dapple = smoothstep(0.5, 0.74, nSm.g);
+        floorCol = mix(floorCol, mix(soil * (0.5 + 0.55 * dapple), floorCol * (1.0 + 0.8 * dapple), 0.4 + 0.6 * nFi.r), close);
         col = mix(col, floorCol, woodK);
 
         // --- our field

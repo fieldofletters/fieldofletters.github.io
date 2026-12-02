@@ -3,6 +3,7 @@ import { CELLS, cellUV } from './atlas.js';
 import { Geo } from './vegetation.js';
 import { heightAt, woodAt, hash2, mulberry, FIELD } from './world.js';
 import { addObstacle } from './obstacles.js';
+import { lodVariant } from './plants.js';
 
 // A tree is a trunk that forks into a few tapering limbs, with sprays of leaves hung
 // in lobes along and around those limbs. Unit height; instances scale it.
@@ -20,24 +21,28 @@ function treeGeometry(seed, kind, tris) {
     if (s.lengthSq() < 1e-4) s.set(0, 0, 1);
     s.normalize();
     const t = d.clone().cross(s);
-    const P = (c, r, an) => {
+    // bark is furrowed: each face of the stem its own shade, running the length of it, and darker at the foot
+    const FURROW = [0.62, 1.0, 0.74, 1.08, 0.58, 0.9];
+    const P = (c, r, an, k, foot) => {
+      const f = FURROW[k % 6] * (foot ? 0.7 : 1), shade = [col[0] * f, col[1] * f, col[2] * f];
       const nx = Math.cos(an) * s.x + Math.sin(an) * t.x, ny = Math.cos(an) * s.y + Math.sin(an) * t.y, nz = Math.cos(an) * s.z + Math.sin(an) * t.z;
-      return [[c[0] + nx * r, c[1] + ny * r, c[2] + nz * r], suv, col, 0, [nx, ny * 0.5 + 0.3, nz]];
+      return [[c[0] + nx * r, c[1] + ny * r, c[2] + nz * r], suv, shade, 0, [nx, ny * 0.5 + 0.3, nz]];
     };
     for (let k = 0; k < sides; k++) {
       const a0 = (k / sides) * Math.PI * 2, a1 = ((k + 1) / sides) * Math.PI * 2;
-      g.quad(P(a, ra, a0), P(a, ra, a1), P(b, rb, a1), P(b, rb, a0));
+      g.quad(P(a, ra, a0, k, 1), P(a, ra, a1, k + 1, 1), P(b, rb, a1, k + 1, 0), P(b, rb, a0, k, 0));
     }
     used += sides * 2;
   };
-  const bark = [0.23, 0.185, 0.14], barkIn = [0.15, 0.12, 0.09];
+  // (dark: a stem stands in its own crown's shade, and no shadow is cast on it to say so)
+  const bark = [0.092, 0.074, 0.058], barkIn = [0.085, 0.068, 0.052];
   const lobes = [];
   const lobe = (c, rx, ry) => lobes.push({ c, r: [rx, ry, rx] });
   const along = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   let base, cardSize, centre;
   if (kind === 'poplar') {
     base = 0.27; cardSize = 0.088; centre = [0, 0.62, 0];
-    tube([0, 0, 0], [0, base, 0], 0.024, 0.017, 4, bark);
+    tube([0, 0, 0], [0, base, 0], 0.024, 0.017, 6, bark);
     const top = [(rnd() - 0.5) * 0.03, 0.9, (rnd() - 0.5) * 0.03];
     tube([0, base, 0], top, 0.017, 0.004, 3, barkIn);
     const nL = 6;
@@ -56,7 +61,8 @@ function treeGeometry(seed, kind, tris) {
     }
   } else if (kind === 'far') {
     // crown only, sitting lower so nothing floats
-    base = 0.2; cardSize = 0.135 * 1.9; centre = [0, 0.55, 0];
+    // (with few cards to make it of, each is larger, so the crown stays whole)
+    base = 0.2; cardSize = 0.135 * 1.9 * Math.min(1.5, Math.sqrt(54 / tris)); centre = [0, 0.55, 0];
     for (let i = 0; i < 5; i++) {
       const an = (i / 5) * 6.28 + rnd(), rad = i ? 0.17 + rnd() * 0.08 : 0;
       lobe([Math.cos(an) * rad, i ? 0.46 + rnd() * 0.16 : 0.7, Math.sin(an) * rad], 0.19, 0.17);
@@ -66,7 +72,7 @@ function treeGeometry(seed, kind, tris) {
     const fork = oak ? 0.27 + rnd() * 0.03 : 0.34 + rnd() * 0.03;
     base = fork + 0.03; cardSize = oak ? 0.132 : 0.12; centre = [0, oak ? 0.6 : 0.66, 0];
     const lean = [(rnd() - 0.5) * 0.03, fork, (rnd() - 0.5) * 0.03];
-    tube([0, 0, 0], lean, oak ? 0.036 : 0.027, oak ? 0.026 : 0.02, 4, bark);
+    tube([0, 0, 0], lean, oak ? 0.036 : 0.027, oak ? 0.026 : 0.02, 6, bark);
     const nLimb = oak ? 4 : 5;
     const a0 = rnd() * 6.28;
     for (let i = 0; i < nLimb; i++) {
@@ -131,17 +137,25 @@ export function buildTrees(scene, mat, quality = 1) {
     { geo: treeGeometry(2, 'poplar', 190), list: [] },
     { geo: treeGeometry(3, 'far', 54), list: [] },
     { geo: treeGeometry(4, 'horn', 250), list: [] },
+    // beyond a kilometre and a half a wood is a few pixels high, and there are twenty-four thousand trees out there
+    { geo: treeGeometry(5, 'far', 12), list: [] },
   ];
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
-  const put = (set, x, z, h, w, tint) => {
+  // `close`: the stemmed tree that stands in for a distant one once the camera comes near
+  const swaps = [];
+  const put = (set, x, z, h, w, tint, close = null) => {
     q.setFromAxisAngle(up, hash2(Math.round(x * 7), Math.round(z * 7), 5) * 6.28);
     m.compose(new THREE.Vector3(x, heightAt(x, z) - 0.3, z), q, new THREE.Vector3(w, h, w));
-    set.list.push({ m: m.clone(), tint });
-    // within reach of the tractor the trunk is solid (about a twentieth of the tree's height across)
-    // The distant model has no stem and its leaves reach the ground, so the camera keeps out of it.
-    if (Math.abs(x) < 1700 && Math.abs(z) < 1700) addObstacle(x, z, Math.max(0.22, w * 0.024), set === sets[2] ? w * 0.3 : 0);
+    const tree = { m: m.clone(), tint, x, z, close };
+    if (close) swaps.push(tree);
+    else set.list.push(tree);
+    // within reach of the tractor the trunk is solid, as thick as the stem that is drawn.
+    // A distant model that is never swapped has no stem and its leaves reach the ground, so the camera keeps out of it.
+    const stem = close || set;
+    const girth = stem === sets[0] ? 0.033 : stem === sets[3] ? 0.025 : 0.024;
+    if (Math.abs(x) < 1700 && Math.abs(z) < 1700) addObstacle(x, z, Math.max(0.22, w * girth), (set === sets[2] || set === sets[4]) && !close ? w * 0.3 : 0);
   };
   const tintOf = (i, j) => {
     const a = hash2(i, j, 21);
@@ -162,37 +176,76 @@ export function buildTrees(scene, mat, quality = 1) {
         if (woodAt(x, z) + (hash2(i, j, 33) - 0.5) * 0.25 < 0.03) continue;
         const tall = !scale && hash2(i, j, 34) < 0.2;
         const h = ((tall ? 21 : 15) + hash2(i, j, 35) * 9) * (scale || 1);
-        put(scale ? set : r > 520 ? sets[2] : sets[tall ? 1 : hash2(i, j, 36) < 0.5 ? 0 : 3], x, z, h, h * (scale ? 1.25 : 1), tintOf(i, j));
+        const kind = sets[tall ? 1 : hash2(i, j, 36) < 0.5 ? 0 : 3];
+        if (scale) put(set, x, z, h, h * 1.25, tintOf(i, j));
+        else if (r > 520) put(sets[2], x, z, h, h, tintOf(i, j), kind);
+        else put(kind, x, z, h, h, tintOf(i, j));
       }
     }
   };
   scatter(16, 0, 1500, null, 0);
-  scatter(quality >= 1 ? 38 : 60, 1500, quality >= 1 ? 5200 : 3600, sets[2], 1.9);
+  scatter(quality >= 1 ? 38 : 60, 1500, quality >= 1 ? 5200 : 3600, sets[4], 1.9);
   // The woods are drawn in blocks of ground, each its own instanced mesh with a bounding
   // sphere, so whatever is behind the camera or off to the side is not sent to the GPU at all.
   const BLOCK = 700;
   const counts = [];
-  const p = new THREE.Vector3();
-  for (const s of sets) {
+  const meshOf = (geo, list, material = mat) => {
+    const mesh = new THREE.InstancedMesh(geo, material, list.length);
+    list.forEach((t, i) => {
+      mesh.setMatrixAt(i, t.m);
+      mesh.setColorAt(i, t.tint);
+    });
+    mesh.computeBoundingSphere();
+    mesh.boundingSphere.radius += 4; // crowns sway in the wind
+    mesh.name = 'trees';
+    mesh.matrixAutoUpdate = false;
+    scene.add(mesh);
+    return mesh;
+  };
+  const blocksOf = (list, size) => {
     const blocks = new Map();
-    for (const t of s.list) {
-      p.setFromMatrixPosition(t.m);
-      const key = `${Math.floor(p.x / BLOCK)},${Math.floor(p.z / BLOCK)}`;
+    for (const t of list) {
+      const key = `${Math.floor(t.x / size)},${Math.floor(t.z / size)}`;
       if (!blocks.has(key)) blocks.set(key, []);
       blocks.get(key).push(t);
     }
-    for (const list of blocks.values()) {
-      const mesh = new THREE.InstancedMesh(s.geo, mat, list.length);
-      list.forEach((t, i) => {
-        mesh.setMatrixAt(i, t.m);
-        mesh.setColorAt(i, t.tint);
-      });
-      mesh.computeBoundingSphere();
-      mesh.boundingSphere.radius += 4; // crowns sway in the wind
-      mesh.name = 'trees';
-      scene.add(mesh);
-    }
+    return [...blocks.values()];
+  };
+  for (const s of sets) {
+    for (const list of blocksOf(s.list, BLOCK)) meshOf(s.geo, list);
     counts.push(s.list.length);
   }
+  counts[2] += swaps.length;
+
+  // The woods beyond the field are drawn with the distant model, a crown of a few great leaf
+  // cards: right from half a kilometre off, wrong from underneath. So near the camera each is
+  // drawn instead as the tree it stands for: the same place, height, turn and colour, with a
+  // stem and limbs. Every tree changes at a distance of its own, somewhere between 170 and
+  // 250 m, so a wood never changes all at once. The stemmed trees are only made, plot by plot,
+  // for the ground within reach of that.
+  // (on a phone, between 110 and 160 m: a stemmed tree is four times the triangles of a distant one)
+  const band = { value: new THREE.Vector2(170, 80).multiplyScalar(quality >= 1 ? 1 : 0.65) };
+  const farMat = lodVariant(mat, false, band, 'tree'), closeMat = lodVariant(mat, true, band, 'tree');
+  const PLOT = 175, NEAR = band.value.x + band.value.y + PLOT * 0.75, AWAY = NEAR + 40;
+  const plots = blocksOf(swaps, PLOT).map((list) => {
+    const far = meshOf(sets[2].geo, list, farMat);
+    return { list, far, close: null, x: far.boundingSphere.center.x, z: far.boundingSphere.center.z, on: false };
+  });
+  let lastX = 1e9, lastZ = 1e9;
+  counts.update = (camera) => {
+    const px = camera.position.x, pz = camera.position.z;
+    if (Math.hypot(px - lastX, pz - lastZ) < 4) return;
+    lastX = px;
+    lastZ = pz;
+    for (const plot of plots) {
+      const d = Math.hypot(plot.x - px, plot.z - pz);
+      const on = d < NEAR || (plot.on && d < AWAY);
+      if (on === plot.on) continue;
+      plot.on = on;
+      if (on && !plot.close) plot.close = [sets[0], sets[1], sets[3]].map((s) => [s, plot.list.filter((t) => t.close === s)]).filter(([, l]) => l.length).map(([s, l]) => meshOf(s.geo, l, closeMat));
+      for (const mesh of plot.close || []) mesh.visible = on;
+    }
+  };
+  counts.plots = plots; // for looking at from the console
   return counts;
 }

@@ -53,6 +53,14 @@ export function advance(hour, dtSeconds, scrub = 0) {
   return h;
 }
 
+// What the hour does to the air. wind: how hard it blows, 1 at its afternoon strongest (the
+// air is stillest about dawn, picks up as the ground warms, and drops again toward sunset).
+// limp: how far the leaves hang in the heat, 0..1 (firm in the morning, limpest mid-afternoon).
+const step = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export function rhythmAt(hour) {
+  return { wind: 0.6 + 0.4 * step(7, 13, hour) * (1 - 0.75 * step(17, 21, hour)), limp: step(11, 15, hour) * (1 - step(16.5, 19.5, hour)) };
+}
+
 export function clockText(hour) {
   const h = Math.floor(hour);
   const m = Math.floor((hour - h) * 60);

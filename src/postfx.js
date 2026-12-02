@@ -33,9 +33,11 @@ const PREFILTER = /* glsl */ `
   uniform float uThreshold;
   uniform float uKnee;
   uniform float uClamp;
+  uniform vec2 uScale;      // the part of the source that holds the picture
+  uniform vec2 uEdge;       // its last texel centre
   varying vec2 vUv;
   vec3 bright( vec2 uv, out float w ) {
-    vec3 c = texture2D( tMap, uv ).rgb * uExposure;
+    vec3 c = texture2D( tMap, min( uv, uEdge ) ).rgb * uExposure;
     // warm-weighted brightness: sunlit petals and white-hot glare pass, plain blue sky does not
     float l = 0.5 * ( c.r + c.g ) + 0.5 * ( min( c.r, c.g ) - c.b );
     float soft = clamp( l - uThreshold + uKnee, 0.0, 2.0 * uKnee );
@@ -55,10 +57,11 @@ const PREFILTER = /* glsl */ `
   }
   void main() {
     float w0, w1, w2, w3;
-    vec3 c = bright( vUv + uTexel * vec2( -1.0, -1.0 ), w0 );
-    c += bright( vUv + uTexel * vec2( 1.0, -1.0 ), w1 );
-    c += bright( vUv + uTexel * vec2( -1.0, 1.0 ), w2 );
-    c += bright( vUv + uTexel * vec2( 1.0, 1.0 ), w3 );
+    vec2 uv = vUv * uScale;
+    vec3 c = bright( uv + uTexel * vec2( -1.0, -1.0 ), w0 );
+    c += bright( uv + uTexel * vec2( 1.0, -1.0 ), w1 );
+    c += bright( uv + uTexel * vec2( -1.0, 1.0 ), w2 );
+    c += bright( uv + uTexel * vec2( 1.0, 1.0 ), w3 );
     gl_FragColor = vec4( c / ( w0 + w1 + w2 + w3 ), 1.0 );
   }`;
 
@@ -152,6 +155,8 @@ const FINAL = /* glsl */ `
   uniform float uGrain;
   uniform float uAspect;
   uniform float uSeed;
+  uniform vec2 uScale;
+  uniform vec2 uEdge;
   #include <tonemapping_pars_fragment>
   #include <colorspace_pars_fragment>
   varying vec2 vUv;
@@ -163,7 +168,7 @@ const FINAL = /* glsl */ `
   }
 
   void main() {
-    vec3 col = texture2D( tScene, vUv ).rgb;
+    vec3 col = texture2D( tScene, min( vUv * uScale, uEdge ) ).rgb;
 
     // bloom and shafts were built from exposure-scaled colour, so undo that before the tone map
     #ifdef USE_BLOOM
@@ -290,7 +295,10 @@ export function createPostFX(renderer, scene, camera, { quality = 1, samples: wa
   }
 
   // `enabled = false` bypasses everything (plain render to the canvas), for A/B comparison
-  const api = { params, tuning, supported, samples, enabled: true, render, setSize, dispose };
+  // `scale` (0..1] is how much of each side of the picture is really drawn: the scene goes into
+  // that corner of its target and the last pass stretches it over the canvas. Nothing is resized
+  // or reallocated when it changes, so it can change mid-drive without a missed frame.
+  const api = { params, tuning, supported, samples, enabled: true, scale: 1, render, setSize, dispose };
 
   const size = new THREE.Vector2();
   const rtOpts = { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: false, depthBuffer: false, stencilBuffer: false };
@@ -304,7 +312,7 @@ export function createPostFX(renderer, scene, camera, { quality = 1, samples: wa
   const raysRT = phone ? null : new THREE.WebGLRenderTarget(2, 2, rtOpts);
 
   const mk = (fragmentShader, uniforms, extra = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader, uniforms, depthTest: false, depthWrite: false, toneMapped: false, ...extra });
-  const prefilter = mk(PREFILTER, { tMap: { value: sceneRT.texture }, uTexel: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uThreshold: { value: 1 }, uKnee: { value: 0.5 }, uClamp: { value: 12 } });
+  const prefilter = mk(PREFILTER, { tMap: { value: sceneRT.texture }, uTexel: { value: new THREE.Vector2() }, uExposure: { value: 1 }, uThreshold: { value: 1 }, uKnee: { value: 0.5 }, uClamp: { value: 12 }, uScale: { value: new THREE.Vector2(1, 1) }, uEdge: { value: new THREE.Vector2(1, 1) } });
   const down = mk(DOWN, { tMap: { value: null }, uTexel: { value: new THREE.Vector2() } });
   const up = mk(UP, { tMap: { value: null }, uTexel: { value: new THREE.Vector2() }, uGain: { value: 1 } }, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, transparent: true });
   const rays = phone ? null : mk(RAYS, { tMap: { value: null }, uSun: { value: new THREE.Vector2() }, uAspect: { value: 1 } });
@@ -327,6 +335,8 @@ export function createPostFX(renderer, scene, camera, { quality = 1, samples: wa
       uGrain: { value: 0 },
       uAspect: { value: 1 },
       uSeed: { value: 0 },
+      uScale: { value: new THREE.Vector2(1, 1) },
+      uEdge: { value: new THREE.Vector2(1, 1) },
       toneMappingExposure: { value: 1 },
     },
   });
@@ -441,12 +451,21 @@ export function createPostFX(renderer, scene, camera, { quality = 1, samples: wa
     inverse.pfxExposure.value = exposure;
 
     // 1. the scene, once, into the multisampled HDR target (shadow map updates happen in here as usual)
+    const w = sceneRT.width, h = sceneRT.height;
+    const k = THREE.MathUtils.clamp(api.scale, 0.25, 1);
+    const sw = Math.max(1, Math.round(w * k)), sh = Math.max(1, Math.round(h * k));
+    sceneRT.viewport.set(0, 0, sw, sh);
+    sceneRT.scissor.set(0, 0, sw, sh);
+    sceneRT.scissorTest = k < 1;
+    for (const m of [prefilter, final]) {
+      m.uniforms.uScale.value.set(sw / w, sh / h);
+      m.uniforms.uEdge.value.set((sw - 0.5) / w, (sh - 0.5) / h);
+    }
     renderer.setRenderTarget(sceneRT);
     renderer.render(scene, camera);
     inverse.pfxInverse.value = 0;
 
     renderer.autoClear = false;
-    const w = sceneRT.width, h = sceneRT.height;
     let useRays = false;
     if (params.bloom > 0) {
       // 2. bright pass straight to the first bloom level
@@ -502,7 +521,7 @@ export function createPostFX(renderer, scene, camera, { quality = 1, samples: wa
     u.uSaturation.value = params.saturation;
     u.uVignette.value = params.vignette;
     // grain is per device pixel; on a low pixel ratio it gets magnified, so ease it off
-    u.uGrain.value = params.grain * THREE.MathUtils.clamp(renderer.getPixelRatio() / 2, 0.5, 1);
+    u.uGrain.value = params.grain * THREE.MathUtils.clamp(renderer.getPixelRatio() / 2, 0.5, 1); // the canvas's own pixels, whatever the scale
     u.uAspect.value = w / h;
     u.uSeed.value = frame = (frame + 1) % 1024;
     u.toneMappingExposure.value = exposure;
