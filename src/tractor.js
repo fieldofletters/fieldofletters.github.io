@@ -1338,9 +1338,12 @@ export function buildTractor(renderer) {
   }
 
   // ---- dust from the wheels on the dry track, and smoke from the stack
-  // Both are thin: diesel haze is a faint blue-grey that leaves the stack fast and is
-  // gone within a second or so; dust only lifts off the bare ruts at speed and hangs low.
-  const DUST = 120, SMOKE = 64, PN = DUST + SMOKE;
+  // A diesel's exhaust says what the engine is doing: a thin blue-grey haze ticking over, a
+  // steady pale stream when it is working, and a dark breath of soot whenever more is suddenly
+  // asked of it (pulling away, changing up, starting from cold). It leaves the stack fast, is
+  // warm air on the breeze within half a second, and thins away over a couple more.
+  // Dust only lifts off the bare ruts at speed and hangs low.
+  const DUST = 120, SMOKE = 150, PN = DUST + SMOKE;
   const dPos = new Float32Array(PN * 3);
   const dInfo = new Float32Array(PN * 4); // age, kind (0 dust, 1 smoke), strength, seed
   const dVel = new Float32Array(PN * 3);
@@ -1361,7 +1364,7 @@ export function buildTractor(renderer) {
       vertexShader: `attribute vec4 aInfo; varying vec4 vI;
         void main(){ vI = aInfo; vec4 mv = modelViewMatrix * vec4(position,1.0); gl_Position = projectionMatrix * mv;
           float age = aInfo.x;
-          float size = mix(0.22 + age * 0.55, 0.07 + age * 0.62, aInfo.y) * (0.75 + 0.5 * aInfo.w);
+          float size = mix(0.22 + age * 0.55, 0.08 + age * 0.7, aInfo.y) * (0.75 + 0.5 * aInfo.w);
           gl_PointSize = min(size * 480.0 / -mv.z, 220.0); }`,
       fragmentShader: `uniform float uLight; varying vec4 vI;
         void main(){ float age = vI.x, seed = vI.w;
@@ -1372,10 +1375,10 @@ export function buildTractor(renderer) {
           float w = 0.5 + 0.5 * sin(p.x * 13.0 + seed * 40.0 + sin(p.y * 9.0 + age * 2.5 + seed * 9.0) * 1.7);
           float a = smoothstep(0.5, 0.05, length(p)) * mix(1.0, w, 0.75);
           float dustA = 0.085 * vI.z * smoothstep(0.0, 0.12, age) * (1.0 - smoothstep(0.5, 1.7, age));
-          float smokeA = 0.11 * vI.z * smoothstep(0.0, 0.04, age) * (1.0 - smoothstep(0.1, 1.15, age));
+          float smokeA = 0.7 * vI.z * smoothstep(0.0, 0.04, age) * (1.0 - smoothstep(0.15, 2.4, age));
           a *= mix(dustA, smokeA, vI.y);
           if (a < 0.004) discard;
-          vec3 smoke = mix(vec3(0.20, 0.21, 0.24), vec3(0.47, 0.52, 0.62), smoothstep(0.0, 0.5, age + 0.6 * (1.0 - vI.z)));
+          vec3 smoke = mix(vec3(0.12, 0.12, 0.14), vec3(0.33, 0.35, 0.4), smoothstep(0.0, 0.8, age * 0.5 + 0.75 * (1.0 - vI.z))); // sooty when the engine is pulling, paling as it thins
           vec3 col = mix(vec3(0.66, 0.57, 0.42), smoke, vI.y);
           gl_FragColor = vec4(col * uLight, a); }`,
     })
@@ -1571,30 +1574,34 @@ export function buildTractor(renderer) {
       dInfo[i * 4] = 0;
       dInfo[i * 4 + 2] = clamp((sp - 2) / 5, 0.25, 1) * (0.6 + Math.random() * 0.4);
     }
-    // smoke: next to nothing at idle, a brief darker breath when the engine is loaded
-    const kick = thr !== 0 && an.pthr === 0 ? 4 : 0;
+    // smoke: how much by the rate fuel is being burnt, how dark by how hard the engine is pulling,
+    // and a burst of it when the throttle is opened, the road range taken, or the engine started or stopped
+    const kick = (run && thr !== 0 && an.pthr === 0 ? 5 : 0) + (run && fast > 0.5 && !(an.pfast > 0.5) ? 5 : 0) + (run !== (an.prun ?? run) ? (run ? 10 : 5) : 0);
     an.pthr = thr;
-    smokeAcc += run * (3 + load * 22) * dt + kick * run;
+    an.pfast = fast;
+    an.prun = run;
+    const wind = input.wind || [0.6, 0.2];
+    smokeAcc += run * (5 + s.effort * 34) * dt + kick;
     while (smokeAcc >= 1) {
       smokeAcc -= 1;
       const i = DUST + (sNext++ % SMOKE);
       const [wx, wz] = toWorld(EXHAUST[0], EXHAUST[2]);
       dPos.set([wx + (Math.random() - 0.5) * 0.03, tY + EXHAUST[1] + 0.04 + body.position.y, wz + (Math.random() - 0.5) * 0.03], i * 3);
       const carry = 0.5 * s.speed;
-      dVel.set([-Math.sin(s.heading) * carry + (Math.random() - 0.5) * 0.5, 2.2 + load * 2.2 + Math.random() * 0.8, -Math.cos(s.heading) * carry + (Math.random() - 0.5) * 0.5], i * 3);
+      dVel.set([-Math.sin(s.heading) * carry + (Math.random() - 0.5) * 0.5, 2.4 + s.effort * 2.6 + Math.random() * 0.8, -Math.cos(s.heading) * carry + (Math.random() - 0.5) * 0.5], i * 3);
       dInfo[i * 4] = 0;
-      dInfo[i * 4 + 2] = clamp(0.16 + load * 0.75 + (kick ? 0.3 : 0), 0, 1) * (0.6 + Math.random() * 0.4);
+      dInfo[i * 4 + 2] = clamp(0.32 + s.torque * 0.5 + s.effort * 0.25 + (kick ? 0.35 : 0), 0, 1) * (0.6 + Math.random() * 0.4);
     }
     for (let i = 0; i < PN; i++) {
       const age = dInfo[i * 4];
-      if (age > 2) continue;
+      if (age > 2.6) continue;
       dInfo[i * 4] = age + dt;
       const k3 = i * 3, seed = dInfo[i * 4 + 3];
       if (i >= DUST) {
         // the jet is spent in a fraction of a second; after that it is warm air on a light breeze
         const f = Math.max(0, 1 - dt * 3.2);
-        dVel[k3] = 0.6 + (dVel[k3] - 0.6) * f + Math.sin(t * 5 + seed * 40) * 1.6 * dt;
-        dVel[k3 + 2] = 0.2 + (dVel[k3 + 2] - 0.2) * f + Math.cos(t * 4.3 + seed * 31) * 1.6 * dt;
+        dVel[k3] = wind[0] + (dVel[k3] - wind[0]) * f + Math.sin(t * 5 + seed * 40) * 1.6 * dt;
+        dVel[k3 + 2] = wind[1] + (dVel[k3 + 2] - wind[1]) * f + Math.cos(t * 4.3 + seed * 31) * 1.6 * dt;
         dVel[k3 + 1] = 0.5 + (dVel[k3 + 1] - 0.5) * f;
       } else {
         // dust is heavy: it stops, settles and slides off downwind close to the ground

@@ -556,6 +556,7 @@ function frame() {
   tractor.setLights?.(light.night > 0.15);
 
   tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space'), running: engineOn, burning: started && !paused,
+    wind: [windUniforms.uWind.value.x * (0.3 + 0.6 * rhythm.wind), windUniforms.uWind.value.y * (0.3 + 0.6 * rhythm.wind)], // what carries the exhaust off, m/s
     // the road range: Shift, or the stick pushed right out
     fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2) }, t);
   // fuel: the gauge, filling up beside the tank, and the engine dying when there is none
