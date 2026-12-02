@@ -22,6 +22,7 @@ import { DAY, lightingAt, rhythmAt, advance, clockText } from './daycycle.js';
 import { createSunDial } from './sundial.js';
 import { ICON, sign } from './icons.js';
 import { createFuel, PUMP } from './fuel.js';
+import { createPowerLine } from './powerline.js';
 import { pushOut, addObstacle } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
@@ -136,7 +137,8 @@ buildVerge(scene, vegetation);
 const meadow = createMeadow(scene, vegetation, { quality: Math.min(quality, 1) * 0.75 });
 const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
-const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
+const powerLine = createPowerLine(scene);
+const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir, pushOut, powerLine });
 const fuel = createFuel(scene, { heightAt, addObstacle });
 // What is underfoot at (x, z): the dry track, grass, worked soil, the wood's floor or the stream.
 const groundAt = (x, z) => {
@@ -708,4 +710,4 @@ function frame() {
 nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { fuel, PUMP, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

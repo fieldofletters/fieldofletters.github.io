@@ -476,7 +476,7 @@ function flock(scene, name, geo, mat, depthMat, n, shadow) {
 
 // ---------------------------------------------------------------- the animals
 
-export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
+export function createWildlife(scene, { heightAt, inField, FIELD, sunDir, pushOut = () => null, powerLine = null }) {
   const rnd = mulberry(20240720);
   const R = (a, b) => a + (b - a) * rnd();
   const spots = [];
@@ -517,6 +517,14 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
     return true;
   };
   const clearOf = (p, m) => inBody(p, m, true);
+  // ---- and so is everything that stands in the land: tree trunks and what hangs from them,
+  // the poles of the power line, the fuel tanker, the cross (all registered in obstacles.js).
+  // Whatever flies is carried round them; whatever walks goes round the trunk alone.
+  const solid = (p, r) => pushOut(p, r, true);
+  const afoot = (p, r) => pushOut(p, r, false);
+  // The wires are not discs but lines in the air: near them nothing flies higher than this.
+  const wireCeiling = (x, z) => (powerLine ? powerLine.ceiling(x, z) : Infinity);
+  const wireDistance = (x, z) => (powerLine ? powerLine.distance(x, z) : Infinity);
   // the same for an animal on foot: a circle on the ground around the tractor's middle
   const standOff = (p, r) => {
     const dx = p.x - T.mx, dz = p.z - T.mz, d = Math.hypot(dx, dz);
@@ -607,6 +615,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
         b.perch = 0; b.landing = false; b.cool = R(10, 40);
         b.want = Math.atan2(p.x - T.mx, p.z - T.mz); b.turnT = 0.5;
       }
+      solid(p, 0.08);
       bFlock.place(i, p.x, p.y + bob, p.z, b.yaw, pitch, roll, b.size);
       bFlock.pose(i, wing);
     }
@@ -658,6 +667,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
           b.yaw = Math.atan2(dx, dz);
         }
         clearOf(p, 0.15); // round the cab, never through it
+        solid(p, 0.05);
         x = p.x; y = p.y; z = p.z;
       } else {
         // working the disc: small restless movements, facing the east-looking flower head
@@ -699,14 +709,19 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       s.yaw += s.w * dt;
       const g = heightAt(p.x, p.z) + (inField(p.x, p.z) ? 1.9 : 0.2);
       const swoop = 0.5 + 0.5 * Math.sin(t * 0.55 + s.ph * 3);
-      const target = g + 0.7 + 6.5 * swoop * swoop + 1.2 * Math.sin(t * 1.9 + s.ph) + (near ? 3.5 : 0);
+      // (under the wires, never through them: the nearer the line, the lower the sky)
+      const sky = wireCeiling(p.x, p.z);
+      const target = Math.min(sky - 0.4, g + 0.7 + 6.5 * swoop * swoop + 1.2 * Math.sin(t * 1.9 + s.ph) + (near ? 3.5 : 0));
       const vy = clamp((target - p.y) * 1.6, -5, 4);
       s.vy = ease(s.vy, vy, 3, dt);
       const sp = s.speed - s.vy * 0.5;
       p.x += Math.sin(s.yaw) * sp * dt;
       p.z += Math.cos(s.yaw) * sp * dt;
-      p.y = Math.max(g + 0.35, p.y + s.vy * dt);
+      p.y = Math.max(g + 0.35, Math.min(sky, p.y + s.vy * dt));
       clearOf(p, 0.7);
+      // a trunk, a pole or the tanker ahead: carried round it, and turned the way it was pushed
+      const hit = solid(p, 0.45);
+      if (hit) s.yaw += angDiff(Math.atan2(hit.x, hit.z), s.yaw) * Math.min(1, dt * 6);
       // bursts of flapping between glides
       const flap = Math.sin(t * 1.3 + s.ph * 4) + 0.6 * Math.sin(t * 3.1 + s.ph) > -0.25;
       if (flap) s.phase += dt * 8 * TAU;
@@ -782,6 +797,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       p.x += Math.sin(s.yaw) * s.speed * dt;
       p.z += Math.cos(s.yaw) * s.speed * dt;
       standOff(p, 3.4);
+      afoot(p, 0.3);
       p.y = heightAt(p.x, p.z);
       s.phase += (s.speed / 0.72) * TAU * dt;
       s.neck = ease(s.neck, neck, 3.5, dt);
@@ -801,7 +817,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
   const larkFlock = flock(scene, 'skylark', larkGeo(), bodyMat, bodyDepth, 1, false);
   function updateLark(dt, t, focus) {
     const L = lark;
-    if (!started) { L.base.set(focus.x - 35, 0, focus.z - 60); }
+    if (!started) { L.base.set(focus.x - 35, 0, focus.z - 60); for (let k = 0; k < 8 && wireDistance(L.base.x, L.base.z) < 32; k++) L.base.x -= 12; }
     L.tm -= dt;
     L.a += dt * (L.mode === 'hover' ? 0.25 : 0.6);
     const far = Math.hypot(L.base.x - focus.x, L.base.z - focus.z) > 240;
@@ -812,6 +828,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
         // rises from the crop somewhere ahead
         const ah = aheadYaw();
         ring(focus, 45, 85, L.base, ah, 1.3);
+        for (let k = 0; k < 8 && wireDistance(L.base.x, L.base.z) < 32; k++) ring(focus, 45, 85, L.base, ah, 1.3 + k * 0.6); // its song flight circles: not round a wire
         L.mode = 'ascend'; L.h = 1.5;
       }
     } else if (L.mode === 'ascend') {
@@ -918,6 +935,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       ears = -0.95 * k;
     }
     if (H.mode !== 'hidden') standOff(p, 3.0);
+    afoot(p, 0.25);
     p.y = heightAt(p.x, p.z);
     hareFlock.place(0, p.x, p.y + y, p.z, H.yaw, pitch, 0, H.mode === 'hidden' ? 0 : 1.12);
     hareFlock.pose(0, front, hind, 0, ears);
@@ -987,6 +1005,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
       p.x += Math.sin(d.yaw) * d.speed * dt;
       p.z += Math.cos(d.yaw) * d.speed * dt;
       standOff(p, 3.6);
+      afoot(p, 0.35);
       p.y = heightAt(p.x, p.z);
       d.neck = ease(d.neck, neck, 4, dt);
       // trot: diagonal pairs of legs swing together, with a spring in the back
