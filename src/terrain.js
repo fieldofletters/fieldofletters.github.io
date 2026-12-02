@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { woodAt, grassAt, streamV, streamHalf, TERRAIN, hash2, mulberry, FIELD, TRACK_HALF, VERGE_HALF } from './world.js';
+import { woodAt, grassAt, streamV, streamHalf, TERRAIN, hash2, mulberry, FIELD, TRACK, HAY, TRACK_HALF, VERGE_HALF } from './world.js';
 export { streamV, streamX, streamHalf, streamStretch, STREAM_RANGE } from './world.js';
 import { windUniforms, CLOUD_GLSL } from './vegetation.js';
 
@@ -76,8 +76,9 @@ export function landAt(x, z) {
   if (av < STREAMSIDE || grassAt(x, z) > 0.5) kind = LAND.MEADOW; // the streamside, and whatever the satellite sees as grass
   const outside = Math.max(Math.max(FIELD.x0 - x, x - FIELD.x1), Math.max(FIELD.z0 - z, z - FIELD.z1));
   if (outside < 22) kind = LAND.MEADOW; // headland round our own field
+  if (Math.abs(x - HAY.x) < HAY.hx && Math.abs(z - HAY.z) < HAY.hz) kind = LAND.MEADOW; // the hay meadow at the track's east end
   if (woodAt(x, z) + woodEdge(x, z) > 0.015) kind = LAND.WOOD;
-  if (outside < 0 || (outside < 30 && Math.abs(z) < VERGE_HALF + 0.25)) kind = LAND.HOME; // our field and the track
+  if (outside < 0 || (x > TRACK.x0 && x < TRACK.x1 && Math.abs(z) < VERGE_HALF + 0.25)) kind = LAND.HOME; // our field and the track
   if (av < streamHalf(z) + 0.25) kind = LAND.WATER;
   land.kind = kind;
   return land;
@@ -496,6 +497,13 @@ export function buildTerrain({ farRadius, shadowRadius }) {
           col = mix(turf, col, k);
           bump = mix(swardBump, bump, k);
         }
+        // the hay meadow the track runs out onto, its edge a little ragged
+        float hay = max(abs(p.x - ${f(HAY.x)}) - ${f(HAY.hx)}, abs(p.y - ${f(HAY.z)}) - ${f(HAY.hz)}) + (nMid.r - 0.5) * 3.0;
+        if (hay < 3.0) {
+          float k = smoothstep(-3.0, 3.0, hay);
+          col = mix(turf * 1.05, col, k);
+          bump = mix(swardBump, bump, k);
+        }
         if (outside < 0.0) {
           // shaded soil between the rows, with sun flecks
           float fleck = smoothstep(0.52, 0.75, nSm.g);
@@ -509,7 +517,7 @@ export function buildTerrain({ farRadius, shadowRadius }) {
           col = mix(grass, col, k);
           bump = mix(swardBump, bump, k);
         }
-        if (outside < 30.0 && az < uTrack.x + 0.4) {
+        if (p.x > ${f(TRACK.x0)} && p.x < ${f(TRACK.x1)} && az < uTrack.x + 0.4) {
           // two wheel ruts in pale dry earth with a grassy crown
           float wz = abs(p.y + (nMid.r - 0.5) * 0.3) - 0.78;
           float rut = smoothstep(0.42, 0.2, abs(wz));

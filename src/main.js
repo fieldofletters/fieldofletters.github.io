@@ -13,7 +13,7 @@ import { startAudio, SOURCES } from './audio.js';
 import { createFieldSound, REPLACED } from './fieldsound.js';
 import { createEngineSound } from './enginesound.js';
 import { createTouchControls } from './touch.js';
-import { heightAt, inField, woodAt, streamX, STREAM_RANGE, FIELD, TRACK_HALF } from './world.js';
+import { heightAt, inField, woodAt, streamX, STREAM_RANGE, FIELD, TRACK, TRACK_HALF } from './world.js';
 import { createWildlife } from './wildlife.js';
 import { createPostFX } from './postfx.js';
 import { createMeadow } from './meadow.js';
@@ -142,7 +142,7 @@ const fuel = createFuel(scene, { heightAt, addObstacle });
 const groundAt = (x, z) => {
   const kind = landAt(x, z).kind;
   if (kind === LAND.WATER) return 'water';
-  if (Math.abs(z) < TRACK_HALF + 0.2 && x > FIELD.x0 - 30 && x < FIELD.x1 + 30) return 'dirt';
+  if (Math.abs(z) < TRACK_HALF + 0.2 && x > TRACK.x0 && x < TRACK.x1) return 'dirt';
   if (kind === LAND.WOOD) return 'litter';
   return kind === LAND.MEADOW || (kind === LAND.HOME && !inField(x, z)) ? 'grass' : 'soil';
 };
@@ -425,7 +425,7 @@ const tellOfQuiet = (dt) => {
   store.set('sf-told', '1');
   notebook.say(coarse ? sign('The power button switches the engine off, to listen', ICON.power, ICON.then, ICON.ear) : sign('E switches the engine off, to listen', 'E', ICON.power, ICON.then, ICON.ear), null, 9);
 };
-// Out of fuel, the engine will not start: asked to, the tractor is fetched back to the tank
+// Out of fuel, the engine will not start: asked to, the tractor is fetched back to the tanker
 // instead (the screen goes dark for the tow), where it fills as it stands.
 let towing = false;
 const tow = () => {
@@ -525,7 +525,7 @@ function frame() {
   const asked = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0) + ti.throttle));
   const f = engineOn ? asked : 0;
   if (!engineOn && asked !== 0) notebook.say(tractor.state.fuel <= 0
-    ? (coarse ? sign('Out of fuel. The glowing button has the tractor towed to the tank', ICON.power, ICON.then, ICON.pump) : sign('Out of fuel. E has the tractor towed to the tank', 'E', ICON.then, ICON.pump))
+    ? (coarse ? sign('Out of fuel. The glowing button has the tractor towed to the tanker', ICON.power, ICON.then, ICON.pump) : sign('Out of fuel. E has the tractor towed to the tanker', 'E', ICON.then, ICON.pump))
     : (coarse ? sign('The engine is off. The glowing button starts it', ICON.power) : sign('The engine is off. E starts it', 'E', ICON.power)), null, 2.5);
   const r = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) - ti.steer));
   const ts = tractor.state;
@@ -559,7 +559,7 @@ function frame() {
     wind: [windUniforms.uWind.value.x * (0.3 + 0.6 * rhythm.wind), windUniforms.uWind.value.y * (0.3 + 0.6 * rhythm.wind)], // what carries the exhaust off, m/s
     // the road range: Shift, or the stick pushed right out
     fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2) }, t);
-  // fuel: the gauge, filling up beside the tank, and the engine dying when there is none
+  // fuel: the gauge, filling up beside the tanker, and the engine dying when there is none
   const tank = fuel.update(dt, ts, camera, started && !paused && !afloat);
   if (tank.filling) notebook.say(sign('Filling up', ICON.pump), ts.fuel, 0.4);
   if (engineOn && tank.empty) {
@@ -567,7 +567,7 @@ function frame() {
     ts.vPitch += 0.2; // it coughs, shudders and stops
     ts.vRoll -= 0.16;
     touchUI.setEngine(false);
-    notebook.say(coarse ? sign('Out of fuel. The glowing button has the tractor towed to the tank', ICON.pump, ICON.then, ICON.power) : sign('Out of fuel. E has the tractor towed to the tank', ICON.pump, ICON.then, 'E'), null, 8);
+    notebook.say(coarse ? sign('Out of fuel. The glowing button has the tractor towed to the tanker', ICON.pump, ICON.then, ICON.power) : sign('Out of fuel. E has the tractor towed to the tanker', ICON.pump, ICON.then, 'E'), null, 8);
   }
   const atRest = !engineOn && Math.abs(tractor.state.speed) < 0.05;
   if (!paused) quietFor = atRest ? quietFor + dt : 0;

@@ -1,143 +1,162 @@
 // Diesel: where it is got, and the gauge that shows how much is left.
 //
-// At the east end of the track, on the grass between two fields, stands the farm's fuel tank: a drum on a steel stand, with
-// a hose. Pull up within a few metres of it and stop, and the tank fills. The gauge sits where
-// a driving game keeps what the machine is telling you (bottom right; on a phone top left,
-// clear of the thumbs): a needle over an arc, red at the empty end, and a pump. When fuel is
-// low the pump turns amber and an arrow and a distance point the way to the tank.
+// The fire rules for Ukrainian farms (ППБ в АПК, 8.1.13) say how machines are fuelled at a field:
+// «за межами поля (не ближче 30 м) паливозаправниками, коли заглушені двигуни»: off the field,
+// no nearer than 30 m, from a fuel tanker, with engines stopped. So that is what is here. Where
+// the track runs out over the hay meadow east of the field the farm's tanker is parked beside
+// it, 60 m from the sunflowers and 40 m from the neighbour's maize. Pull up by it and stop, and
+// the tank fills. (The tractor's engine may be left running: that much is still for the game.)
 //
-// What is written and posted on the tank is only what such a tank in Ukraine carries:
-//   - «ВОГНЕНЕБЕЗПЕЧНО» (flammable) and «ДП» (дизельне паливо, diesel) painted on the drum.
-//     Customary rather than required: the fire rules prescribe the first for mobile tankers and
-//     a fuel-type inscription for filling-station tanks. The colour of the lettering is ours.
-//   - the no-smoking and flammable-material signs of ДСТУ EN ISO 7010 (P002, W021), which the
-//     fire safety rules (ППБУ, розд. II п. 8) require a site to be marked with. They are
-//     pictograms: the standard puts no words on them.
-//   - an extinguisher and a red sand box with a shovel, the least of the fire kit kept by fuel.
-// There is no sign on a post, and nothing else is lettered.
-// Where it stands is the one thing here that is for the game and not from life: the grass at
-// the track's end is 30 m wide, with the sunflowers on one side and a neighbour's maize on the
-// other, so the tank is 15 m from each. The fire rules for agriculture (8.1.13) have machines
-// fuelled no nearer than 30 m to a field, and a fixed tank belongs in the farm's yard, which
-// this scene does not reach.
+// The tanker is the one such farms have had for fifty years, a ГАЗ-53 with a 3.8 m³ tank, drawn
+// from a photograph (Wikimedia Commons, "GAZ-53 fuel tank truck Karachayevsk.jpg", CC BY-SA
+// 3.0): blue cab, orange tank, the warning stencilled dark along both sides, a sand box behind
+// the cab, a ladder to the filler, the hoses in tubes along the tank. What is written on it:
+//   - «ВОГНЕНЕБЕЗПЕЧНО» on the tank: the fire safety rules (ППБУ 10.14) have it painted on
+//     mobile fuelling units. (The truck in the photograph is in Russia and reads «ОГНЕОПАСНО».)
+//   - «ПІСОК» on the sand box, as on the photographed one («ПЕСОК»).
+// It has no number plate, because any number would be made up.
+//
+// The gauge sits where a driving game keeps what the machine is telling you (bottom right; on a
+// phone top left, clear of the thumbs): a needle over an arc, red at the empty end, and a pump.
+// When fuel is low the pump turns amber and an arrow and a distance point the way to the tanker.
 import * as THREE from 'three';
 import { ICON } from './icons.js';
 
-export const PUMP = { x: 345, z: 6.6, reach: 8, seconds: 9 }; // reach: how near is near enough. seconds: empty to full
+export const PUMP = { x: 392, z: 6.6, reach: 9, seconds: 9 }; // reach: how near is near enough. seconds: empty to full
 const LOW = 0.2;
+const FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 
 const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d')]; };
-const textureOf = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
+const textureOf = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
 
-// The drum's paint, unrolled: across the picture is round the drum, up it is along it. The
-// lettering is stencilled along the drum on the side that faces the track, and again on the other.
-function drumTexture() {
-  const [cv, c] = canvas(1024, 512);
-  c.fillStyle = '#566f4c';
-  c.fillRect(0, 0, 1024, 512);
-  // weather: paler along the top where the sun and rain work, rust weeping from the straps
-  for (let i = 0; i < 900; i++) {
-    c.fillStyle = `rgba(${i % 3 ? '30,38,26' : '150,160,130'},${0.03 + Math.random() * 0.05})`;
-    c.fillRect(Math.random() * 1024, Math.random() * 512, 2 + Math.random() * 30, 1 + Math.random() * 3);
+// The tank's paint, unrolled: across the picture is round the tank, up it is along it. The
+// warning is stencilled along each side (the picture's middle is one side; its edges meet on the other).
+function tankTexture() {
+  const [cv, c] = canvas(2048, 1024);
+  c.fillStyle = '#c4572a';
+  c.fillRect(0, 0, 2048, 1024);
+  // sun-bleached along the top, grime and rust weeping down the sides
+  for (const top of [512, 1536]) { // (the top of the tank is a quarter of the way round from each side)
+    const g = c.createLinearGradient(top - 330, 0, top + 330, 0);
+    g.addColorStop(0, 'rgba(236,170,120,0)'); g.addColorStop(0.5, 'rgba(236,170,120,0.3)'); g.addColorStop(1, 'rgba(236,170,120,0)');
+    c.fillStyle = g;
+    c.fillRect(0, 0, 2048, 1024);
   }
-  for (const v of [100, 412]) {
-    c.fillStyle = '#7a4a2c';
-    c.fillRect(0, v - 8, 1024, 16);
-    for (let x = 0; x < 1024; x += 9) { c.fillStyle = `rgba(122,74,44,${Math.random() * 0.35})`; c.fillRect(x, v, 6, 20 + Math.random() * 60); }
+  for (let i = 0; i < 1600; i++) {
+    c.fillStyle = `rgba(${i % 3 ? '70,30,14' : '240,190,150'},${0.03 + Math.random() * 0.05})`;
+    c.fillRect(Math.random() * 2048, Math.random() * 1024, 3 + Math.random() * 60, 1 + Math.random() * 5);
   }
-  c.fillStyle = '#eee9d6';
+  for (const v of [16, 340, 684, 1008]) { // the welds between the tank's rings
+    c.fillStyle = 'rgba(80,34,16,0.5)';
+    c.fillRect(0, v - 3, 2048, 6);
+    for (let x = 0; x < 2048; x += 13) { c.fillStyle = `rgba(90,40,18,${Math.random() * 0.25})`; c.fillRect(x, v, 9, 30 + Math.random() * 90); }
+  }
+  c.fillStyle = '#2b2320';
   c.textAlign = 'center';
   c.textBaseline = 'middle';
-  // (the picture's middle is the side toward the track; its two edges meet on the far side)
-  for (const u of [512, 0, 1024]) {
+  c.font = `700 118px ${FONT}`;
+  for (const u of [1024, 0, 2048]) {
     c.save();
-    c.translate(u, 256);
-    c.rotate(u === 512 ? -Math.PI / 2 : Math.PI / 2);
-    c.font = '700 38px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
-    c.fillText('ВОГНЕНЕБЕЗПЕЧНО', 0, -30, 300);
-    c.font = '700 54px "Arial Narrow", "Helvetica Neue", Arial, sans-serif';
-    c.fillText('ДП', 0, 34);
+    c.translate(u, 512);
+    c.rotate(u === 1024 ? -Math.PI / 2 : Math.PI / 2);
+    c.fillText('ВОГНЕНЕБЕЗПЕЧНО', 0, 0, 690);
     c.restore();
   }
   return textureOf(cv);
 }
 
-// ISO 7010 P002 (no smoking) and W021 (flammable material), side by side on one plate
-function signsTexture() {
-  const [cv, c] = canvas(512, 256);
-  c.fillStyle = '#e9e7df';
-  c.fillRect(0, 0, 512, 256);
-  // P002: black cigarette with its smoke, on white, in a red ring with a red bar across
-  c.save();
-  c.translate(128, 128);
-  c.fillStyle = '#fff';
-  c.beginPath(); c.arc(0, 0, 104, 0, 7); c.fill();
-  c.fillStyle = '#111';
-  c.fillRect(-62, 6, 96, 20);
-  c.fillRect(40, 6, 8, 20);
-  c.fillRect(54, 6, 8, 20);
-  c.strokeStyle = '#111'; c.lineWidth = 8; c.lineCap = 'round';
-  c.beginPath(); c.moveTo(44, -6); c.bezierCurveTo(44, -28, 14, -22, 16, -46); c.stroke();
-  c.beginPath(); c.moveTo(58, -6); c.bezierCurveTo(60, -32, 30, -30, 34, -58); c.stroke();
-  c.strokeStyle = '#c8102e'; c.lineWidth = 20; c.lineCap = 'butt';
-  c.beginPath(); c.arc(0, 0, 100, 0, 7); c.stroke();
-  c.beginPath(); c.moveTo(-70, -70); c.lineTo(70, 70); c.stroke();
-  c.restore();
-  // W021: black flame on a yellow triangle with a black border
-  c.save();
-  c.translate(384, 136);
-  c.lineJoin = 'round';
-  c.fillStyle = '#f9d616'; c.strokeStyle = '#111'; c.lineWidth = 14;
-  c.beginPath(); c.moveTo(0, -112); c.lineTo(110, 78); c.lineTo(-110, 78); c.closePath(); c.fill(); c.stroke();
-  c.fillStyle = '#111';
-  c.beginPath();
-  c.moveTo(0, -56); c.bezierCurveTo(8, -26, 44, -8, 40, 30); c.bezierCurveTo(38, 54, 18, 62, 0, 62);
-  c.bezierCurveTo(-22, 62, -40, 50, -40, 26); c.bezierCurveTo(-40, 8, -26, 0, -24, -18); c.bezierCurveTo(-14, -6, -12, 6, -8, 10); c.bezierCurveTo(-4, -14, -8, -34, 0, -56);
-  c.fill();
-  c.fillStyle = '#f9d616';
-  c.beginPath(); c.moveTo(2, 12); c.bezierCurveTo(18, 26, 18, 52, 0, 52); c.bezierCurveTo(-16, 52, -16, 34, -6, 26); c.bezierCurveTo(-4, 32, 0, 30, 2, 12); c.fill();
-  c.fillRect(-60, 62, 120, 10);
-  c.fillStyle = '#111';
-  c.fillRect(-52, 62, 104, 6);
-  c.restore();
+function sandTexture() {
+  const [cv, c] = canvas(256, 256);
+  c.fillStyle = '#c4572a';
+  c.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 200; i++) { c.fillStyle = `rgba(70,30,14,${Math.random() * 0.08})`; c.fillRect(Math.random() * 256, Math.random() * 256, 2 + Math.random() * 20, 1 + Math.random() * 3); }
+  c.fillStyle = '#efe8d8';
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.font = `700 62px ${FONT}`;
+  c.fillText('ПІСОК', 128, 70, 220);
   return textureOf(cv);
 }
 
-function buildTank(heightAt) {
+// The tanker. Its own axes: +x the way it faces, +y up, -z its left side (the driver's, and the
+// side with the ladder and the delivery hose).
+function buildTanker(heightAt) {
   const g = new THREE.Group();
   const lambert = (color) => new THREE.MeshLambertMaterial({ color });
-  const paint = lambert('#566f4c'), steel = lambert('#4a4640'), rubber = lambert('#191917'), red = lambert('#b3261a'), sand = lambert('#c9b98a'), wood = lambert('#8a6b45');
+  const blue = lambert('#5d98bd'), orange = lambert('#c4572a'), black = lambert('#1b1a18'), frame = lambert('#2a2826'), glass = lambert('#1d2a30'), pale = lambert('#d9d6c8'), steel = lambert('#77726a'), red = lambert('#b3261a'), amber = lambert('#e08a1a');
   const put = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
-  // the drum, lying on its side along the track, its ends a little domed
-  const drum = put(new THREE.CylinderGeometry(0.62, 0.62, 2.3, 28, 1, true), new THREE.MeshLambertMaterial({ map: drumTexture() }), 0, 2.05, 0);
-  drum.rotation.z = Math.PI / 2;
-  for (const s of [-1, 1]) put(new THREE.SphereGeometry(0.62, 20, 10), paint, s * 1.15, 2.05, 0).scale.set(0.28, 1, 1);
-  put(new THREE.CylinderGeometry(0.09, 0.09, 0.1, 10), steel, 0.5, 2.7, 0); // filler cap
-  // the stand: four legs, splayed, and two rails
-  for (const sx of [-0.85, 0.85]) for (const sz of [-0.5, 0.5]) {
-    const leg = put(new THREE.BoxGeometry(0.07, 1.55, 0.07), steel, sx, 0.74, sz * 1.15);
-    leg.rotation.x = -sz * 0.24;
+  const box = (w, h, d, mat, x, y, z) => put(new THREE.BoxGeometry(w, h, d), mat, x, y, z);
+  const rod = (r, l, mat, x, y, z, axis) => { const m = put(new THREE.CylinderGeometry(r, r, l, 10), mat, x, y, z); if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2; return m; };
+
+  // chassis and wheels (twin tyres behind)
+  for (const z of [-0.42, 0.42]) box(6.1, 0.2, 0.09, frame, -0.2, 0.86, z);
+  const wheel = (x, z, w) => {
+    rod(0.47, w, black, x, 0.47, z, 'z');
+    rod(0.25, w + 0.02, pale, x, 0.47, z, 'z');
+    rod(0.09, w + 0.06, frame, x, 0.47, z, 'z');
+  };
+  for (const s of [-1, 1]) { wheel(2.0, s * 0.86, 0.26); wheel(-1.7, s * 0.8, 0.52); }
+  rod(0.07, 1.7, frame, 2.0, 0.47, 0, 'z');
+  rod(0.1, 1.6, frame, -1.7, 0.47, 0, 'z');
+  box(0.5, 0.36, 0.5, frame, -1.7, 0.5, 0); // the back axle's casing
+  // bonnet, wings, grille, bumper, lamps
+  box(1.25, 0.56, 1.3, blue, 2.6, 1.38, 0);
+  box(1.2, 0.12, 1.1, blue, 2.58, 1.7, 0);
+  for (const s of [-1, 1]) {
+    const wing = put(new THREE.CylinderGeometry(0.62, 0.62, 0.36, 14, 1, false, Math.PI / 2, Math.PI), blue, 2.0, 0.62, s * 0.86);
+    wing.rotation.x = Math.PI / 2;
+    rod(0.11, 0.08, pale, 3.2, 1.2, s * 0.74, 'x'); // headlamp
+    box(0.05, 0.3, 0.02, pale, 0.74, 1.95, s * 1.02); // door mirror's arm
   }
-  for (const sz of [-0.42, 0.42]) put(new THREE.BoxGeometry(2.0, 0.06, 0.06), steel, 0, 1.46, sz);
-  for (const sx of [-0.85, 0.85]) put(new THREE.BoxGeometry(0.05, 0.05, 1.25), steel, sx, 0.5, 0);
-  // the tap under the near end, and the hose looped back up to its hook
-  put(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), steel, -0.95, 1.33, -0.25);
-  const hose = new THREE.CatmullRomCurve3([[-0.95, 1.2, -0.25], [-0.98, 0.5, -0.5], [-0.8, 0.2, -0.75], [-0.5, 0.55, -0.72], [-0.42, 1.25, -0.66], [-0.42, 1.5, -0.64]].map((p) => new THREE.Vector3(...p)));
-  put(new THREE.TubeGeometry(hose, 28, 0.022, 6), rubber, 0, 0, 0);
-  put(new THREE.BoxGeometry(0.05, 0.2, 0.09), steel, -0.42, 1.52, -0.66); // the nozzle on its hook
-  // the two safety signs, on a plate fixed to the stand, facing the track
-  const plate = put(new THREE.PlaneGeometry(0.44, 0.22), new THREE.MeshLambertMaterial({ map: signsTexture() }), 0.45, 1.24, -0.6);
-  plate.rotation.y = Math.PI;
-  plate.rotation.x = 0.24;
-  // an extinguisher on the far leg, and the sand box with its shovel
-  put(new THREE.CylinderGeometry(0.075, 0.075, 0.42, 12), red, 1.02, 0.62, -0.62);
-  put(new THREE.CylinderGeometry(0.03, 0.05, 0.1, 8), steel, 1.02, 0.88, -0.62);
-  put(new THREE.BoxGeometry(0.75, 0.5, 0.55), red, 2.0, 0.25, 0.1);
-  put(new THREE.BoxGeometry(0.69, 0.02, 0.49), sand, 2.0, 0.5, 0.1);
-  const shaft = put(new THREE.CylinderGeometry(0.018, 0.018, 1.1, 6), wood, 2.0, 0.85, 0.2);
-  shaft.rotation.x = 0.3;
-  g.position.set(PUMP.x, heightAt(PUMP.x, PUMP.z) - 0.04, PUMP.z);
-  g.name = 'fuel-tank';
+  box(0.06, 0.5, 1.2, pale, 3.24, 1.3, 0);
+  for (let i = 0; i < 5; i++) box(0.02, 0.05, 1.1, frame, 3.275, 1.14 + i * 0.09, 0);
+  box(0.1, 0.16, 2.1, pale, 3.33, 0.8, 0);
+  // cab: body, the glass let into it, the roof
+  box(1.3, 0.75, 1.92, blue, 1.3, 1.5, 0);
+  box(1.18, 0.62, 1.84, blue, 1.26, 2.18, 0);
+  box(1.3, 0.07, 1.9, blue, 1.26, 2.5, 0);
+  const screen = box(0.04, 0.5, 1.62, glass, 1.87, 2.17, 0);
+  screen.rotation.z = -0.1;
+  for (const s of [-1, 1]) box(0.72, 0.46, 0.03, glass, 1.38, 2.17, s * 0.915);
+  box(0.03, 0.34, 0.9, glass, 0.66, 2.2, 0);
+  for (const s of [-1, 1]) box(0.95, 0.07, 0.24, frame, 1.3, 0.98, s * 1.0); // step
+  rod(0.06, 0.1, amber, 1.0, 2.6, 0, 'y'); // the beacon
+  // behind the cab: the sand box on the driver's side, extinguishers on the other
+  const sandMat = new THREE.MeshLambertMaterial({ map: sandTexture() });
+  put(new THREE.BoxGeometry(0.42, 1.0, 0.62), [orange, orange, orange, orange, sandMat, sandMat], 0.36, 1.46, -0.64);
+  for (const dx of [-0.1, 0.12]) { rod(0.075, 0.5, red, 0.36 + dx, 1.25, 0.72, 'y'); rod(0.03, 0.1, frame, 0.36 + dx, 1.55, 0.72, 'y'); }
+  // the tank: oval in section, on two cradles
+  const tank = put(new THREE.CylinderGeometry(1, 1, 3.5, 40, 1, true), new THREE.MeshLambertMaterial({ map: tankTexture() }), -1.55, 1.7, 0);
+  tank.rotation.z = Math.PI / 2;
+  tank.scale.set(0.62, 1, 0.96);
+  for (const s of [-1, 1]) put(new THREE.SphereGeometry(1, 28, 12), orange, -1.55 + s * 1.75, 1.7, 0).scale.set(0.16, 0.62, 0.96);
+  for (const x of [-0.5, -2.6]) box(0.12, 0.3, 1.5, frame, x, 1.02, 0);
+  // the filler dome with its lid, and the ladder up to it
+  rod(0.36, 0.26, orange, -0.75, 2.4, 0, 'y');
+  rod(0.39, 0.05, orange, -0.75, 2.55, 0, 'y');
+  for (const dx of [-0.2, 0.2]) box(0.035, 1.55, 0.035, orange, -0.75 + dx, 1.62, -1.0);
+  for (let i = 0; i < 5; i++) box(0.4, 0.03, 0.03, orange, -0.75, 0.98 + i * 0.32, -1.0);
+  for (const dx of [-0.2, 0.2]) { const top = box(0.035, 0.035, 0.5, orange, -0.75 + dx, 2.4, -0.78); top.rotation.x = -0.5; }
+  // the hose tubes along each side, the pump's cabinet at the back, wings and flaps over the back wheels
+  for (const s of [-1, 1]) {
+    rod(0.1, 3.5, orange, -1.55, 1.2, s * 0.93, 'x');
+    const arch = put(new THREE.CylinderGeometry(0.62, 0.62, 0.56, 14, 1, true, Math.PI / 2, Math.PI), frame, -1.7, 0.6, s * 0.8);
+    arch.rotation.x = Math.PI / 2;
+    arch.material = new THREE.MeshLambertMaterial({ color: '#2a2826', side: THREE.DoubleSide });
+    box(0.03, 0.5, 0.54, black, -2.36, 0.52, s * 0.8);
+  }
+  box(0.5, 0.75, 1.7, orange, -3.5, 1.3, 0);
+  box(0.08, 0.14, 2.0, frame, -3.78, 0.84, 0);
+  for (const s of [-1, 1]) box(0.03, 0.1, 0.16, red, -3.83, 0.98, s * 0.8); // tail lamps
+  // the delivery hose, out of the cabinet and hung on its hook, the nozzle at the end
+  const hose = new THREE.CatmullRomCurve3([[-3.5, 1.15, -0.86], [-3.5, 0.6, -1.0], [-3.2, 0.25, -1.12], [-2.75, 0.5, -1.1], [-2.62, 1.2, -1.04], [-2.62, 1.42, -1.03]].map((p) => new THREE.Vector3(...p)));
+  put(new THREE.TubeGeometry(hose, 30, 0.024, 6), black, 0, 0, 0);
+  box(0.05, 0.2, 0.09, steel, -2.62, 1.46, -1.04);
+  // and the chain that trails on the ground to earth it
+  box(0.015, 0.82, 0.015, steel, -3.7, 0.4, 0.3).rotation.z = 0.12;
+
+  g.position.set(PUMP.x, heightAt(PUMP.x, PUMP.z) - 0.03, PUMP.z);
+  g.name = 'fuel-tanker';
   return g;
 }
 
@@ -166,9 +185,8 @@ body:has(.sf-book.on) .sf-fuel { visibility: hidden; }
 `;
 
 export function createFuel(scene, { heightAt, addObstacle }) {
-  scene.add(buildTank(heightAt));
-  addObstacle(PUMP.x, PUMP.z, 1.25);
-  addObstacle(PUMP.x + 2, PUMP.z + 0.1, 0.5);
+  scene.add(buildTanker(heightAt));
+  for (let x = -3.1; x <= 2.7; x += 1.16) addObstacle(PUMP.x + x, PUMP.z, 1.2); // its length, as a row of discs
 
   const style = document.createElement('style');
   style.textContent = CSS;
@@ -205,7 +223,7 @@ export function createFuel(scene, { heightAt, addObstacle }) {
       el.setAttribute('aria-valuenow', Math.round(shown * 100));
     }
     if (low && !filling) {
-      // which way the tank is, as the camera sees it: up the screen is straight ahead
+      // which way the tanker is, as the camera sees it: up the screen is straight ahead
       camera.getWorldDirection(fwd);
       const turn = Math.atan2(dx * -fwd.z + dz * fwd.x, dx * fwd.x + dz * fwd.z);
       arrow.style.transform = `rotate(${turn.toFixed(2)}rad)`;

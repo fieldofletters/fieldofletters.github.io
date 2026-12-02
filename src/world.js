@@ -21,6 +21,11 @@ export const SITE = {
 export const FIELD = { x0: -380, x1: 330, z0: -230, z1: 250 };
 export const TRACK_HALF = 1.45; // bare wheel ruts
 export const VERGE_HALF = 2.3; // grassy margin before the first plants
+// The track runs a little way out of the field at each end. At the east end it goes on across a
+// hay meadow that lies between the field and the wood (the satellite sees a third to two thirds
+// of that ground as grass): far enough from any crop for a fuel tanker to stand.
+export const TRACK = { x0: FIELD.x0 - 30, x1: FIELD.x1 + 76 };
+export const HAY = { x: 398, z: 0, hx: 46, hz: 54 }; // the meadow: its middle, and half its size each way
 
 // Agronomy (typical Ukrainian oilseed crop): 70 cm rows, ~50 000 plants / ha.
 export const ROW_SPACING = 0.7;

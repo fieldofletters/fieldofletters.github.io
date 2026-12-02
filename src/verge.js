@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { CELLS, cellUV } from './atlas.js';
 import { Geo } from './vegetation.js';
-import { heightAt, hash2, FIELD, TRACK_HALF, VERGE_HALF } from './world.js';
+import { heightAt, hash2, TRACK, TRACK_HALF, VERGE_HALF } from './world.js';
 
 function tuftGeometry() {
   const g = new Geo();
@@ -37,7 +37,7 @@ function flowerGeometry(tint, n, size) {
 
 // Grass and wayside flowers along the farm track.
 export function buildVerge(scene, material) {
-  const x0 = FIELD.x0 - 30, x1 = FIELD.x1 + 30;
+  const x0 = TRACK.x0, x1 = TRACK.x1;
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const up = new THREE.Vector3(0, 1, 0);
