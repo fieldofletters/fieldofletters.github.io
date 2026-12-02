@@ -608,7 +608,7 @@ function frame() {
   treeCounts.update(camera);
   meadow.update(camera);
   clouds?.update(t, camera, sunDir, light);
-  wildlife.update(dt, t, focus, camera, ts, calm);
+  wildlife.update(dt, t, focus, camera, ts, calm, rhythm);
   nightSky.update(t, light.night, camera.position, focus, heightAt(focus.x, focus.z));
 
   if (audio) {

@@ -481,6 +481,13 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
   const R = (a, b) => a + (b - a) * rnd();
   const spots = [];
   const addSpot = (id, kind, name, position, radius) => spots.push({ id, kind, name, position, radius });
+  // Not every creature is out at every hour. Those that are not are put away far underground,
+  // where nothing draws them and the notebook does not come across them. (The bumblebee and the
+  // honeybee the notebook's pages point at are the last bees to go in and the first out; of the
+  // butterflies, the swallowtail.)
+  const GONE = -1000;
+  let about = { bees: 1, butterflies: 1 };
+  const away = (i, n, share) => (i + 0.5) / n > share;
 
   const bodyMat = posed(new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }));
   const bodyDepth = posed(new THREE.MeshDepthMaterial({ side: THREE.DoubleSide }), { depth: true });
@@ -551,6 +558,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
     const ahead = aheadYaw();
     for (let i = 0; i < bfs.length; i++) {
       const b = bfs[i], sp = b.sp, p = b.pos;
+      if (away(bfs.length - 1 - i, bfs.length, about.butterflies)) { b.born = false; bFlock.place(i, p.x, (p.y = GONE), p.z, 0, 0, 0, 0.001); continue; }
       let d = Math.hypot(p.x - focus.x, p.z - focus.z);
       if (!b.born || d > 42) {
         ring(focus, b.born ? 24 : 4, b.born ? 36 : 34, p, b.born ? ahead : null, 1.9);
@@ -630,6 +638,7 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
     const cx = cam.x + (focus.x - cam.x) * 0.7, cz = cam.z + (focus.z - cam.z) * 0.7;
     for (let i = 0; i < bees.length; i++) {
       const b = bees[i], p = b.pos;
+      if (away(i, bees.length, about.bees)) { b.born = false; beeFlock.place(i, p.x, (p.y = GONE), p.z, 0, 0, 0, 0.001); continue; }
       b.tm -= dt;
       const far = Math.hypot(b.st.x - cx, b.st.z - cz) > 11;
       if (!b.born || far || (!b.fly && b.tm <= 0) || inBody(b.st, 0.4)) {
@@ -994,8 +1003,10 @@ export function createWildlife(scene, { heightAt, inField, FIELD, sunDir }) {
 
   void sunDir; // lighting comes from the scene's own sun; nothing here needs the direction yet
 
-  function update(dt, t, focus, camera, body, quiet = 0) {
+  // hours: what share of the bees and of the butterflies is about at this hour (daycycle.js)
+  function update(dt, t, focus, camera, body, quiet = 0, hours = null) {
     calm = quiet;
+    if (hours) about = hours;
     if (body) {
       T.x = body.x; T.y = body.y; T.z = body.z;
       T.c = Math.cos(body.heading); T.s = Math.sin(body.heading);
