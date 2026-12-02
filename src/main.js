@@ -535,7 +535,9 @@ function frame() {
   windUniforms.uDay.value.set(rhythm.wind, rhythm.limp);
   tractor.setLights?.(light.night > 0.15);
 
-  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space'), running: engineOn }, t);
+  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space'), running: engineOn, burning: started && !paused,
+    // the road range: Shift, or the stick pushed right out
+    fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2) }, t);
   const atRest = !engineOn && Math.abs(tractor.state.speed) < 0.05;
   if (!paused) quietFor = atRest ? quietFor + dt : 0;
   tellOfQuiet(dt);
@@ -614,11 +616,12 @@ function frame() {
   if (audio) {
     audio.setWind(gustAt(camera.position.x, camera.position.z, t) * rhythm.wind);
     audio.setTimeOfDay?.(light.dusk);
-    audio.setEngine(engineOn, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.25, Math.abs(f));
-    if (!paused) engineSound?.set(engineOn, Math.min(1, Math.abs(ts.speed) / 8.5 + Math.abs(f) * 0.2), Math.abs(f));
+    // (revs, and how hard it is pulling, are the tractor's own account of its engine: tractor.js)
+    audio.setEngine(engineOn, ts.revs, Math.max(ts.torque, ts.effort));
+    if (!paused) engineSound?.set(engineOn, ts.revs, Math.max(ts.torque, ts.effort));
     audio.setCrop?.(paused ? 0 : cropMet);
     // what the tyres are rolling on
-    audio.setTyres?.(groundAt(tx, tz), paused ? 0 : Math.min(1, Math.abs(ts.speed) / 7));
+    audio.setTyres?.(groundAt(tx, tz), paused ? 0 : Math.min(1, Math.abs(ts.speed) / 9));
     if (!paused && fieldSound) {
       fieldSound.setCalm(calm);
       fieldSound.update(camera, focus, { dusk: light.dusk, hour });

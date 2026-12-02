@@ -1368,7 +1368,7 @@ export function buildTractor(renderer) {
   let dNext = 0, sNext = 0, smokeAcc = 0;
 
   const s = {
-    x: 46, z: 0, heading: Math.PI / 2, speed: 0, steer: 0,
+    x: 46, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, fuel: 1, revs: 0, torque: 0, effort: 0,
     yawRate: 0, y: 0, pitch: 0, roll: 0, vy: 0, vPitch: 0, vRoll: 0, spin: 0, inCrop: false,
   };
   s.y = heightAt(s.x, s.z);
@@ -1407,14 +1407,29 @@ export function buildTractor(renderer) {
     dt = clamp(Number.isFinite(dt) ? dt : 0, 0, 0.05);
     const thr = clamp(input.throttle || 0, -1, 1);
     const steerIn = clamp(input.steer || 0, -1, 1);
-    // drive train
-    const maxF = 8.5, maxR = 3.2;
+    // drive train. In its working range the tractor is governed to 8.5 m/s; `fast` (0..1) shifts
+    // it up into the road range, 12.5. (Drag holds it well short of either: measured, 6.6 on the
+    // track and 5.7 in the crop, and 8.9 and 7.9 in the road range.)
+    const fast = clamp(input.fast || 0, 0, 1);
+    const maxF = 8.5 + 4 * fast, maxR = 3.2;
     const [cx, cz] = toWorld(0, -WHEELBASE / 2);
     s.inCrop = inField(cx, cz);
     const v0 = s.speed;
     let acc = 0;
     if (thr > 0) acc = s.speed < -0.05 ? 5 * thr : 2.4 * thr * (1 - Math.max(0, s.speed) / maxF);
     else if (thr < 0) acc = s.speed > 0.05 ? 5 * thr : 1.8 * thr * (1 - Math.max(0, -s.speed) / maxR);
+    // What the engine is doing, for everything that has to agree about it (the sound, the
+    // exhaust, the fuel): revs 0..1 idle to flat out, torque 0..1 how hard it is pulling, and
+    // effort 0..1, the rate it is burning fuel at. Pulling away is all torque and few revs;
+    // holding a speed is mostly revs, and in the road range a good deal more of them.
+    const running = !!input.running;
+    s.revs = running ? clamp(Math.abs(s.speed) / 9.6 + 0.1 * Math.abs(thr), 0, 1) : 0;
+    s.torque = running ? clamp(Math.abs(acc) / 2.4, 0, 1) : 0;
+    const burn = 0.04 + 0.5 * s.torque * (0.2 + 0.8 * s.revs) + (thr !== 0 ? 0.46 * s.revs * s.revs * s.revs : 0);
+    s.effort = running ? Math.min(1, burn / 0.62) : 0;
+    // A tank is 15 minutes flat out in the road range (8 km: twice out to the far corner of the
+    // map and back), about 27 at the working pace, and some four hours ticking over.
+    if (running && input.burning) s.fuel = Math.max(0, s.fuel - (burn / 558) * dt);
     // slopes: taken from the lie of the land, not the clods under the wheels
     const [fx, fz] = toWorld(0, -WHEELBASE);
     const slope = clamp((heightAt(fx, fz) - heightAt(s.x, s.z)) / WHEELBASE, -0.35, 0.35);
