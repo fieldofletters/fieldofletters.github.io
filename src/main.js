@@ -21,7 +21,8 @@ import { createClouds } from './clouds.js';
 import { DAY, lightingAt, rhythmAt, advance, clockText } from './daycycle.js';
 import { createSunDial } from './sundial.js';
 import { ICON, sign } from './icons.js';
-import { pushOut } from './obstacles.js';
+import { createFuel, PUMP } from './fuel.js';
+import { pushOut, addObstacle } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
 import { createMirrors } from './mirrors.js';
@@ -136,6 +137,7 @@ const meadow = createMeadow(scene, vegetation, { quality: Math.min(quality, 1) *
 const tractor = buildTractor(renderer);
 scene.add(tractor.root, tractor.dust);
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir });
+const fuel = createFuel(scene, { heightAt, addObstacle });
 // What is underfoot at (x, z): the dry track, grass, worked soil, the wood's floor or the stream.
 const groundAt = (x, z) => {
   const kind = landAt(x, z).kind;
@@ -423,8 +425,24 @@ const tellOfQuiet = (dt) => {
   store.set('sf-told', '1');
   notebook.say(coarse ? sign('The power button switches the engine off, to listen', ICON.power, ICON.then, ICON.ear) : sign('E switches the engine off, to listen', 'E', ICON.power, ICON.then, ICON.ear), null, 9);
 };
+// Out of fuel, the engine will not start: asked to, the tractor is fetched back to the tank
+// instead (the screen goes dark for the tow), where it fills as it stands.
+let towing = false;
+const tow = () => {
+  if (towing) return;
+  towing = true;
+  fade.style.opacity = 1;
+  setTimeout(() => {
+    Object.assign(tractor.state, { x: PUMP.x - 1.5, z: 0, heading: Math.PI / 2, speed: 0, steer: 0 });
+    state.yaw = tractor.state.heading;
+    state.cab = false;
+    fade.style.opacity = 0;
+    towing = false;
+  }, 950);
+};
 const toggleEngine = () => {
   if (paused) return;
+  if (!engineOn && tractor.state.fuel <= 0) return tow();
   engineOn = !engineOn;
   if (!told) store.set('sf-told', '1');
   told = true;
@@ -506,7 +524,9 @@ function frame() {
   const ti = touchUI.input;
   const asked = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0) + ti.throttle));
   const f = engineOn ? asked : 0;
-  if (!engineOn && asked !== 0) notebook.say(coarse ? sign('The engine is off. The glowing button starts it', ICON.power) : sign('The engine is off. E starts it', 'E', ICON.power), null, 2.5);
+  if (!engineOn && asked !== 0) notebook.say(tractor.state.fuel <= 0
+    ? (coarse ? sign('Out of fuel. The glowing button has the tractor towed to the tank', ICON.power, ICON.then, ICON.pump) : sign('Out of fuel. E has the tractor towed to the tank', 'E', ICON.then, ICON.pump))
+    : (coarse ? sign('The engine is off. The glowing button starts it', ICON.power) : sign('The engine is off. E starts it', 'E', ICON.power)), null, 2.5);
   const r = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) - ti.steer));
   const ts = tractor.state;
 
@@ -538,6 +558,16 @@ function frame() {
   tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space'), running: engineOn, burning: started && !paused,
     // the road range: Shift, or the stick pushed right out
     fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2) }, t);
+  // fuel: the gauge, filling up beside the tank, and the engine dying when there is none
+  const tank = fuel.update(dt, ts, camera, started && !paused && !afloat);
+  if (tank.filling) notebook.say(sign('Filling up', ICON.pump), ts.fuel, 0.4);
+  if (engineOn && tank.empty) {
+    engineOn = false;
+    ts.vPitch += 0.2; // it coughs, shudders and stops
+    ts.vRoll -= 0.16;
+    touchUI.setEngine(false);
+    notebook.say(coarse ? sign('Out of fuel. The glowing button has the tractor towed to the tank', ICON.pump, ICON.then, ICON.power) : sign('Out of fuel. E has the tractor towed to the tank', ICON.pump, ICON.then, 'E'), null, 8);
+  }
   const atRest = !engineOn && Math.abs(tractor.state.speed) < 0.05;
   if (!paused) quietFor = atRest ? quietFor + dt : 0;
   tellOfQuiet(dt);
@@ -677,4 +707,4 @@ function frame() {
 nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { fuel, PUMP, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

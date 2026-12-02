@@ -311,6 +311,7 @@ function makeTextures(aniso) {
       }
       // 4-5 instrument panel: two dials and a row of tell-tales
       cell(4, glow ? '#000' : '#191a1b', 2);
+      // (ang null: no needle is painted on. That dial is the fuel gauge, and has a real one: see fuelNeedle)
       const dial = (cx, cy, r, ang) => {
         c.fillStyle = glow ? '#1d2a1c' : '#d9d5c2';
         c.beginPath();
@@ -328,8 +329,11 @@ function makeTextures(aniso) {
         c.strokeStyle = glow ? '#ff7a3a' : '#b3261a';
         c.lineWidth = 2;
         c.beginPath();
-        c.moveTo(cx, cy);
-        c.lineTo(cx + Math.cos(ang) * r * 0.8, cy + Math.sin(ang) * r * 0.8);
+        if (ang === null) c.arc(cx, cy, r * 0.82, Math.PI * 0.8, Math.PI * 1.02); // the empty end, in red
+        else {
+          c.moveTo(cx, cy);
+          c.lineTo(cx + Math.cos(ang) * r * 0.8, cy + Math.sin(ang) * r * 0.8);
+        }
         c.stroke();
         c.strokeStyle = glow ? '#3a4a36' : '#8b8d86';
         c.lineWidth = 2;
@@ -339,7 +343,7 @@ function makeTextures(aniso) {
       };
       dial(256 + 30, 32, 24, 3.6);
       dial(256 + 84, 26, 17, 4.4);
-      dial(256 + 112, 48, 10, 3.2);
+      dial(256 + 112, 48, 10, null);
       [['#d23a2a', '#ff4630'], ['#3f9a46', '#52e060'], ['#d9a52a', '#ffc232']].forEach(([a, b], k) => {
         c.fillStyle = glow ? (k === 1 ? b : '#150a05') : a;
         c.beginPath();
@@ -1285,6 +1289,18 @@ export function buildTractor(renderer) {
   mk(false, -FRONT_TRACK / 2, -WHEELBASE);
   mk(false, FRONT_TRACK / 2, -WHEELBASE);
 
+  // The fuel gauge's needle: the small dial at the right of the instrument panel, the one the
+  // steering wheel does not hide (painted at 112, 48 of its 128 x 64 picture, which is a 0.34 x 0.15 m plane tipped back 0.45 rad). It sweeps the dial's
+  // 252 degrees, from lower left (empty) over the top to lower right (full).
+  const fuelNeedle = new THREE.Mesh(new THREE.PlaneGeometry(0.022, 0.0032).translate(0.008, 0, 0), new THREE.MeshBasicMaterial({ color: '#d0301c' }));
+  {
+    const px = (112 / 128 - 0.5) * 0.34, py = (0.5 - 48 / 64) * 0.15, pivot = new THREE.Object3D();
+    pivot.position.set(px, 1.665 + py * Math.cos(0.45) + 0.003 * Math.sin(0.45), ZF + 0.248 - py * Math.sin(0.45) + 0.003 * Math.cos(0.45));
+    pivot.rotation.x = -0.45;
+    pivot.add(fuelNeedle);
+    body.add(pivot);
+  }
+
   const seat = new THREE.Object3D(); // driver's eye point
   seat.position.set(0, 2.27, -0.05);
   body.add(seat);
@@ -1537,6 +1553,8 @@ export function buildTractor(renderer) {
     stepSpr(an.mirR, 0, 340, 11, dt, ay * 0.3 - s.vRoll * 12);
     bones.mirL.rotation.set(0, clamp(an.mirL.x, -0.04, 0.04) + Math.sin(t * 82) * idle * 3, 0);
     bones.mirR.rotation.set(0, clamp(an.mirR.x, -0.04, 0.04) + Math.sin(t * 82 + 2) * idle * 3, 0);
+
+    fuelNeedle.rotation.z = -Math.PI * (0.8 + 1.4 * s.fuel);
 
     // ---- particles
     // dust: only the rear wheels on the bare ruts, and only once they are moving briskly
