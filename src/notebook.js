@@ -4,6 +4,7 @@
 // written. Animals are entered when they are watched for a moment, engine or no engine. One
 // page per species, whether it was heard, seen or both; pages are kept between visits.
 import clips from './data/sounds.json';
+import { ICON, sign, SIGN_CSS } from './icons.js';
 
 // Ukrainian names are the titles of the species' articles in Ukrainian Wikipedia.
 // (The meadow grasshopper has no article there, so it carries only the family word.)
@@ -47,7 +48,8 @@ const CSS = `
 .sf-ear { position: fixed; left: 0; right: 0; bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px)); text-align: center; pointer-events: none; z-index: 1;
   color: #f7f0dc; font: italic 1rem/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75); opacity: 0; transition: opacity 0.8s ease; padding: 0 1rem; }
 .sf-ear.on { opacity: 1; }
-.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 0.02em; }
+.sf-ear .sf-sign { margin-right: 0.5rem; }
+${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 0.02em; }
 .sf-ear i { display: block; width: 7rem; height: 1px; margin: 0.45rem auto 0; background: rgba(247, 240, 220, 0.25); }
 .sf-ear i::after { content: ''; display: block; height: 1px; width: var(--p, 0%); background: #f6c20a; }
 @media (pointer: coarse) { .sf-ear { bottom: auto; top: calc(3.2rem + env(safe-area-inset-top, 0px)); } }
@@ -161,7 +163,7 @@ export function createNotebook({ store, clockText, onWrite }) {
     pages[page.id] = { ...(pages[page.id] || {}), [how]: entry };
     save();
     fresh = page.id;
-    say(`<b lang="uk">${page.uk}</b> · ${page.en}<br>${how === 'heard' ? 'heard' : 'seen'}, and written in the notebook`, null, 6);
+    say(`${sign(`${how === 'heard' ? 'Heard' : 'Seen'}, and written in the notebook`, how === 'heard' ? ICON.ear : ICON.eye, ICON.then, ICON.book)} <b lang="uk">${page.uk}</b> · ${page.en}`, null, 6);
     onWrite?.(page, how, first);
     if (open) render();
   };
@@ -228,8 +230,8 @@ export function createNotebook({ store, clockText, onWrite }) {
     }
 
     if (wallNow < earUntil) return;
-    if (listening && target) say('listening…', held / HOLD_HEAR);
-    else if (listening && quietFor < 14) say(quietFor < 5 ? 'The engine ticks as it cools.' : 'Turn toward a sound and keep still.');
+    if (listening && target) say(sign('Listening', ICON.ear), held / HOLD_HEAR);
+    else if (listening && quietFor > 4 && quietFor < 14) say(sign('Turn toward a sound and keep still', ICON.look, ICON.then, ICON.ear));
     else say('');
   }
 

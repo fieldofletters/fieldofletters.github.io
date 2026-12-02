@@ -20,6 +20,7 @@ import { createMeadow } from './meadow.js';
 import { createClouds } from './clouds.js';
 import { DAY, lightingAt, rhythmAt, advance, clockText } from './daycycle.js';
 import { createSunDial } from './sundial.js';
+import { ICON, sign } from './icons.js';
 import { pushOut } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
@@ -250,7 +251,7 @@ function setPaused(p) {
   touchUI.setVisible(!p);
   if (!p) showHint();
   if (!p && overheard.length) {
-    notebook.say(`While you were away: ${overheard.map((pg) => `<b lang="uk">${pg.uk}</b>`).join(', ')}`, null, 9);
+    notebook.say(`${sign('Heard while you were away, and written in the notebook', ICON.ear, ICON.then, ICON.book)} ${overheard.map((pg) => `<b lang="uk">${pg.uk}</b>`).join(', ')}`, null, 9);
     overheard.length = 0;
   }
 }
@@ -420,7 +421,7 @@ const tellOfQuiet = (dt) => {
   if ((drove += dt) < 70) return;
   told = true;
   store.set('sf-told', '1');
-  notebook.say(coarse ? 'The power button switches the engine off, to listen.' : 'Press E to switch the engine off, and listen.', null, 9);
+  notebook.say(coarse ? sign('The power button switches the engine off, to listen', ICON.power, ICON.then, ICON.ear) : sign('E switches the engine off, to listen', 'E', ICON.power, ICON.then, ICON.ear), null, 9);
 };
 const toggleEngine = () => {
   if (paused) return;
@@ -505,7 +506,7 @@ function frame() {
   const ti = touchUI.input;
   const asked = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyW', 'ArrowUp') ? 1 : 0) - (down('KeyS', 'ArrowDown') ? 1 : 0) + ti.throttle));
   const f = engineOn ? asked : 0;
-  if (!engineOn && asked !== 0) notebook.say(coarse ? 'The engine is off. The glowing button starts it.' : 'The engine is off. Press E to start it.', null, 2.5);
+  if (!engineOn && asked !== 0) notebook.say(coarse ? sign('The engine is off. The glowing button starts it', ICON.power) : sign('The engine is off. E starts it', 'E', ICON.power), null, 2.5);
   const r = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) - ti.steer));
   const ts = tractor.state;
 
