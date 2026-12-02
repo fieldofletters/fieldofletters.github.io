@@ -1,0 +1,21 @@
+# Dependency updates, weekly. Minor and patch updates arrive as one grouped pull request per
+# ecosystem and are merged by themselves once the checks pass (see workflows/dependabot.yml);
+# major updates arrive singly and wait for a person.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+        # three.js numbers every release 0.x: a "minor" update there is a breaking one
+        exclude-patterns: [three]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]

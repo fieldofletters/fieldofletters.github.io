@@ -1,0 +1,24 @@
+name: Check
+
+# Every pull request is built, and the built game is opened in a real browser: it has to start,
+# draw frames and take a key press without an error. This is the check a pull request must pass
+# before it can be merged, which is what makes it safe to merge dependency updates unattended.
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run smoke
