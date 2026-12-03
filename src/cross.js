@@ -42,29 +42,35 @@ export function createCross(scene, { heightAt, addObstacle }) {
     new THREE.SphereGeometry(0.042, 8, 6).translate(0.012, ARM - 0.02, 0.006),
   ]), gilt, 0, 0, T / 2 + 0.02);
   // flowers at the foot (the plastic kind, that last): a wreath and two bunches
-  const wreath = [];
+  // (the wreath stands on the top step and leans on the shaft; the bunches lie on the step below)
+  const wreath = [], WY = 1.065 + 0.2, WZ = T / 2 + 0.04;
   const COL = ['#c8262a', '#e7c531', '#e9e6dc', '#c8262a', '#d9658f'];
   for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2, b = new THREE.SphereGeometry(0.045, 6, 5);
-    b.translate(Math.cos(a) * 0.17, 1.2 + Math.sin(a) * 0.17, 0.31);
+    const a = (i / 16) * Math.PI * 2, b = new THREE.SphereGeometry(0.04, 6, 5);
+    b.translate(Math.cos(a) * 0.17, WY + Math.sin(a) * 0.17, WZ + 0.02);
     wreath.push([b, i % COL.length]);
   }
   for (const [bx, by] of [[-0.3, 0.6], [0.3, 0.6]]) for (let i = 0; i < 7; i++) {
-    const b = new THREE.SphereGeometry(0.05, 6, 5);
-    b.translate(bx + Math.sin(i * 2.4) * 0.09, by + 0.05 + (i % 3) * 0.06, 0.34 + Math.cos(i * 2.4) * 0.07);
+    const b = new THREE.SphereGeometry(0.042, 6, 5);
+    b.translate(bx * 0.6 + Math.sin(i * 2.4) * 0.08, 0.57 + (i % 3) * 0.055, 0.35 + Math.cos(i * 2.4) * 0.035);
     wreath.push([b, (i + 1) % COL.length]);
   }
   COL.forEach((c, k) => { const list = wreath.filter((w) => w[1] === k).map((w) => w[0]); if (list.length) put(mergeGeometries(list), lambert(c)); });
-  put(new THREE.TorusGeometry(0.17, 0.035, 5, 16), lambert('#2f5a2a'), 0, 1.2, 0.29);
+  put(new THREE.TorusGeometry(0.17, 0.035, 5, 16), lambert('#2f5a2a'), 0, WY, WZ);
   // the railing: four posts, two rails a side, pickets with pointed tops; a gap in front for the gate
   const R = 1.25, rail = [];
   for (const sx of [-1, 1]) for (const sz of [-1, 1]) { rail.push(box(0.06, 1.05, 0.06, sx * R, 0.525, sz * R)); const cap = new THREE.ConeGeometry(0.05, 0.1, 4); cap.translate(sx * R, 1.1, sz * R); rail.push(cap); }
   for (let side = 0; side < 4; side++) {
     const along = side % 2 === 0, at = side < 2 ? -R : R;
-    for (const y of [0.3, 0.82]) rail.push(along ? box(R * 2, 0.035, 0.035, 0, y, at) : box(0.035, 0.035, R * 2, at, y, 0));
+    const GATE = 0.34; // half the way in, on the side toward the track
+    for (const y of [0.3, 0.82]) {
+      if (side === 2) for (const e of [-1, 1]) rail.push(box(R - GATE, 0.035, 0.035, e * (R + GATE) / 2, y, at));
+      else rail.push(along ? box(R * 2, 0.035, 0.035, 0, y, at) : box(0.035, 0.035, R * 2, at, y, 0));
+    }
+    if (side === 2) for (const e of [-1, 1]) rail.push(box(0.05, 0.98, 0.05, e * GATE, 0.49, at)); // gateposts
     for (let k = 1; k < 14; k++) {
       const u = -R + (k / 14) * R * 2;
-      if (side === 2 && Math.abs(u) < 0.3) continue; // the way in, toward the track
+      if (side === 2 && Math.abs(u) < GATE + 0.02) continue; // the way in, toward the track
       rail.push(along ? box(0.022, 0.8, 0.022, u, 0.56, at) : box(0.022, 0.8, 0.022, at, 0.56, u));
     }
   }

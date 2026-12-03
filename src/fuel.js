@@ -95,12 +95,15 @@ function buildTanker(heightAt) {
   const rod = (r, l, mat, x, y, z, axis) => { const m = put(new THREE.CylinderGeometry(r, r, l, 10), mat, x, y, z); if (axis === 'x') m.rotation.z = Math.PI / 2; if (axis === 'z') m.rotation.x = Math.PI / 2; return m; };
 
   const archMat = new THREE.MeshLambertMaterial({ color: '#2a2826', side: THREE.DoubleSide });
+  const wingMat = new THREE.MeshLambertMaterial({ color: '#5d98bd', side: THREE.DoubleSide });
   // chassis and wheels (twin tyres behind)
   for (const z of [-0.42, 0.42]) box(6.1, 0.2, 0.09, frame, -0.2, 0.86, z);
   const wheel = (x, z, w) => {
-    rod(0.47, w, black, x, 0.47, z, 'z');
-    rod(0.25, w + 0.02, pale, x, 0.47, z, 'z');
-    rod(0.09, w + 0.06, frame, x, 0.47, z, 'z');
+    // (round enough to read as a tyre from the cab: 22 sides, not the 10 of a pipe)
+    const disc = (r, l, mat) => { put(new THREE.CylinderGeometry(r, r, l, 22), mat, x, 0.47, z).rotation.x = Math.PI / 2; };
+    disc(0.47, w, black);
+    disc(0.25, w + 0.02, pale);
+    disc(0.09, w + 0.06, frame);
   };
   for (const s of [-1, 1]) { wheel(2.0, s * 0.86, 0.26); wheel(-1.7, s * 0.8, 0.52); }
   rod(0.07, 1.7, frame, 2.0, 0.47, 0, 'z');
@@ -109,8 +112,10 @@ function buildTanker(heightAt) {
   // bonnet, wings, grille, bumper, lamps
   box(1.25, 0.56, 1.3, blue, 2.6, 1.38, 0);
   box(1.2, 0.12, 1.1, blue, 2.58, 1.7, 0);
+  box(1.2, 0.3, 1.3, blue, 2.58, 0.96, 0); // the bonnet's sides come down to the wings
   for (const s of [-1, 1]) {
-    const wing = put(new THREE.CylinderGeometry(0.62, 0.62, 0.36, 14, 1, false, Math.PI / 2, Math.PI), blue, 2.0, 0.62, s * 0.86);
+    // the wing is a hoop of sheet steel over the wheel, open beneath so the wheel shows in its arch
+    const wing = put(new THREE.CylinderGeometry(0.62, 0.62, 0.4, 18, 1, true, Math.PI / 2, Math.PI), wingMat, 2.0, 0.56, s * 0.86);
     wing.rotation.x = Math.PI / 2;
     rod(0.11, 0.08, pale, 3.2, 1.2, s * 0.74, 'x'); // headlamp
     box(0.05, 0.3, 0.02, pale, 0.74, 1.95, s * 1.02); // door mirror's arm
