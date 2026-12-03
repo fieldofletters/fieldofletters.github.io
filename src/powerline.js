@@ -50,6 +50,7 @@ function poleParts() {
   const concrete = [], steel = [], china = [];
   const H = LINE.top;
   // the post: 280 mm across the line and 190 along it at the ground, tapering a fifth toward the head
+  // (it is built from 0.3 m under the ground to the head, so a pole on a slope shows no gap at its foot)
   const post = new THREE.CylinderGeometry(Math.SQRT1_2, Math.SQRT1_2, H + 0.3, 4, 1);
   post.rotateY(Math.PI / 4);
   const pp = post.attributes.position;
@@ -87,7 +88,7 @@ export function createPowerLine(scene) {
   const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.atan2(nx, nz) - Math.PI / 2), one = new THREE.Vector3(1, 1, 1);
   parts.forEach((geo, i) => {
     const mesh = new THREE.InstancedMesh(geo, mats[i], poles.length);
-    poles.forEach((p, k) => mesh.setMatrixAt(k, m.compose(new THREE.Vector3(p.x, p.y - 0.3, p.z), q, one)));
+    poles.forEach((p, k) => mesh.setMatrixAt(k, m.compose(new THREE.Vector3(p.x, p.y, p.z), q, one)));
     mesh.castShadow = i < 2;
     mesh.receiveShadow = true;
     mesh.frustumCulled = false;
