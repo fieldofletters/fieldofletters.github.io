@@ -90,11 +90,101 @@
   "licence": "CC BY-SA 4.0"
  },
  {
+  "id": "s",
+  "letter": "Сс",
+  "file": "s.mp3",
+  "lufs": -17,
+  "seconds": 0.58,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "u",
+  "letter": "Уу",
+  "file": "u.mp3",
+  "lufs": -14.3,
+  "seconds": 0.65,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "kh",
+  "letter": "Хх",
+  "file": "kh.mp3",
+  "lufs": -17.1,
+  "seconds": 0.58,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
   "id": "b",
   "letter": "Бб",
   "file": "b.mp3",
   "lufs": -17.1,
   "seconds": 0.61,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "d",
+  "letter": "Дд",
+  "file": "d.mp3",
+  "lufs": -16.7,
+  "seconds": 0.61,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "h",
+  "letter": "Гг",
+  "file": "h.mp3",
+  "lufs": -19.9,
+  "seconds": 0.43,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "g",
+  "letter": "Ґґ",
+  "file": "g.mp3",
+  "lufs": -20.2,
+  "seconds": 0.84,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "z",
+  "letter": "Зз",
+  "file": "z.mp3",
+  "lufs": -20.2,
+  "seconds": 0.63,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "l",
+  "letter": "Лл",
+  "file": "l.mp3",
+  "lufs": -15.4,
+  "seconds": 0.57,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "p",
+  "letter": "Пп",
+  "file": "p.mp3",
+  "lufs": -16.2,
+  "seconds": 0.49,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "f",
+  "letter": "Фф",
+  "file": "f.mp3",
+  "lufs": -16.6,
+  "seconds": 0.36,
   "author": "Tabrus",
   "licence": "CC BY-SA 4.0"
  },
