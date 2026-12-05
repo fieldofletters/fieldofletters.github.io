@@ -7,7 +7,8 @@
   "latin": "Alauda arvensis",
   "author": "Marie-Lan Taÿ Pamart",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -18.3
  },
  {
   "id": "quail",
@@ -17,7 +18,8 @@
   "latin": "Coturnix coturnix",
   "author": "British Library",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -29.1
  },
  {
   "id": "yellowhammer",
@@ -27,7 +29,8 @@
   "latin": "Emberiza citrinella",
   "author": "Benoît Van Hecke",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -22.5
  },
  {
   "id": "songbird",
@@ -37,7 +40,8 @@
   "latin": "Emberiza calandra",
   "author": "British Library",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -17.7
  },
  {
   "id": "oriole",
@@ -47,7 +51,8 @@
   "latin": "Oriolus oriolus",
   "author": "Alexander Kürthy",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -25.1
  },
  {
   "id": "stork",
@@ -57,7 +62,8 @@
   "latin": "Ciconia ciconia",
   "author": "felix.blume",
   "licence": "CC BY-SA 3.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -25.8
  },
  {
   "id": "corncrake",
@@ -67,7 +73,8 @@
   "latin": "Crex crex",
   "author": "Slawojar2",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -19.8
  },
  {
   "id": "frogs",
@@ -77,7 +84,8 @@
   "latin": "Pelophylax kl. esculentus",
   "author": "WrS.tm.pl",
   "licence": "Public domain",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -24.6
  },
  {
   "id": "grasshoppers",
@@ -87,7 +95,8 @@
   "latin": "Chorthippus parallelus",
   "author": "Baudewijn Odé",
   "licence": "CC BY-SA 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -23.1
  },
  {
   "id": "bushcricket",
@@ -97,7 +106,8 @@
   "latin": "Tettigonia viridissima",
   "author": "Andreas Plank",
   "licence": "CC BY-SA 3.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -15.7
  },
  {
   "id": "engine-start",
@@ -107,7 +117,8 @@
   "latin": "",
   "author": "Work With Sounds / Werstas",
   "licence": "CC BY 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -20.2
  },
  {
   "id": "engine-idle",
@@ -117,7 +128,8 @@
   "latin": "",
   "author": "Work With Sounds / Werstas",
   "licence": "CC BY 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -19.1
  },
  {
   "id": "engine-rev",
@@ -127,7 +139,8 @@
   "latin": "",
   "author": "Work With Sounds / Werstas",
   "licence": "CC BY 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -17.8
  },
  {
   "id": "engine-stop",
@@ -137,7 +150,8 @@
   "latin": "",
   "author": "Work With Sounds / Werstas",
   "licence": "CC BY 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -24.7
  },
  {
   "id": "ursus-idle",
@@ -147,6 +161,7 @@
   "latin": "",
   "author": "Work With Sounds / Museum of Municipal Engineering",
   "licence": "CC BY 4.0",
-  "inUkraine": false
+  "inUkraine": false,
+  "lufs": -17.3
  }
 ]

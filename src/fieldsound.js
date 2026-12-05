@@ -43,6 +43,18 @@ const VOICES = {
   bushcricket: { place: 'edge', r: [20, 70], loop: true, copies: 2, ref: 14, gain: 0.4, when: (d, h) => Math.max(dusk(d), 0.5 * smooth(15, 18, h)) },
 };
 
+// How loud. The clips were cut to one peak, which is not one loudness: a dense, high song at
+// the same peak (the skylark, the bush-cricket) came out 13 dB louder to the ear than the quail,
+// and 8 dB over the idling engine, nearly all of it above 3 kHz. So each clip's measured
+// loudness (LUFS, in sounds.json: scripts/prepare-sounds.mjs) is taken out, and every voice,
+// heard from its own `ref` distance or nearer, plays at LEVEL times its `gain`.
+const LEVEL = -26; // LUFS: the loudest voice (the skylark, gain 0.9) is then about level with the idling engine, where it was 8 dB over
+// The top of every recording is eased a little, since nearly all a small bird sings is up there...
+const TOP = { above: 6000, dB: -3 };
+// ...and more with distance, as air does it (more than air does it: a far bird should sound far).
+// The lowpass, in Hz, for a voice d metres off.
+const airTop = (d) => Math.max(3000, 18000 / (1 + d / 60));
+
 // The synthesised voices that a recording stands in for.
 export const REPLACED = clips.map((c) => VOICES[c.id]?.synth).filter(Boolean);
 
@@ -50,7 +62,11 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
   const rand = (a, b) => a + Math.random() * (b - a);
   const out = ctx.createGain();
   out.gain.value = 1;
-  out.connect(dest);
+  const top = ctx.createBiquadFilter();
+  top.type = 'highshelf';
+  top.frequency.value = TOP.above;
+  top.gain.value = TOP.dB;
+  out.connect(top).connect(dest);
   const hrtf = !matchMedia('(pointer: coarse)').matches; // phones get the cheaper panning law
   const spotOf = (id) => spots.find((s) => s.id === id)?.position;
 
@@ -112,8 +128,14 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
       level.gain.value = 0;
       const env = ctx.createGain(); // each phrase's fade in and out
       env.gain.value = def.loop ? 1 : 0;
-      env.connect(level).connect(panner).connect(out);
-      voices.push({ id: clip.id, def, clip, panner, level, env, buffer: null, src: null, next: 0, until: 0, from: 0, left: 0, pos: null, home: { x: 1e9, z: 1e9 } });
+      const norm = ctx.createGain(); // the clip brought to the one loudness
+      norm.gain.value = Math.pow(10, (LEVEL - (clip.lufs ?? -23)) / 20);
+      const air = ctx.createBiquadFilter(); // distance takes the top off
+      air.type = 'lowpass';
+      air.Q.value = 0.5;
+      air.frequency.value = 18000;
+      env.connect(level).connect(norm).connect(air).connect(panner).connect(out);
+      voices.push({ id: clip.id, def, clip, panner, level, env, air, airAt: 18000, buffer: null, src: null, next: 0, until: 0, from: 0, left: 0, pos: null, home: { x: 1e9, z: 1e9 } });
     }
   }
 
@@ -183,6 +205,12 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
       } else if (!v.pos || (def.loop && Math.hypot(focus.x - v.pos.x, focus.z - v.pos.z) > (def.r ? def.r[1] * 1.6 : 400))) {
         // a chorus the listener has driven away from is picked up by the next patch of grass
         if (!settle(v, focus)) continue;
+      }
+
+      {
+        const p = def.spot ? spotOf(def.spot) : v.pos;
+        const f = p ? airTop(Math.hypot(p.x - c.x, p.y - c.y, p.z - c.z)) : 18000;
+        if (Math.abs(f - v.airAt) > v.airAt * 0.04) v.air.frequency.setTargetAtTime((v.airAt = f), now, 0.3); // (sent when it has moved, not every frame)
       }
 
       if (def.loop) {

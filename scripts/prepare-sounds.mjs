@@ -2,6 +2,12 @@
 // mono, filtered down to the animal's own band, peak-levelled, MP3. Needs ffmpeg.
 //
 //   node scripts/prepare-sounds.mjs
+//   node scripts/prepare-sounds.mjs --measure   only measures the clips already cut (no network)
+//
+// Peak-levelled is not equally loud: a dense, high song (the skylark, the bush-cricket) at the
+// same peak is 13 dB louder to the ear than the quail's three notes. So each clip's loudness is
+// measured (EBU R128, in LUFS) and kept in the manifest, and the game plays them all at one
+// loudness (fieldsound.js).
 //
 // Writes public/sounds/*.mp3 and CREDITS.md, and src/data/sounds.json. Originals are cached
 // in the temp directory. The clips are adaptations of their sources and carry the same licences.
@@ -18,6 +24,22 @@ const outDir = path.join(here, '..', 'public', 'sounds');
 fs.mkdirSync(cache, { recursive: true });
 fs.mkdirSync(outDir, { recursive: true });
 const ff = (args) => execFileSync('ffmpeg', ['-hide_banner', '-nostdin', '-y', ...args], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+// how loud a clip is to the ear, in LUFS
+const loudness = (file) => {
+  const log = execFileSync('sh', ['-c', `ffmpeg -hide_banner -nostdin -i "${file}" -af ebur128 -f null - 2>&1`], { encoding: 'utf8', maxBuffer: 1 << 28 });
+  return parseFloat(/I:\s+(-?[\d.]+) LUFS/.exec(log.slice(log.lastIndexOf('Summary:')))[1]);
+};
+const manifestFile = path.join(here, '..', 'src', 'data', 'sounds.json');
+if (process.argv.includes('--measure')) {
+  const have = JSON.parse(fs.readFileSync(manifestFile, 'utf8'));
+  for (const c of have) {
+    c.lufs = loudness(path.join(outDir, c.file));
+    console.log(`${c.id.padEnd(13)} ${c.lufs} LUFS`);
+  }
+  fs.writeFileSync(manifestFile, JSON.stringify(have, null, 1));
+  process.exit(0);
+}
 
 const manifest = [];
 for (const s of sources) {
@@ -49,10 +71,10 @@ for (const s of sources) {
     const h = len / 2;
     ff([...cut, '-i', src, '-filter_complex', `[0:a]${base},${gain},asplit[a][b];[a]atrim=start=${(h - 0.2).toFixed(3)},asetpts=PTS-STARTPTS[x];[b]atrim=end=${h.toFixed(3)},asetpts=PTS-STARTPTS[y];[x][y]acrossfade=d=${s.xfade ?? 1.5}:c1=tri:c2=tri`, ...enc]);
   } else ff([...cut, '-i', src, '-af', `${base},${gain},afade=t=in:d=${s.attack ?? 0.3},afade=t=out:st=${(len - 0.4).toFixed(2)}:d=0.4`, ...enc]);
-  manifest.push({ id: s.id, file, loop: !!s.loop, species: s.species, latin: s.latin, author: s.author, licence: s.licence, inUkraine: s.inUkraine });
+  manifest.push({ id: s.id, file, loop: !!s.loop, species: s.species, latin: s.latin, author: s.author, licence: s.licence, inUkraine: s.inUkraine, lufs: loudness(path.join(outDir, file)) });
   console.log(`${s.id.padEnd(13)} ${len.toFixed(1).padStart(5)} s  peak ${peak} dB  ${(fs.statSync(path.join(outDir, file)).size / 1024).toFixed(0)} KB`);
 }
-fs.writeFileSync(path.join(here, '..', 'src', 'data', 'sounds.json'), JSON.stringify(manifest, null, 1));
+fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 1));
 const credits = ['# Field recordings', '',
   'Each clip is an excerpt of the recording named below: reduced to one channel, filtered to the animal\'s own band, levelled and re-encoded. The clips are shared under the same licence as their source.', '',
   '| Clip | Species | Recording | Author | Licence |', '|---|---|---|---|---|',
