@@ -1431,19 +1431,29 @@ export function buildTractor(renderer) {
     // it up into the road range, 12.5. (Drag holds it well short of either: measured, 6.6 on the
     // track and 5.7 in the crop, and 8.9 and 7.9 in the road range.)
     const fast = clamp(input.fast || 0, 0, 1);
-    const maxF = 8.5 + 4 * fast, maxR = 3.2;
+    // In gear by hand (input.gear: the speed that gear gives at the engine's governed speed, in
+    // m/s, negative in reverse, 0 in neutral), the diesel's all-speed governor does what it does
+    // on the real tractor: it pulls as hard as that gear lets it until the engine is up to
+    // speed, then holds it there. A low gear pulls hard and soon runs out; ninth pulls little,
+    // and in the crop or on a rise it will not come up to speed at all: change down.
+    const geared = typeof input.gear === 'number';
+    const gTop = geared ? Math.abs(input.gear) : 0, gDir = geared ? Math.sign(input.gear) : 0;
+    const maxF = geared ? (gDir > 0 ? gTop * 1.03 : 12.5) : 8.5 + 4 * fast, maxR = geared ? (gDir < 0 ? gTop * 1.03 : 12.5) : 3.2;
     const [cx, cz] = toWorld(0, -WHEELBASE / 2);
     s.inCrop = inField(cx, cz);
     const v0 = s.speed;
     let acc = 0;
-    if (thr > 0) acc = s.speed < -0.05 ? 5 * thr : 2.4 * thr * (1 - Math.max(0, s.speed) / maxF);
+    if (geared) {
+      if (thr > 0 && gDir) acc = gDir * thr * Math.min(3, 11 / gTop) * clamp((gTop - s.speed * gDir) / (0.12 * gTop), -1, 1);
+    } else if (thr > 0) acc = s.speed < -0.05 ? 5 * thr : 2.4 * thr * (1 - Math.max(0, s.speed) / maxF);
     else if (thr < 0) acc = s.speed > 0.05 ? 5 * thr : 1.8 * thr * (1 - Math.max(0, -s.speed) / maxR);
     // What the engine is doing, for everything that has to agree about it (the sound, the
     // exhaust, the fuel): revs 0..1 idle to flat out, torque 0..1 how hard it is pulling, and
     // effort 0..1, the rate it is burning fuel at. Pulling away is all torque and few revs;
     // holding a speed is mostly revs, and in the road range a good deal more of them.
     const running = !!input.running;
-    s.revs = running ? clamp(Math.abs(s.speed) / 9.6 + 0.1 * Math.abs(thr), 0, 1) : 0;
+    // (in gear by hand the engine turns as fast as the wheels make it in that gear; out of gear, as fast as it is asked to)
+    s.revs = !running ? 0 : geared ? clamp(gDir ? Math.max(Math.abs(s.speed) / gTop, 0.15 * Math.max(0, thr)) : 0.8 * Math.max(0, thr), 0, 1) : clamp(Math.abs(s.speed) / 9.6 + 0.1 * Math.abs(thr), 0, 1);
     s.torque = running ? clamp(Math.abs(acc) / 2.4, 0, 1) : 0;
     const burn = 0.04 + 0.5 * s.torque * (0.2 + 0.8 * s.revs) + (thr !== 0 ? 0.46 * s.revs * s.revs * s.revs : 0);
     s.effort = running ? Math.min(1, burn / 0.62) : 0;
@@ -1460,7 +1470,7 @@ export function buildTractor(renderer) {
     if (thr === 0) resist = Math.max(resist * 2.2, Math.abs(grav) + 0.35); // left in gear it holds on any hill
     const over = Math.abs(s.speed) - (s.speed > 0 ? maxF : maxR);
     if (over > 0) resist += 3 * over; // the governor, running downhill
-    if (input.brake) resist += 7;
+    if (input.brake || (geared && thr < 0)) resist += 7; // (by hand, back on the stick or S is the brake: reverse is a gear)
     const dv = resist * dt;
     s.speed = Math.abs(s.speed) <= dv ? 0 : s.speed - Math.sign(s.speed) * dv;
     // steering eases off with speed and self-centres

@@ -417,6 +417,31 @@ const toggleCab = () => {
 // The engine can be switched off. Stopped and silent, the field comes forward: the recordings
 // are no longer masked, the animals settle nearer, and whatever is heard goes in the notebook.
 let engineOn = true;
+// The gearbox. An MTZ-80 has nine gears forward and two back, changed by hand through a dry
+// clutch (the Traktorenlexikon's page for it, and the Russian encyclopedia's, both give 9/2; a
+// reduction gear doubles them to 18/4, which is left out here). Z changes down and X up, the
+// clutch is worked for you, and S is the brake. The speeds are those usually quoted for it at
+// the engine's rated 2200 rpm, in km/h: no source for the table itself could be reached, so
+// they are from memory and may be a little out. Ninth is the road gear, and the gap below it
+// is real. G goes back to the gearless driving there was before (and a phone keeps to that).
+const GEARS = [['R2', -8.97], ['R1', -5.26], ['N', 0], ['1', 2.5], ['2', 4.26], ['3', 7.24], ['4', 8.9], ['5', 10.54], ['6', 12.33], ['7', 15.15], ['8', 17.95], ['9', 33.38]].map(([name, kmh]) => ({ name, speed: kmh / 3.6 }));
+let manual = !coarse && store.get('sf-gears') !== 'auto';
+let gear = GEARS.findIndex((g) => g.name === '8'), changing = 0; // changing: seconds of the clutch still out
+const gearEl = document.createElement('b');
+gearEl.className = 'sf-gear';
+gearEl.setAttribute('aria-label', 'Gear');
+const showGear = () => { gearEl.textContent = manual ? GEARS[gear].name : ''; gearEl.hidden = !manual; };
+const changeGear = (step) => {
+  if (paused || !manual) return;
+  const to = Math.max(0, Math.min(GEARS.length - 1, gear + step));
+  // (from forward into reverse, or back, only at a stand: there is no synchromesh to save it)
+  if (to === gear || (Math.sign(GEARS[to].speed) * Math.sign(tractor.state.speed) < 0 && Math.abs(tractor.state.speed) > 0.6)) return;
+  gear = to;
+  changing = 0.45;
+  tractor.state.vPitch += step > 0 ? 0.05 : -0.05; // the tractor nods as the drive is taken up again
+  audio?.thud(0.07); // the lever going home
+  showGear();
+};
 let quietFor = 0; // seconds at rest with the engine off
 let cropMet = 0; // 0..1: standing crop being driven down right now
 let knockedAt = -1e9; // when the tractor last struck something and it was heard
@@ -477,6 +502,9 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   if (e.code === 'KeyE' && !e.repeat) toggleEngine();
   if (e.code === 'KeyN' && !e.repeat) toggleNotebook();
+  if (e.code === 'KeyX' && !e.repeat) changeGear(1);
+  if (e.code === 'KeyZ' && !e.repeat) changeGear(-1);
+  if (e.code === 'KeyG' && !e.repeat && !paused) { manual = !manual; store.set('sf-gears', manual ? 'manual' : 'auto'); showGear(); }
   if (e.code === 'KeyP' && !e.repeat && PAINT) field.setPaint(field.paint ? 0 : PAINT); // (only where the trial was asked for)
   keys.add(e.code);
 });
@@ -599,12 +627,14 @@ function frame() {
   windUniforms.uDay.value.set(rhythm.wind, rhythm.limp);
   tractor.setLights?.(light.night > 0.15);
 
-  tractor.update(dt, { throttle: f, steer: -r, brake: keys.has('Space'), running: engineOn, burning: started && !paused,
+  changing = Math.max(0, changing - dt);
+  tractor.update(dt, { gear: manual ? GEARS[gear].speed : null, throttle: manual && changing > 0 ? Math.min(0, f) : f, steer: -r, brake: keys.has('Space'), running: engineOn, burning: started && !paused,
     wind: [windUniforms.uWind.value.x * (0.3 + 0.6 * rhythm.wind), windUniforms.uWind.value.y * (0.3 + 0.6 * rhythm.wind)], // what carries the exhaust off, m/s
     // the road range: Shift, or the stick pushed right out
     fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2) }, t);
   // fuel: the gauge, filling up beside the tanker, and the engine dying when there is none
   const tank = fuel.update(dt, ts, camera, started && !paused && !afloat);
+  if (!gearEl.parentNode) { fuel.el.prepend(gearEl); showGear(); } // the gear in hand is shown with the fuel: what the machine is telling you
   if (tank.filling) notebook.say(sign('Filling up', ICON.pump), ts.fuel, 0.4);
   if (engineOn && tank.empty) {
     engineOn = false;

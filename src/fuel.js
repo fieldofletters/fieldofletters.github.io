@@ -190,6 +190,8 @@ const CSS = `
   display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.8rem 0.3rem 0.6rem; border-radius: 999px; background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   color: #f5ecd2; font: 600 0.74rem/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.6s ease; }
 .sf-fuel.on { opacity: 1; }
+.sf-fuel .sf-gear { box-sizing: border-box; min-width: 1.7rem; height: 1.7rem; padding: 0 0.3rem; display: inline-grid; place-items: center; border: 1.5px solid rgba(245, 236, 210, 0.6); border-radius: 50%; font: 700 0.8rem/1 ui-rounded, system-ui, sans-serif; color: #f6c20a; }
+.sf-fuel .sf-gear[hidden] { display: none; }
 .sf-fuel svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-fuel .dial { width: 3.3rem; height: 1.9rem; overflow: visible; }
 .sf-fuel .arc { opacity: 0.55; }
