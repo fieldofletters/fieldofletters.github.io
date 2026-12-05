@@ -211,8 +211,12 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     wet.connect(fieldSend);
     todBus[name] = { dry, wet };
   }
+  // (asked for every frame, and the hour moves slowly: nothing is sent until it has moved)
+  let todSent = tod;
   const setTimeOfDay = (k, t = ctx.currentTime) => {
     tod = clamp(+k || 0, 0, 1);
+    if (Math.abs(tod - todSent) < 0.002 && !(tod !== todSent && (tod === 0 || tod === 1))) return; // (the ends are reached exactly)
+    todSent = tod;
     for (const [name, v] of Object.entries(todLevels(tod))) {
       todBus[name].dry.gain.setTargetAtTime(v, t, 2.5);
       todBus[name].wet.gain.setTargetAtTime(v, t, 2.5);
@@ -263,7 +267,6 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   const voices = [];
   const log = [];
   const stats = { events: 0, maxTickMs: 0 };
-  const warm = [];
   const voice = (name, start, fn) => voices.push({ name, next: start, fn });
 
   // --- wind: low body + leaf rustle, breathing with the gusts
@@ -908,8 +911,6 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   const tick = () => {
     if (ctx.state !== 'running') return;
     const t0 = now();
-    // string buffers are built one per tick ahead of need, so no phrase stalls a frame
-    if (warm.length) warm.pop()();
     scheduleUntil(ctx.currentTime + 1.5, 3);
     stats.maxTickMs = Math.max(stats.maxTickMs, now() - t0);
   };

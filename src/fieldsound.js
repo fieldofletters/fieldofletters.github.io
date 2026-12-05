@@ -172,7 +172,8 @@ export function createFieldSound(ctx, dest, { spots, heightAt, woodAt, inField, 
         if (!v.loading && want > 0.01) load(v);
         continue;
       }
-      v.level.gain.setTargetAtTime(want, now, 1.5);
+      // (once a frame is far oftener than the hour changes a level: it is sent only when it has moved)
+      if (v.sent === undefined || Math.abs(want - v.sent) > 0.002 || (want === 0 && v.sent !== 0)) v.level.gain.setTargetAtTime((v.sent = want), now, 1.5);
       v.want = want; // kept here too: reading an AudioParam back mid-ramp is not dependable everywhere
 
       // where it is
