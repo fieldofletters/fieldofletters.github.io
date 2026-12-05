@@ -1,0 +1,21 @@
+# The letters, spoken
+
+Each clip is the recording named below with the silence before and after it taken off: reduced to one channel, levelled and re-encoded. The clips are shared under the same licence as their source.
+
+| Clip | Letter | Recording | Author | Licence |
+|---|---|---|---|---|
+| a.mp3 | Аа | [Pronunciation of the Ukrainian letter "Аа" (Aa) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%90%D0%B0_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| o.mp3 | Оо | [Pronunciation of the Ukrainian letter "Оо" (Oo) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%9E%D0%BE_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| k.mp3 | Кк | [Pronunciation of the Ukrainian letter "Кк" (Kk) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%9A%D0%BA_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| m.mp3 | Мм | [Pronunciation of the Ukrainian letter "Мм" (Mm) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%9C%D0%BC_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| t.mp3 | Тт | [Pronunciation of the Ukrainian letter "Тт" (Tt) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%A2%D1%82_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| e.mp3 | Ее | [Pronunciation of the Ukrainian letter "Ее" (Ee) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%95%D0%B5_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| i.mp3 | Іі | [Pronunciation of the Ukrainian letter "Іі" (Ii) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%86%D1%96_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| v.mp3 | Вв | [Pronunciation of the Ukrainian letter "Вв" (Vv) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%92%D0%B2_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| n.mp3 | Нн | [Pronunciation of the Ukrainian letter "Нн" (Nn) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%9D%D0%BD_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| r.mp3 | Рр | [Pronunciation of the Ukrainian letter "Рр" (Rr) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%A0%D1%80_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| b.mp3 | Бб | [Pronunciation of the Ukrainian letter "Бб" (Bb) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%91%D0%B1_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| ye.mp3 | Єє | [Pronunciation of the Ukrainian letter "Єє" (Yeye) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%84%D1%94_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+| yi.mp3 | Її | [Pronunciation of the Ukrainian letter "Її" (Yiyi) by a young man.](https://commons.wikimedia.org/wiki/File:%D0%87%D1%97_%E2%80%93_ukrainian.ogg) | Tabrus | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
+
+The soft sign (Ьь) has no recording: it has no sound of its own.
