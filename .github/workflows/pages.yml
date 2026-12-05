@@ -26,6 +26,9 @@ jobs:
       - run: npm ci
       # the terrain and the sound clips are committed, so the build needs no network
       - run: npm run build
+      # what is pushed straight to main has passed no pull request's check: so it is opened here too,
+      # and a build that does not start is not published
+      - run: npm run smoke
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5
         with:
