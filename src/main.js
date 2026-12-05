@@ -29,6 +29,7 @@ import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
 import { createMirrors } from './mirrors.js';
 import { buildNightSky } from './nightsky.js';
+import { createAlphabet } from './alphabet.js';
 
 const params = new URLSearchParams(location.search);
 // Phones get a lighter scene; desktops the full one. ?q= overrides.
@@ -464,12 +465,15 @@ const toggleEngine = () => {
   touchUI.setEngine(engineOn);
 };
 const toggleNotebook = () => !paused && notebook.toggle();
+// the alphabet: boards along the track, a card for the one stopped at
+const alphabet = createAlphabet(scene, { heightAt, store, getAudio: () => audio });
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; // the browser's own shortcuts are not driving
   // Enter begins and goes on, for whoever has no mouse to hand. (The click's own way in is used, so the mouse is taken as a click takes it.)
   if (e.code === 'Enter' && paused && !e.repeat && !e.target.closest?.('button')) return gate.click();
+  if (!paused && !e.repeat && alphabet.key(e.code)) return; // 1 2 3 and R, while a board's card is up
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   if (e.code === 'KeyE' && !e.repeat) toggleEngine();
   if (e.code === 'KeyN' && !e.repeat) toggleNotebook();
@@ -614,6 +618,7 @@ function frame() {
   tellOfQuiet(dt);
   const calm = Math.min(1, Math.max(0, (quietFor - 6) / 50)); // a minute of stillness is full quiet
 
+  alphabet.update(dt, ts, paused || !started || !!afloat);
   tracks.update(ts.x, ts.z);
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
@@ -757,4 +762,4 @@ function frame() {
 nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { alphabet, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
