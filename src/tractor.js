@@ -1389,6 +1389,7 @@ export function buildTractor(renderer) {
   const s = {
     x: 46, z: 0, heading: Math.PI / 2, speed: 0, steer: 0, fuel: 1, revs: 0, torque: 0, effort: 0,
     yawRate: 0, y: 0, pitch: 0, roll: 0, vy: 0, vPitch: 0, vRoll: 0, spin: 0, inCrop: false,
+    knock: 0, // m/s lost against something solid since whoever makes the sound of it last looked (and set it back to 0)
   };
   s.y = heightAt(s.x, s.z);
   const toWorld = (lx, lz) => {
@@ -1484,7 +1485,10 @@ export function buildTractor(renderer) {
       s.z += bump.z - wz;
       const into = -(-Math.sin(s.heading) * n.x - Math.cos(s.heading) * n.z) * Math.sign(s.speed || 1); // 1: driving straight at it
       if (into > 0) {
-        if (Math.abs(s.speed) > 1.2) s.vPitch += -Math.sign(s.speed) * Math.min(0.5, Math.abs(s.speed) * 0.08) * into; // the cab nods with the knock
+        if (Math.abs(s.speed) > 1.2) {
+          s.vPitch += -Math.sign(s.speed) * Math.min(0.5, Math.abs(s.speed) * 0.08) * into; // the cab nods with the knock
+          s.knock = Math.max(s.knock, Math.abs(s.speed) * Math.min(1, into * 1.4)); // and it is heard: by as much as is lost
+        }
         s.speed *= 1 - Math.min(1, into * 1.4);
       }
     }

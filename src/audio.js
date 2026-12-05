@@ -4,7 +4,8 @@
 // Day:   wind in the leaves, grasshoppers, passing bees, a skylark overhead, a quail in the
 //        crop, a yellowhammer on the hedge.
 // Dusk:  field crickets, tree crickets, the quail again, a far-off owl.
-// Plus:  the tractor's diesel and the crop under it, and the pencil of the field notebook.
+// Plus:  the tractor's diesel and the crop under it, diesel running into its tank, the knock
+//        of driving it into something solid, and the pencil of the field notebook.
 //        There is no music: only what is in the field.
 //
 // Everything is built by createSoundscape(ctx, dest, opts), which takes any BaseAudioContext,
@@ -21,7 +22,7 @@ const smooth = (a, b, x) => {
 };
 
 export const SOURCES = [
-  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'crop', 'tyres',
+  'wind', 'hoppers', 'bees', 'lark', 'quail', 'yellowhammer', 'crickets', 'owl', 'engine', 'crop', 'tyres', 'fuel',
 ];
 
 // small deterministic PRNG so offline renders are reproducible
@@ -890,6 +891,109 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     });
   }
 
+  // --- diesel running into the tank. Only what is certain to be heard is made: the nozzle
+  // going into the filler neck, the fuel falling, the air glugging back up past it, and the
+  // nozzle coming out and the cap going down. (How the tanker delivers is not known, so no pump
+  // is heard.) As a tank fills, the note of what falls into it rises: that is how one is filled
+  // by ear, and here it says the same as the gauge. k is how full the tank is, 0..1.
+  let setFuelling = () => {};
+  if (want('fuel')) {
+    const FUEL = { pour: 0.09, glug: 0.07, clank: 0.06 }; // levels: the stream, the glugs, the nozzle
+    const pour = G(0), pourBP = F('bandpass', 500, 2.2), hiss = G(0), glugs = G(0);
+    chain(noise(), pourBP, pour, duck);
+    chain(noise(), F('highpass', 2800), F('lowpass', 7000, 0.5), hiss, duck);
+    glugs.connect(duck);
+    let on = false, full = 0, lastFuel = -1;
+    // steel on steel: a few partials that are no chord, gone in a twentieth of a second
+    const clank = (t, lv) => {
+      const f0 = rand(1150, 1500);
+      for (const [ratio, amp, tc] of [[1, 1, 0.045], [2.14, 0.6, 0.03], [3.29, 0.35, 0.018]]) {
+        const o = ctx.createOscillator();
+        o.frequency.value = f0 * ratio;
+        const g = G(0);
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(lv * amp, t + 0.001);
+        g.gain.setTargetAtTime(0, t + 0.001, tc);
+        chain(o, g, duck);
+        o.start(t);
+        o.stop(t + 0.4);
+      }
+    };
+    setFuelling = (isOn, k, at) => {
+      const t = at ?? ctx.currentTime;
+      isOn = !!isOn;
+      if (!isOn && !on) return;
+      if (at === undefined && isOn === on && t - lastFuel < 0.1) return;
+      lastFuel = t;
+      full = clamp(+k || 0, 0, 1);
+      if (isOn !== on) {
+        on = isOn;
+        clank(t + 0.02, FUEL.clank);
+        if (!on) clank(t + 0.5, FUEL.clank * 0.7); // the cap
+        const from = t + (on ? 0.3 : 0); // it runs a moment after the nozzle is in
+        pour.gain.setTargetAtTime(on ? FUEL.pour : 0, from, 0.1);
+        hiss.gain.setTargetAtTime(on ? FUEL.pour * 0.2 : 0, from, 0.1);
+        glugs.gain.setTargetAtTime(on ? 1 : 0, from, 0.06);
+      }
+      pourBP.frequency.setTargetAtTime(380 + 1500 * full * full, t, 0.3);
+    };
+    voice('fuel', 0, (t0) => {
+      if (!on) return t0 + 0.15;
+      // a glug: a bubble of air up through the neck, its note rising as it comes
+      const f = (140 + 430 * full) * rand(0.85, 1.2), d = rand(0.05, 0.09);
+      const o = ctx.createOscillator();
+      o.frequency.setValueAtTime(f, t0);
+      o.frequency.exponentialRampToValueAtTime(f * rand(1.4, 1.9), t0 + d);
+      const g = G(0);
+      g.gain.setValueAtTime(0, t0);
+      g.gain.linearRampToValueAtTime(FUEL.glug * rand(0.45, 1), t0 + 0.008);
+      g.gain.linearRampToValueAtTime(0, t0 + d + 0.02);
+      chain(o, g, glugs);
+      o.start(t0);
+      o.stop(t0 + d + 0.05);
+      log.push({ name: 'fuel', t: t0 });
+      // they come in runs, and quicker as the tank fills and the air has less room
+      return t0 + (R() < 0.3 ? rand(0.3, 0.6) : rand(0.08, 0.2)) * (1.25 - 0.5 * full);
+    });
+  }
+
+  // --- driven into something that does not give (a trunk, a pole, the tanker): the weight of
+  // the tractor stopping, the dull knock of what was struck, and its own loose metal after.
+  // strength 0..1: 1 is flat out and head on.
+  const KNOCK = { body: 0.3, struck: 0.14, rattle: 0.07 }; // levels of the three
+  const thud = (strength, at) => {
+    if (live && ctx.state !== 'running') return;
+    const k = clamp(+strength || 0, 0, 1);
+    if (!k) return;
+    const t = (at ?? ctx.currentTime) + 0.005;
+    const o = ctx.createOscillator();
+    o.frequency.setValueAtTime(96, t);
+    o.frequency.exponentialRampToValueAtTime(40, t + 0.17);
+    const body = G(0);
+    body.gain.setValueAtTime(0, t);
+    body.gain.linearRampToValueAtTime(KNOCK.body * k, t + 0.004);
+    body.gain.setTargetAtTime(0, t + 0.02, 0.065);
+    chain(o, body, duck);
+    o.start(t);
+    o.stop(t + 0.6);
+    const burst = (c, dur, level, ...filters) => {
+      const n = noise(c), g = G(0);
+      g.gain.setValueAtTime(0, c);
+      g.gain.linearRampToValueAtTime(level, c + 0.002);
+      g.gain.setTargetAtTime(0, c + 0.002, dur / 4);
+      chain(n, ...filters, g, duck);
+      n.stop(c + dur + 0.05);
+    };
+    burst(t, 0.11, KNOCK.struck * k, F('highpass', 110), F('lowpass', 520 + 500 * k, 0.6));
+    // bonnet sides, cab glass, the toolbox: more of it, and for longer, the harder the knock
+    const n = 3 + Math.round(4 * k);
+    for (let i = 0; i < n; i++) {
+      const late = rand(0.015, 0.1 + 0.25 * k) * (i / n + 0.3);
+      burst(t + late, 0.05, KNOCK.rattle * k * rand(0.4, 1) * (1 - late * 2), F('bandpass', rand(1700, 4300), 3));
+    }
+    log.push({ name: 'thud', t, strength: k });
+  };
+
   // --- the one sound that is not out in the field: the notebook's pencil
   const chime = (kind, at) => {
     // a chime asked for while the clock is stopped would otherwise sound late, on resume
@@ -935,7 +1039,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
 
   return {
     ctx, master, tractor: duck, output: clip, limiter, voices, log, stats,
-    setWind, setEngine, setCrop, setTyres, setListener, setTimeOfDay, chime, scheduleUntil, tick,
+    setWind, setEngine, setCrop, setTyres, setListener, setFuelling, thud, setTimeOfDay, chime, scheduleUntil, tick,
     get timeOfDay() { return tod; },
   };
 }
@@ -991,6 +1095,8 @@ export function startAudio(opts = {}) {
     setCrop: (k) => running() && s.setCrop(k),
     setTyres: (kind, k) => running() && s.setTyres(kind, k),
     setListener: (cab, dist) => running() && s.setListener(cab, dist),
+    setFuelling: (on, k) => running() && s.setFuelling(on, k),
+    thud: (strength) => !paused && s.thud(strength),
     chime: (kind) => !paused && s.chime(kind),
     setTimeOfDay: (k) => s.setTimeOfDay(k),
     // Pausing fades out quickly and then stops the audio clock, which freezes every scheduled

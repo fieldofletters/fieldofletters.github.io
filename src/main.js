@@ -284,6 +284,8 @@ function radio() {
   audio.setEngine(false, 0, 0);
   engineSound?.set(false, 0, 0);
   audio.setCrop?.(0);
+  audio.setTyres('dirt', 0); // (nothing is rolling: left mid-drive, the ground under the wheels went on sounding)
+  audio.setFuelling(false, 0);
   fieldSound.setCalm(1);
   fieldSound.update(camera, focus, { dusk: light.dusk, hour });
   const page = notebook.overhear(fieldSound.sounding(camera.position), { hour, focus, dt });
@@ -416,6 +418,7 @@ const toggleCab = () => {
 let engineOn = true;
 let quietFor = 0; // seconds at rest with the engine off
 let cropMet = 0; // 0..1: standing crop being driven down right now
+let knockedAt = -1e9; // when the tractor last struck something and it was heard
 const notebook = createNotebook({ store, clockText, onWrite: (page, how, first) => {
   if (!first) return;
   audio?.chime?.('pencil');
@@ -691,11 +694,19 @@ function frame() {
     audio.setCrop?.(paused ? 0 : cropMet);
     // what the tyres are rolling on
     audio.setTyres?.(groundAt(tx, tz), paused ? 0 : Math.min(1, Math.abs(ts.speed) / 9));
+    audio.setFuelling(tank.filling && !paused, ts.fuel);
+    // driven into a trunk, a pole or the tanker. (Once for one knock: sliding on along it is not another.)
+    if (ts.knock > 0.5 && !paused && t - knockedAt > 0.6) {
+      knockedAt = t;
+      audio.thud(Math.min(1, ts.knock / 7));
+      try { navigator.vibrate?.(Math.round(10 + 30 * Math.min(1, ts.knock / 7))); } catch {} // felt in the hand, where the phone can
+    }
     if (!paused && fieldSound) {
       fieldSound.setCalm(calm);
       fieldSound.update(camera, focus, { dusk: light.dusk, hour });
     }
   }
+  ts.knock = 0;
   if (!paused && started) {
     notebook.update(dt, { camera, yaw, focus, listening: atRest && !!fieldSound, sounding: fieldSound ? fieldSound.sounding(camera.position) : [], spots: wildlife.spots, hour, quietFor, speed: Math.abs(ts.speed) });
   }
