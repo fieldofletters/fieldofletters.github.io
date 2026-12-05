@@ -465,15 +465,15 @@ const toggleEngine = () => {
   touchUI.setEngine(engineOn);
 };
 const toggleNotebook = () => !paused && notebook.toggle();
-// the alphabet: boards along the track, a card for the one stopped at
-const alphabet = createAlphabet(scene, { heightAt, store, getAudio: () => audio });
+// the alphabet: cards laid over the picture, turned by the driving (nothing of it stands in the field)
+const alphabet = createAlphabet({ store, getAudio: () => audio });
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; // the browser's own shortcuts are not driving
   // Enter begins and goes on, for whoever has no mouse to hand. (The click's own way in is used, so the mouse is taken as a click takes it.)
   if (e.code === 'Enter' && paused && !e.repeat && !e.target.closest?.('button')) return gate.click();
-  if (!paused && !e.repeat && alphabet.key(e.code)) return; // 1 2 3 and R, while a board's card is up
+  if (!paused && !e.repeat && alphabet.key(e.code)) return; // 1 2 3 and R, while a card is up
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   if (e.code === 'KeyE' && !e.repeat) toggleEngine();
   if (e.code === 'KeyN' && !e.repeat) toggleNotebook();

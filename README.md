@@ -10,6 +10,7 @@ npm run dev
 Open the printed local URL, click to enter, and turn the sound on.
 
 - Mouse to look, `W A S D` to drive, `Space` to brake, `C` for the cab, `Esc` to pause, `Enter` to begin or go on. On a phone: the left thumb drives, a drag looks round, a pinch zooms, and three buttons give the cab, the notebook and the engine.
+- The drive teaches the Ukrainian alphabet. Nothing of it stands in the field: every 45 metres or so driven, a card comes up over the picture with the next letter, the Latin letters that stand for its sound, and a recording of it (`R` says it again). Between the letters come words spelt only with letters already met, set out letter over letter; a word is led up to by one question about a letter met before (`1` `2` `3`, or a tap), and there is no way to fail it. Stopped, nothing new comes. How far the cards have got is kept between visits.
 - The day passes, dawn to dusk in about 23 minutes. `[` and `]` wind the hour back and forward; on the title and pause screen the sun can be dragged along its arc. The wind is lightest about dawn and dusk, the leaves hang in the afternoon heat, and the bees and butterflies keep their hours.
 - `E` switches the engine off. Stopped and silent, the recordings are no longer masked, the animals let you nearer (the hare crosses the track, the storks work along the bank toward you), and any voice you turn toward and hold on for a few seconds is written in the field notebook. `E` again starts it.
 - `N` opens the notebook: one page per species, heard or seen, with its Ukrainian name. It is kept between visits.
@@ -19,6 +20,12 @@ Open the printed local URL, click to enter, and turn the sound on.
 - From the title and pause screen: a link to this very place, heading and hour can be copied and sent (whoever opens it is set down there), and in Chrome or Edge the field can be put in a small window of its own that stays above the others.
 - Left while driving, the tab goes on sounding with the engine off, and the notebook takes down a voice now and then. Paused first, it stays silent.
 - `?q=0.6` lowers the detail for slower machines (`?q=1.3` raises it). Phones and tablets get a lighter scene by themselves.
+
+## The alphabet
+
+The cards teach the 33 letters to a reader of the Latin alphabet, in the order of what that reader has to do with each: first the seven that look and sound as they do in Latin (А О К М Т Е І), so that a first word (мак, the poppy in the verge) is read within a minute; then the six that look Latin and sound otherwise (В Н Р С У Х), three at a time, because they are the ones that trip a reader up, and these come back oftenest in the questions, always with the letter they are mistaken for among the choices; then new shapes for sounds English has (Б Д Г Ґ З Л П Ф И Й); then those written with several Latin letters (Ж Ш Ч Щ Ц Я Ю Є Ї) and the soft sign. Every word uses only letters already passed, and where it can be it is something in this field: трактор, хмара, лелека, жайворонок, заєць. The last is the name the game opens with, соняшники.
+
+The Latin letters shown are those of the Ukrainian national transliteration, as at the start of a word. Each letter is kept as a pair, so the cards can later be turned round to teach Latin letters to a reader of Ukrainian. The recordings are one speaker's (credited in [`public/sounds/abc/CREDITS.md`](public/sounds/abc/CREDITS.md), CC BY-SA 4.0); `node scripts/prepare-letters.mjs` rebuilds them from `scripts/letters.sources.json`. The pictures on the word cards are the device's own emoji.
 
 ## Measuring
 
@@ -87,4 +94,5 @@ Only what such things in Ukraine carry, each from a rule or a photograph. Where 
 - `src/bench.js` the `?bench` measurement, `scripts/bench.mjs` its headless runner
 - `src/farfield.js` the painted far field (a trial)
 - `src/fuel.js` the tanker and the fuel gauge, `src/powerline.js` the power line, `src/cross.js` the wayside cross
+- `src/alphabet.js` the alphabet: the order of the letters, their cards and questions, `scripts/prepare-letters.mjs` their recordings
 - `src/notebook.js` the field notebook, `src/obstacles.js` what is solid, `src/tracks.js` tyre marks, `src/enginesound.js` the recorded engine

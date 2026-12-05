@@ -1,21 +1,17 @@
-// The alphabet, learnt along the track.
+// The alphabet, learnt on the drive.
 //
-// White boards on stakes stand in the verge, one Ukrainian letter each, in the order a reader of
-// the Latin alphabet can best take them in (see GROUPS). Stop beside one and its card comes up:
-// the letter, the Latin letter or letters that stand for its sound, and its recording. Between
-// them stand word boards: a word spelt only with letters already passed, set out letter over
-// letter, so that reading it is a matter of looking back at what was learnt and not of guessing.
-// A word board first asks one thing about a letter met before; there is no way to fail it.
+// Nothing of it stands in the field: the place is left as it is. The lesson is a card laid over
+// the picture, and it is the driving that turns its pages. Every so many metres driven the next
+// one comes up: a Ukrainian letter with the Latin letter or letters that stand for its sound
+// and its recording, in the order a reader of the Latin alphabet can best take them in (see
+// LETTERS); and between the letters, words spelt only with letters already met, set out letter
+// over letter, so that reading one is a matter of looking back at what was learnt and not of
+// guessing. Before a word comes one question about a letter met before; there is no way to
+// fail it. Stopped, nothing new comes: the field can be listened to in peace.
 //
-// What is true to the place and what is not: fields in Ukraine do carry boards on stakes (seed
-// firms mark their trial plots so), but none carries the alphabet. These are the game's own.
-//
-// Every letter is kept as a pair (Ukrainian, Latin), so that the same boards can one day be
+// Every letter is kept as a pair (Ukrainian, Latin), so that the same cards can one day be
 // turned round to teach the Latin letters to a reader of Ukrainian.
-import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import clips from './data/letters.json';
-import { TRACK_HALF, VERGE_HALF } from './world.js';
 
 // The order of teaching, by what a reader of Latin letters has to do with each:
 //   same    looks like a Latin letter and sounds like it: nothing to learn, and a first word within a minute
@@ -55,94 +51,12 @@ const WORDS = [
   ['soft', 'заєць', '🐇'], ['soft', 'перепілка', '🐤'], ['soft', 'Україна', '🇺🇦'], ['soft', 'соняшник', '🌻'], ['soft', 'соняшники', '🌻'],
 ];
 
-// Where they stand: westward from where the drive begins, in one file, letters on the north side
-// of the track and words on the south, each word after the last letter it needs. (The whole of
-// it has to fit between the start and the west end of the track: 33 letters and 24 words in 380 m.)
-const FIRST_X = 34, LETTER_STEP = 9, WORD_STEP = 5, SIDE = (TRACK_HALF + VERGE_HALF) / 2 + 0.15;
-function layOut() {
-  const posts = [];
-  let x = FIRST_X;
-  for (const letter of LETTERS) {
-    posts.push({ kind: 'letter', letter, x, z: -SIDE });
-    x -= LETTER_STEP;
-    for (const w of WORDS.filter((w) => w[0] === letter.id)) {
-      posts.push({ kind: 'word', word: w[1], picture: w[2], x: x + (LETTER_STEP - WORD_STEP), z: SIDE });
-      x -= WORD_STEP;
-    }
-  }
-  return posts;
-}
-
-// ---- the boards
-const GLYPH = 128, WORD_W = 512, WORD_H = 64, SHEET_W = 2048, SHEET_H = 1024;
-function paint(posts) {
-  const cv = document.createElement('canvas');
-  cv.width = SHEET_W;
-  cv.height = SHEET_H;
-  const c = cv.getContext('2d');
-  c.fillStyle = '#ece7da';
-  c.fillRect(0, 0, SHEET_W, SHEET_H);
-  // paint a little weathered, as a board is that has stood out a summer
-  for (let i = 0; i < 2600; i++) {
-    c.fillStyle = `rgba(${i % 2 ? '120,110,90' : '255,255,250'},${0.02 + Math.random() * 0.05})`;
-    c.fillRect(Math.random() * SHEET_W, Math.random() * SHEET_H, 2 + Math.random() * 26, 1 + Math.random() * 3);
-  }
-  c.fillStyle = '#1d1b18';
-  c.textAlign = 'center';
-  c.textBaseline = 'middle';
-  let li = 0, wi = 0;
-  for (const p of posts) {
-    if (p.kind === 'letter') {
-      const x = (li % 8) * GLYPH, y = Math.floor(li / 8) * GLYPH;
-      c.font = `700 ${GLYPH * 0.62}px "Helvetica Neue", Arial, sans-serif`;
-      c.fillText(`${p.letter.uk[0]}${p.letter.uk[1]}`, x + GLYPH / 2, y + GLYPH * 0.54, GLYPH * 0.9);
-      p.uv = [x / SHEET_W, y / SHEET_H, (x + GLYPH) / SHEET_W, (y + GLYPH) / SHEET_H];
-      li++;
-    } else {
-      const x = 1024 + (wi % 2) * WORD_W, y = Math.floor(wi / 2) * WORD_H;
-      c.font = `700 ${WORD_H * 0.74}px "Helvetica Neue", Arial, sans-serif`;
-      c.fillText(p.word.toUpperCase(), x + WORD_W / 2, y + WORD_H * 0.55, WORD_W * 0.92);
-      p.uv = [x / SHEET_W, y / SHEET_H, (x + WORD_W) / SHEET_W, (y + WORD_H) / SHEET_H];
-      wi++;
-    }
-  }
-  const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  return tex;
-}
-
-function build(posts, heightAt) {
-  const sheet = paint(posts); // (first: it says where on the sheet each board's lettering is)
-  const faces = [], wood = [];
-  for (const p of posts) {
-    const w = p.kind === 'letter' ? 0.5 : 1.6, h = p.kind === 'letter' ? 0.5 : 0.2;
-    const top = p.kind === 'letter' ? 1.35 : 1.0; // under the flower heads behind it, and clear of the grass
-    const y = heightAt(p.x, p.z);
-    // two faces back to back, square to the track, so the board reads from either way along it
-    for (const s of [1, -1]) {
-      const g = new THREE.PlaneGeometry(w, h);
-      const [u0, v0, u1, v1] = p.uv;
-      g.setAttribute('uv', new THREE.Float32BufferAttribute([u0, 1 - v0, u1, 1 - v0, u0, 1 - v1, u1, 1 - v1], 2));
-      g.rotateY((s * Math.PI) / 2);
-      g.translate(p.x + s * 0.012, y + top - h / 2, p.z);
-      faces.push(g);
-    }
-    const legs = p.kind === 'letter' ? [0] : [-0.62, 0.62];
-    for (const dz of legs) {
-      const st = new THREE.BoxGeometry(0.02, top, 0.045);
-      st.translate(p.x, y + top / 2 - 0.02, p.z + dz);
-      wood.push(st);
-    }
-  }
-  const group = new THREE.Group();
-  group.name = 'alphabet';
-  const boards = new THREE.Mesh(mergeGeometries(faces), new THREE.MeshLambertMaterial({ map: sheet }));
-  const stakes = new THREE.Mesh(mergeGeometries(wood), new THREE.MeshLambertMaterial({ color: '#8a7a62' }));
-  boards.castShadow = stakes.castShadow = boards.receiveShadow = stakes.receiveShadow = true;
-  group.add(boards, stakes);
-  return group;
-}
+// The order the cards come in: each letter, and after it the words it completes.
+const SEQUENCE = LETTERS.flatMap((letter) => [{ kind: 'letter', letter }, ...WORDS.filter((w) => w[0] === letter.id).map((w) => ({ kind: 'word', word: w[1], picture: w[2] }))]);
+const FIRST = 25; // metres driven before the first card of a visit
+const GAP = 45; // metres driven between one card going and the next coming
+const STAY = 30; // metres a card stays up for, and never less than HOLD seconds
+const HOLD = 6;
 
 // ---- the card
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>';
@@ -173,7 +87,7 @@ const CSS = `
 .sf-abc kbd { box-sizing: border-box; min-width: 1.5em; height: 1.5em; padding: 0 0.3em; display: inline-grid; place-items: center; font: 600 0.72rem/1 ui-rounded, system-ui, sans-serif; border: 1px solid rgba(60, 50, 30, 0.5); border-bottom-width: 2px; border-radius: 0.3em; opacity: 0.7; }
 .sf-abc button.right { background: rgba(110, 170, 70, 0.35); border-color: #5f9a3a; }
 .sf-abc button.wrong { background: rgba(200, 80, 50, 0.22); border-color: #b3452b; opacity: 0.6; }
-.sf-abc .say { position: absolute; right: 0.35rem; top: 0.35rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; background: none; opacity: 0.75; }
+.sf-abc .say { position: absolute; right: 0.35rem; top: 0.35rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; background: none; opacity: 0.75; gap: 0.2rem; }
 .sf-abc .say svg, .sf-abc .ask svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-abc .say svg { width: 1.5rem; height: 1.5rem; }
 .sf-abc .say.mute { display: none; }
@@ -185,15 +99,11 @@ body:has(.sf-book.on) .sf-abc { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; } }
 `;
 
-const REACH = 2.6; // metres along the track within which a board is the one stopped at
 const SPEECH = -20; // LUFS the recordings are played at: 6 dB over the birds, and the tractor is turned down under them
 const pickFrom = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 
-export function createAlphabet(scene, { heightAt, store, getAudio }) {
-  const posts = layOut();
-  scene.add(build(posts, heightAt));
-
+export function createAlphabet({ store, getAudio }) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -203,9 +113,12 @@ export function createAlphabet(scene, { heightAt, store, getAudio }) {
   document.body.appendChild(card);
 
   // what has been met, and how well each letter is known (0 new .. 4 sure)
+  // (and `next`: how far along SEQUENCE the cards have come)
   let known = {};
   try { known = JSON.parse(store.get('sf-abc') || '{}') || {}; } catch { known = {}; }
-  const save = () => store.set('sf-abc', JSON.stringify(known));
+  let next = Math.min(SEQUENCE.length, Math.max(0, known.next | 0));
+  delete known.next;
+  const save = () => store.set('sf-abc', JSON.stringify({ ...known, next }));
   const met = () => LETTERS.filter((l) => known[l.id]);
 
   // ---- the recordings: fetched when first wanted, played at one loudness, clear of the engine
@@ -233,7 +146,7 @@ export function createAlphabet(scene, { heightAt, store, getAudio }) {
 
   // ---- what the card shows
   let at = null, question = null, answered = 0;
-  const speakerButton = (id) => `<button class="say${hasClip(id) ? '' : ' mute'}" data-say="${id}" aria-label="Hear it again">${SPEAKER}</button>`;
+  const speakerButton = (id) => `<button class="say${hasClip(id) ? '' : ' mute'}" data-say="${id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>`;
   const progress = () => `<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met"><i style="--p:${Math.round((met().length / LETTERS.length) * 100)}%"></i></div>`;
   const showLetter = (letter) => {
     const first = !known[letter.id];
@@ -285,7 +198,7 @@ export function createAlphabet(scene, { heightAt, store, getAudio }) {
     buttons[i].classList.add(right ? 'right' : 'wrong');
     if (!right) return;
     q.done = true;
-    answered = 1.4; // seconds the answer stays up before the board's own card
+    answered = 1.4; // seconds the answer stays up before its word
     say(q.letter.id);
   };
   card.addEventListener('pointerdown', (e) => {
@@ -297,45 +210,54 @@ export function createAlphabet(scene, { heightAt, store, getAudio }) {
     if (b.dataset.say) say(b.dataset.say);
   });
 
-  const open = (post) => {
-    at = post;
-    question = post.kind === 'word' ? ask() : null;
+  // ---- the pages turning
+  // at: the card now up. gone: metres driven since it came (or, with none up, since the last went).
+  let gone = GAP - FIRST, held = 0, shown = false;
+  const show = (on) => { shown = on; card.classList.toggle('on', on); };
+  const open = (item) => {
+    at = item;
+    gone = held = 0;
+    // a word is led up to by a question
+    question = item.kind === 'word' ? ask() : null;
     if (question) showQuestion();
-    else if (post.kind === 'letter') showLetter(post.letter);
-    else showWord(post);
-    card.classList.add('on');
+    else if (item.kind === 'letter') showLetter(item.letter);
+    else showWord(item);
+    show(true);
   };
   const close = () => {
     at = question = null;
-    card.classList.remove('on');
+    gone = 0;
+    show(false);
+  };
+  const following = () => {
+    if (next < SEQUENCE.length) { const item = SEQUENCE[next++]; save(); return item; }
+    const [, word, picture] = pickFrom(WORDS); // every letter met: a word to read again, with its question
+    return { kind: 'word', word, picture };
   };
 
   // Once a frame. state: the tractor's. still: nothing is to be shown (paused, or not begun).
   function update(dt, state, still) {
-    if (still) return at && close();
-    if (question?.done && (answered -= dt) <= 0) {
-      question = null;
-      showWord(at);
+    if (still) { if (shown) show(false); return; }
+    if (at && !shown) show(true); // back from a pause: the card that was up is up again
+    gone += Math.abs(state.speed) * dt;
+    if (!at) { if (gone >= GAP) open(following()); return; }
+    held += dt;
+    if (question) {
+      // a question waits to be answered, however far is driven; answered, it gives way to its word
+      if (question.done && (answered -= dt) <= 0) { question = null; gone = held = 0; showWord(at); }
+      return;
     }
-    let near = null;
-    if (Math.abs(state.speed) < 0.6 && Math.abs(state.z) < 4) {
-      let best = REACH;
-      for (const p of posts) {
-        const d = Math.abs(p.x - state.x);
-        if (d < best) { best = d; near = p; }
-      }
-    }
-    if (near && near !== at) open(near);
-    else if (!near && at && (Math.abs(state.speed) > 1.2 || Math.abs(at.x - state.x) > REACH + 1.5)) close();
+    if (gone >= STAY && held >= HOLD) close();
   }
 
   // 1, 2, 3 answer a question; R says the letter again. Returns true if the key was taken.
   function key(code) {
-    if (!at) return false;
+    if (!at || !shown) return false;
     if (question && !question.done && /^(Digit|Numpad)[1-3]$/.test(code)) { pick(+code.slice(-1) - 1); return true; }
     if (code === 'KeyR') { const id = question ? (question.hear ? question.letter.id : null) : at.kind === 'letter' ? at.letter.id : null; if (id) say(id); return true; }
     return false;
   }
 
-  return { update, key, close, posts, get open() { return !!at; }, known: () => known };
+  // (skip: for trying it out from the console, the next card at once)
+  return { update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }
