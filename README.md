@@ -69,13 +69,17 @@ Only what such things in Ukraine carry, each from a rule or a photograph. Where 
 
 ## Layout
 
+- `src/main.js` the game itself: input, the camera, pausing, the frame
 - `src/world.js` the site: baked heights, land cover and stream, sun position
 - `scripts/bake-site.mjs` fetches the open data and writes `src/data/`
 - `src/plants.js` sunflower geometry at three levels of detail and the streaming field
 - `src/atlas.js` painted texture atlas
 - `src/vegetation.js` wind and foliage shading
 - `src/terrain.js` ground and the surrounding patchwork of fields
-- `src/sky.js` sky and mountains, `src/trees.js`, `src/verge.js`
+- `src/sky.js` sky and mountains, `src/clouds.js` the clouds, `src/nightsky.js` stars and fireflies, `src/trees.js`, `src/verge.js`, `src/meadow.js` grass, the hay meadow and the stream
+- `src/tractor.js` the tractor: its model, how it drives and what its engine is doing; `src/trample.js` the crop it has driven down
+- `src/wildlife.js` the animals
+- `src/postfx.js` bloom, sun shafts and the grade
 - `src/audio.js` synthesised soundscape, `src/fieldsound.js` field recordings placed in the world
 - `src/mirrors.js` the wing mirrors' real reflections
 - `src/daycycle.js` the light and the day's rhythm by the hour, `src/sundial.js` the sun on its arc that shows and sets it

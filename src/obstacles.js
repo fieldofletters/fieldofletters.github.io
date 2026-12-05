@@ -1,5 +1,6 @@
-// Solid things that stand in the world: for now, tree trunks. Whoever plants one registers
-// it here; the tractor and the camera ask what is near them. A coarse grid keeps the
+// Solid things that stand in the world: tree trunks, the poles of the power line, the tanker,
+// the cross. Whoever puts one up registers it here; the tractor, the camera and the animals ask
+// what is near them. A coarse grid keeps the
 // question cheap however many thousands there are.
 const CELL = 12;
 const grid = new Map();
