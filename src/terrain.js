@@ -376,6 +376,8 @@ export function buildTerrain({ farRadius, shadowRadius }) {
       uniform float uTime;
       uniform vec2 uWind;
       uniform sampler2D uNoise;
+      uniform sampler2D uTrample;
+      uniform vec4 uTrampleRect;
       varying vec3 vWorld;
       varying float vLift;
       float sfBumpH;
@@ -503,6 +505,10 @@ export function buildTerrain({ farRadius, shadowRadius }) {
           float k = smoothstep(-3.0, 3.0, hay);
           col = mix(turf * 1.05, col, k);
           bump = mix(swardBump, bump, k);
+          // where it has been mown, the pale stubble shows: a cut swath is far lighter than standing hay,
+          // and that is what makes a mown shape plain from across the meadow (trample.js keeps the map)
+          float mown = smoothstep(0.25, 0.75, texture2D(uTrample, (p - uTrampleRect.xy) * uTrampleRect.zw).b) * (1.0 - k);
+          col = mix(col, s(0.71, 0.70, 0.42) * (0.92 + 0.16 * nFi.g), mown * 0.85);
         }
         if (outside < 0.0) {
           // shaded soil between the rows, with sun flecks

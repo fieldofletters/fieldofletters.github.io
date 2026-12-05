@@ -30,6 +30,7 @@ import { createTracks } from './tracks.js';
 import { createMirrors } from './mirrors.js';
 import { buildNightSky } from './nightsky.js';
 import { createAlphabet } from './alphabet.js';
+import { createTracing, STROKES } from './tracing.js';
 
 const params = new URLSearchParams(location.search);
 // Phones get a lighter scene; desktops the full one. ?q= overrides.
@@ -491,13 +492,17 @@ const toggleEngine = () => {
 };
 const toggleNotebook = () => !paused && notebook.toggle();
 // the alphabet: cards laid over the picture, turned by the driving (nothing of it stands in the field)
-const alphabet = createAlphabet({ store, getAudio: () => audio });
+// A trial, ?mow=1 (and not on a phone, which has no key for the mower): a new letter is learnt by mowing its shape into the hay meadow.
+const MOW = params.get('mow') === '1' && !coarse;
+const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id] });
+const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; // the browser's own shortcuts are not driving
   // Enter begins and goes on, for whoever has no mouse to hand. (The click's own way in is used, so the mouse is taken as a click takes it.)
   if (e.code === 'Enter' && paused && !e.repeat && !e.target.closest?.('button')) return gate.click();
+  if (!paused && !e.repeat && tracing?.key(e.code)) return; // F: the mower
   if (!paused && !e.repeat && alphabet.key(e.code)) return; // 1 2 3 and R, while a card is up
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   if (e.code === 'KeyE' && !e.repeat) toggleEngine();
@@ -649,6 +654,7 @@ function frame() {
   const calm = Math.min(1, Math.max(0, (quietFor - 6) / 50)); // a minute of stillness is full quiet
 
   alphabet.update(dt, ts, paused || !started || !!afloat);
+  tracing?.update(dt, ts, camera, { on: started && !paused && !afloat, running: engineOn });
   tracks.update(ts.x, ts.z);
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
@@ -792,4 +798,4 @@ function frame() {
 nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { alphabet, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { tracing, trample, alphabet, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

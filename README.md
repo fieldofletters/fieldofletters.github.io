@@ -31,6 +31,8 @@ The Latin letters shown are those of the Ukrainian national transliteration, as 
 
 `?bench` drives to four set places and shows what a frame costs at each: triangles, draw calls, frame pacing and, where the browser gives it, GPU time. It works on a phone. With the dev server running, `BENCH_URL=http://localhost:5173/ npm run bench -- "what changed"` runs it headless at desktop and phone size, compares with the last run and appends to `scripts/bench-history.jsonl`. Timings move with whatever else the machine is doing; the triangle counts do not.
 
+A third trial, `?mow=1` (keyboard only): a new letter is learnt by mowing its shape into the hay meadow at the track's east end. A flail mower hangs on the tractor (`F` lowers and lifts it); a plan in the corner of the screen, north up, shows the letter 24 m by 36 m, its strokes in the order they are written, the one in hand and where the mower is, and nothing is drawn on the ground but what the mower cuts. Each stroke is driven with the mower down from its start to its end; when the last is done the letter's card comes up and from then on it is asked for like any other. So far the first ten letters have shapes (А О К М Т Е І В Н Р); the rest still come by card. The stroke order is the ordinary one for block capitals, not from a Ukrainian copybook, and the mower is one that follows the tractor where the usual hay mower hangs to one side.
+
 Two trials are in the code, off unless asked for: `?paint=25` paints the far field onto cards (`P` then turns it on and off, to compare), and `?cut=1` leaves out the part of each far plant that the crop in front of it hides. Neither has yet been shown to be worth turning on.
 
 ## What is modelled
@@ -94,5 +96,6 @@ Only what such things in Ukraine carry, each from a rule or a photograph. Where 
 - `src/bench.js` the `?bench` measurement, `scripts/bench.mjs` its headless runner
 - `src/farfield.js` the painted far field (a trial)
 - `src/fuel.js` the tanker and the fuel gauge, `src/powerline.js` the power line, `src/cross.js` the wayside cross
+- `src/tracing.js` letters mown into the hay meadow (a trial), with the mower and the plan
 - `src/alphabet.js` the alphabet: the order of the letters, their cards and questions, `scripts/prepare-letters.mjs` their recordings
 - `src/notebook.js` the field notebook, `src/obstacles.js` what is solid, `src/tracks.js` tyre marks, `src/enginesound.js` the recorded engine

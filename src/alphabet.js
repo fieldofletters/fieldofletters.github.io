@@ -144,7 +144,8 @@ const SPEECH = -20; // LUFS the recordings are played at: 6 dB over the birds, a
 const pickFrom = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 
-export function createAlphabet({ store, getAudio }) {
+// traced(letter): true for a letter that is learnt by mowing it (tracing.js) and so is not brought by card.
+export function createAlphabet({ store, getAudio, traced = () => false }) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -351,7 +352,9 @@ export function createAlphabet({ store, getAudio }) {
     // (now and then, with nothing due, a word already read is practised before anything new: three kinds of card in turn)
     if (seenWords.length >= 2 && !lastPractice && Math.random() < 0.4) { const q = Math.random() < 0.5 ? askSpell() : seenWords.length >= 3 ? askWord() : askSpell(); if (q) { lastPractice = true; return { kind: 'ask', q }; } }
     lastPractice = false;
-    if (item && (item.kind === 'word' || learning() < LOAD || met().length < 3)) {
+    if (item && item.kind === 'letter' && traced(item.letter)) {
+      // this one is waiting in the meadow to be mown: nothing new comes by card until it is, only practice
+    } else if (item && (item.kind === 'word' || learning() < LOAD || met().length < 3)) {
       next++;
       if (item.kind === 'word' && !seenWords.includes(item.word)) seenWords.push(item.word);
       save();
@@ -403,6 +406,12 @@ export function createAlphabet({ store, getAudio }) {
     return false;
   }
 
+  // For tracing.js. pending: the letter next to be learnt, if it is one that is mown. learn: it has been.
+  const pending = () => { const item = SEQUENCE[next]; return item && item.kind === 'letter' && traced(item.letter) && !known[item.letter.id] ? item.letter : null; };
+  const learn = (letter) => {
+    if (SEQUENCE[next]?.letter === letter) next++;
+    open({ kind: 'letter', letter });
+  };
   // (skip: for trying it out from the console, the next card at once)
-  return { update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  return { pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }
