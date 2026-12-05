@@ -9,7 +9,7 @@ npm run dev
 
 Open the printed local URL, click to enter, and turn the sound on.
 
-- Mouse to look, `W A S D` to drive, `Space` to brake, `C` for the cab, `Esc` to pause. On a phone: the left thumb drives, a drag looks round, a pinch zooms, and three buttons give the cab, the notebook and the engine.
+- Mouse to look, `W A S D` to drive, `Space` to brake, `C` for the cab, `Esc` to pause, `Enter` to begin or go on. On a phone: the left thumb drives, a drag looks round, a pinch zooms, and three buttons give the cab, the notebook and the engine.
 - The day passes, dawn to dusk in about 23 minutes. `[` and `]` wind the hour back and forward; on the title and pause screen the sun can be dragged along its arc. The wind is lightest about dawn and dusk, the leaves hang in the afternoon heat, and the bees and butterflies keep their hours.
 - `E` switches the engine off. Stopped and silent, the recordings are no longer masked, the animals let you nearer (the hare crosses the track, the storks work along the bank toward you), and any voice you turn toward and hold on for a few seconds is written in the field notebook. `E` again starts it.
 - `N` opens the notebook: one page per species, heard or seen, with its Ukrainian name. It is kept between visits.
@@ -24,7 +24,7 @@ Open the printed local URL, click to enter, and turn the sound on.
 
 `?bench` drives to four set places and shows what a frame costs at each: triangles, draw calls, frame pacing and, where the browser gives it, GPU time. It works on a phone. With the dev server running, `BENCH_URL=http://localhost:5173/ npm run bench -- "what changed"` runs it headless at desktop and phone size, compares with the last run and appends to `scripts/bench-history.jsonl`. Timings move with whatever else the machine is doing; the triangle counts do not.
 
-Two trials are in the code, off unless asked for: `?paint=25` (or `P`) paints the far field onto cards, and `?cut=1` leaves out the part of each far plant that the crop in front of it hides. Neither has yet been shown to be worth turning on.
+Two trials are in the code, off unless asked for: `?paint=25` paints the far field onto cards (`P` then turns it on and off, to compare), and `?cut=1` leaves out the part of each far plant that the crop in front of it hides. Neither has yet been shown to be worth turning on.
 
 ## What is modelled
 

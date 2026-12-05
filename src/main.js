@@ -253,6 +253,7 @@ function setPaused(p) {
     notebook.close();
   }
   gate.classList.toggle('hidden', !p);
+  gate.inert = !p; // (hidden, its buttons are not to be reached with Tab either)
   audio?.setPaused(p);
   touchUI.setVisible(!p);
   if (!p) showHint();
@@ -323,6 +324,7 @@ async function setAfloat(on) {
     state.cab = false;
     intro = 0;
     gate.classList.remove('hidden');
+    gate.inert = false;
   } else {
     const win = afloat;
     afloat = null;
@@ -400,9 +402,10 @@ window.addEventListener('mousemove', (e) => {
   if (document.pointerLockElement === renderer.domElement) look(e.movementX, e.movementY);
   else if (dragging) look(-e.movementX, -e.movementY);
 });
-window.addEventListener('wheel', (e) => zoom(1 + Math.sign(e.deltaY) * 0.08), { passive: true });
+window.addEventListener('wheel', (e) => !paused && !notebook.open && zoom(1 + Math.sign(e.deltaY) * 0.08), { passive: true }); // (not from the title, nor while the notebook is being scrolled)
 const zoom = (k) => (state.dist = Math.max(4.5, Math.min(26, state.dist * k)));
 const toggleCab = () => {
+  if (paused) return; // (on the title it would cut the opening shot short)
   state.cab = !state.cab;
   intro = 0;
   state.pitch = state.cab ? -0.17 : -0.3; // far enough down to see the wheel and the dials
@@ -461,13 +464,20 @@ const toggleNotebook = () => !paused && notebook.toggle();
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return; // the browser's own shortcuts are not driving
+  // Enter begins and goes on, for whoever has no mouse to hand. (The click's own way in is used, so the mouse is taken as a click takes it.)
+  if (e.code === 'Enter' && paused && !e.repeat && !e.target.closest?.('button')) return gate.click();
   if (e.code === 'KeyC' && !e.repeat) toggleCab();
   if (e.code === 'KeyE' && !e.repeat) toggleEngine();
   if (e.code === 'KeyN' && !e.repeat) toggleNotebook();
-  if (e.code === 'KeyP' && !e.repeat) field.setPaint(field.paint ? 0 : PAINT || 25);
+  if (e.code === 'KeyP' && !e.repeat && PAINT) field.setPaint(field.paint ? 0 : PAINT); // (only where the trial was asked for)
   keys.add(e.code);
 });
 window.addEventListener('keyup', (e) => keys.delete(e.code));
+// The browser may take the graphics context away (a sleeping laptop, a driver restarting, a phone short of
+// memory). The renderer builds everything again when it is given back; until then nothing can be
+// drawn, so the drive is paused rather than left going on unseen.
+renderer.domElement.addEventListener('webglcontextlost', () => setPaused(true));
 window.addEventListener('blur', () => keys.clear());
 const resize = () => {
   fitCamera();
