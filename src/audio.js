@@ -624,6 +624,24 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   // four uneven firing pulses; they ring a few fixed body/exhaust resonances and gate two
   // bands of noise (combustion knock, exhaust puff). Load opens it up; nothing is a raw saw.
   const duck = G(1); // everything the tractor makes passes through here
+  // ...and is heard from where the camera is. Behind the tractor at the usual distance or nearer,
+  // it is as it was recorded. From further off it is quieter and has lost its top (the title shot
+  // begins 64 m back: the engine comes up as the camera closes in). In the cab the glass and the
+  // sheet steel keep the clatter out and let the drone through. It only ever takes away: nothing
+  // is made louder than it was, so the limiter leans no harder on the birds than before.
+  const NEAR = 9; // metres: the chase camera's own distance
+  const hearLP = F('lowpass', 16000, 0.5), hearGain = G(1);
+  chain(duck, hearLP, hearGain, master);
+  let heardAs = -1;
+  const setListener = (cab, dist, at) => {
+    const d = Math.round(clamp(+dist || 0, NEAR, 120) * 2) / 2, as = cab ? 0 : d;
+    if (as === heardAs) return; // (asked every frame: sent only when the camera has moved)
+    heardAs = as;
+    const t = at ?? ctx.currentTime, k = NEAR / d;
+    hearGain.gain.setTargetAtTime(cab ? CAB.level : Math.max(0.22, Math.pow(k, 0.7)), t, 0.15);
+    hearLP.frequency.setTargetAtTime(cab ? CAB.top : 16000 * Math.pow(k, 0.6), t, 0.15);
+  };
+  const CAB = { level: 0.85, top: 1400 }; // in the cab: how loud beside the chase view, and the lowpass in Hz
   let setEngine = () => {};
   if (want('engine')) {
     const eng = G(0);
@@ -679,7 +697,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     chain(noise(), F('lowpass', 260, 0.6), puffGate, G(1.4), eng);
     // a steady rumble under the pulses, so the gaps between firings are not dead silence
     chain(noise(), F('lowpass', 150, 0.7), F('highpass', 40), G(0.11), eng);
-    chain(tone, F('highpass', 34, 0.7), eng, duck, master);
+    chain(tone, F('highpass', 34, 0.7), eng, duck);
     osc.start();
     let lastEng = -1;
     setEngine = (on, revs = 0, load = 0, at) => {
@@ -767,9 +785,9 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   if (want('crop')) {
     const brush = G(0);
     const brushBP = F('bandpass', 2400, 0.6);
-    chain(noise(), F('highpass', 500), brushBP, brush, master);
+    chain(noise(), F('highpass', 500), brushBP, brush, duck);
     const thrash = G(0); // the heavier, lower swish of whole plants folding
-    chain(noise(), F('bandpass', 520, 0.9), thrash, master);
+    chain(noise(), F('bandpass', 520, 0.9), thrash, duck);
     let crop = 0;
     let lastCrop = -1;
     setCrop = (k, at) => {
@@ -793,13 +811,13 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
       src.buffer = crackBuf;
       src.playbackRate.value = rand(0.55, 1.5);
       const g = G(rand(0.018, 0.045) * (0.5 + 0.5 * crop));
-      chain(src, F('bandpass', rand(700, 2100), 1.1), g, pan(rand(-0.6, 0.6)), master);
+      chain(src, F('bandpass', rand(700, 2100), 1.1), g, pan(rand(-0.6, 0.6)), duck);
       src.start(t0);
       if (R() < 0.35) {
         const thud = ctx.createBufferSource();
         thud.buffer = crackBuf;
         thud.playbackRate.value = rand(0.2, 0.35);
-        chain(thud, F('lowpass', 240), G(rand(0.03, 0.055) * crop), master);
+        chain(thud, F('lowpass', 240), G(rand(0.03, 0.055) * crop), duck);
         thud.start(t0 + rand(0, 0.02));
       }
       log.push({ name: 'crop', t: t0 });
@@ -818,7 +836,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   let setTyres = () => {};
   if (want('tyres')) {
     const out = G(1.1); // well under the engine: felt as the ground changing, not heard as an effect
-    chain(out, duck, master);
+    chain(out, duck);
     const layer = (hp, bpF, bpQ, lpF) => {
       const g = G(0);
       const nodes = [noise()];
@@ -916,8 +934,8 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   };
 
   return {
-    ctx, master, output: clip, limiter, voices, log, stats,
-    setWind, setEngine, setCrop, setTyres, setTimeOfDay, chime, scheduleUntil, tick,
+    ctx, master, tractor: duck, output: clip, limiter, voices, log, stats,
+    setWind, setEngine, setCrop, setTyres, setListener, setTimeOfDay, chime, scheduleUntil, tick,
     get timeOfDay() { return tod; },
   };
 }
@@ -972,6 +990,7 @@ export function startAudio(opts = {}) {
     setEngine: (on, revs, load) => running() && s.setEngine(on, revs, load),
     setCrop: (k) => running() && s.setCrop(k),
     setTyres: (kind, k) => running() && s.setTyres(kind, k),
+    setListener: (cab, dist) => running() && s.setListener(cab, dist),
     chime: (kind) => !paused && s.chime(kind),
     setTimeOfDay: (k) => s.setTimeOfDay(k),
     // Pausing fades out quickly and then stops the audio clock, which freezes every scheduled

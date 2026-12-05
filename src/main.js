@@ -372,7 +372,7 @@ function begin() {
     const engineKind = params.get('engine') || 'deere'; // deere, ursus (recordings) or synth
     // (the synthesised crickets are field crickets, out of season by late July: the bush-cricket recording has the dusk)
     audio = startAudio({ sources: SOURCES.filter((n) => !REPLACED.includes(n) && n !== 'crickets'), sampledEngine: engineKind !== 'synth' });
-    if (engineKind !== 'synth') engineSound = createEngineSound(audio.ctx, audio.soundscape.master, engineKind);
+    if (engineKind !== 'synth') engineSound = createEngineSound(audio.ctx, audio.soundscape.tractor, engineKind); // (the tractor's own bus: heard from where the camera is)
     // field recordings, each sounding from where its animal is
     fieldSound = createFieldSound(audio.ctx, audio.soundscape.master, { spots: wildlife.spots, heightAt, woodAt, inField, streamX, streamRange: STREAM_RANGE });
   }
@@ -684,6 +684,7 @@ function frame() {
   if (audio) {
     audio.setWind(gustAt(camera.position.x, camera.position.z, t) * rhythm.wind);
     audio.setTimeOfDay?.(light.dusk);
+    audio.setListener(state.cab, camera.position.distanceTo(focus)); // the tractor is heard from the cab, or from as far off as the camera is
     // (revs, and how hard it is pulling, are the tractor's own account of its engine: tractor.js)
     audio.setEngine(engineOn, ts.revs, Math.max(ts.torque, ts.effort));
     if (!paused) engineSound?.set(engineOn, ts.revs, Math.max(ts.torque, ts.effort));
