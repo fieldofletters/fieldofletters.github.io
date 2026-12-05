@@ -76,7 +76,7 @@ Only what such things in Ukraine carry, each from a rule or a photograph. Where 
 - `src/atlas.js` painted texture atlas
 - `src/vegetation.js` wind and foliage shading
 - `src/terrain.js` ground and the surrounding patchwork of fields
-- `src/sky.js` sky and mountains, `src/clouds.js` the clouds, `src/nightsky.js` stars and fireflies, `src/trees.js`, `src/verge.js`, `src/meadow.js` grass, the hay meadow and the stream
+- `src/sky.js` sky and mountains, `src/clouds.js` the clouds, `src/nightsky.js` stars and fireflies, `src/trees.js`, `src/verge.js`, `src/meadow.js` what grows outside the field (the hay meadow, the neighbours' crops, reeds along the stream)
 - `src/tractor.js` the tractor: its model, how it drives and what its engine is doing; `src/trample.js` the crop it has driven down
 - `src/wildlife.js` the animals
 - `src/postfx.js` bloom, sun shafts and the grade

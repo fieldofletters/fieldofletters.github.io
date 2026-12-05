@@ -510,7 +510,7 @@ let frames = 0;
 let frameNo = 0;
 let slowSeconds = 0;
 let fpsT = 0;
-const stats = { fps: 0 };
+const stats = { fps: 0, get pace() { return paceFps(); } };
 const down = (...codes) => codes.some((c) => keys.has(c));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
@@ -524,20 +524,21 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const pace = params.get('pace') !== '0'; // ?pace=0 draws on every callback, for measuring
 const SIXTIETH = 1000 / 60;
 let drawnAt = -1e9, calledAt = 0, refreshMs = Infinity, every = 1;
-const gaps = [];
-// The refresh is the usual gap between frame callbacks, and the shortest such ever seen: a
-// machine that is behind has longer gaps, never shorter ones. Until one is known, 60 Hz is assumed.
+const gaps = [], medians = [];
+// The refresh is the usual gap between frame callbacks, and the shortest such of the last couple
+// of seconds: a machine that is behind has longer gaps, never shorter ones. Only the last couple
+// of seconds, because a screen changes its rate (a phone saving power, a window carried to
+// another monitor). Until one is known, 60 Hz is assumed.
 function timeRefresh(now) {
   if (calledAt) gaps.push(now - calledAt);
   calledAt = now;
   if (gaps.length < 30) return;
-  const median = gaps.sort((a, b) => a - b)[15];
+  medians.push(gaps.sort((a, b) => a - b)[15]);
   gaps.length = 0;
-  if (median > 3 && median < refreshMs) {
-    refreshMs = median;
-    const hz = 1000 / refreshMs;
-    every = hz < 82 ? 1 : hz < 155 ? 2 : Math.round(hz / 60);
-  }
+  if (medians.length > 4) medians.shift();
+  refreshMs = Math.max(3, Math.min(...medians));
+  const hz = 1000 / refreshMs;
+  every = hz < 82 ? 1 : hz < 155 ? 2 : Math.round(hz / 60);
 }
 const refresh = () => Math.min(refreshMs, SIXTIETH);
 const paceFps = () => 1000 / (every * refresh()); // what a machine that is keeping up draws
@@ -547,7 +548,7 @@ const probe = { on: false, repeat: 1, drawn: 0, before: null, after: null, resul
 // changes windows a new chain of them is begun, and the old one, if it ever comes back, lets go.
 let chain = 0, clockT = 0;
 const nextFrame = () => { const mine = chain; host.requestAnimationFrame(() => mine === chain && frame()); };
-const restartFrames = () => { chain++; calledAt = 0; gaps.length = 0; refreshMs = Infinity; every = 1; nextFrame(); }; // (another window may be on another screen)
+const restartFrames = () => { chain++; calledAt = 0; gaps.length = medians.length = 0; refreshMs = Infinity; every = 1; nextFrame(); }; // (another window may be on another screen)
 function frame() {
   const now = performance.now(); // (not the time the frame was called with: each window counts that from its own opening)
   nextFrame();
