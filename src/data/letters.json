@@ -189,6 +189,51 @@
   "licence": "CC BY-SA 4.0"
  },
  {
+  "id": "j",
+  "letter": "Йй",
+  "file": "j.mp3",
+  "lufs": -17.1,
+  "seconds": 0.54,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "shch",
+  "letter": "Щщ",
+  "file": "shch.mp3",
+  "lufs": -19.3,
+  "seconds": 0.65,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "ts",
+  "letter": "Цц",
+  "file": "ts.mp3",
+  "lufs": -16.4,
+  "seconds": 0.56,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "ya",
+  "letter": "Яя",
+  "file": "ya.mp3",
+  "lufs": -18.6,
+  "seconds": 0.57,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
+  "id": "yu",
+  "letter": "Юю",
+  "file": "yu.mp3",
+  "lufs": -16.2,
+  "seconds": 0.72,
+  "author": "Tabrus",
+  "licence": "CC BY-SA 4.0"
+ },
+ {
   "id": "ye",
   "letter": "Єє",
   "file": "ye.mp3",
