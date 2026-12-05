@@ -26,6 +26,10 @@
 //                            picture: letter to sound and word to meaning, with no Latin in between.
 //   try first                a word comes up bare; its Latin letters and picture follow a few seconds
 //                            later, so it is read before it is told.
+//   made, not only picked    a word already read is also asked for the other way: its picture is shown
+//                            and it is spelt from loose letters, one at a time. Making a word is
+//                            harder than knowing it when seen, and holds better for it.
+//   a little every day       the days in a row on which something was answered are counted and shown.
 // There is no way to fail: a wrong choice greys out, the right one is shown, and the letter comes back sooner.
 //
 // Every letter is kept as a pair (Ukrainian, Latin), so that the same cards can one day be
@@ -121,6 +125,13 @@ const CSS = `
 .sf-abc .count i { position: absolute; left: 0; top: 0; height: 100%; width: var(--p, 0%); background: rgba(196, 144, 0, 0.45); border-radius: 2px; }
 .sf-abc .count i.sure { background: #5f9a3a; }
 .sf-abc .veil { visibility: hidden; }
+.sf-abc .slots { display: flex; justify-content: center; gap: 0.3rem; margin: 0.2rem 0 0.1rem; }
+.sf-abc .slots b { box-sizing: border-box; width: 2rem; height: 2.5rem; border-bottom: 2px solid rgba(60, 50, 30, 0.45); font: 700 1.9rem/2.3rem "Helvetica Neue", Arial, sans-serif; }
+.sf-abc .slots b.in { border-color: #5f9a3a; }
+.sf-abc .tiles { flex-wrap: wrap; gap: 0.4rem; }
+.sf-abc .tiles button { min-width: 2.9rem; padding: 0.35rem 0.5rem; }
+.sf-abc button.used { visibility: hidden; }
+.sf-abc .days { position: absolute; left: 0.6rem; top: 0.45rem; font: 600 0.8rem/1 ui-rounded, system-ui, sans-serif; opacity: 0.75; }
 .sf-abc .ask.word { font-size: 2.6rem; letter-spacing: 0.04em; }
 .sf-abc .pic { font-size: 1.9rem; line-height: 1; }
 @media (pointer: coarse) { .sf-abc kbd { display: none; } .sf-abc { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); padding: 0.6rem 1rem; } .sf-abc .uk, .sf-abc .ask { font-size: 3.2rem; } }
@@ -148,9 +159,19 @@ export function createAlphabet({ store, getAudio }) {
   try { known = JSON.parse(store.get('sf-abc') || '{}') || {}; } catch { known = {}; }
   let next = Math.min(SEQUENCE.length, Math.max(0, known.next | 0));
   const seenWords = Array.isArray(known.words) ? known.words.filter((w) => WORDS.some((x) => x[1] === w)) : [];
+  // the days in a row on which something was answered: { last: 'YYYY-MM-DD', run }
+  const days = known.days && typeof known.days.run === 'number' ? known.days : { last: '', run: 0 };
   delete known.next;
   delete known.words;
-  const save = () => store.set('sf-abc', JSON.stringify({ ...known, next, words: seenWords }));
+  delete known.days;
+  const save = () => store.set('sf-abc', JSON.stringify({ ...known, next, words: seenWords, days }));
+  const dayOf = (ms) => new Date(ms).toLocaleDateString('sv'); // (the local date, as 2026-07-20)
+  const countDay = () => {
+    const today = dayOf(Date.now());
+    if (days.last === today) return;
+    days.run = days.last === dayOf(Date.now() - 86400e3) ? days.run + 1 : 1;
+    days.last = today;
+  };
   const met = () => LETTERS.filter((l) => known[l.id]);
   const now = () => Date.now() / 1000;
   const box = (l) => known[l.id]?.box || 0;
@@ -185,7 +206,7 @@ export function createAlphabet({ store, getAudio }) {
   let at = null, question = null, answered = 0;
   const speakerButton = (id) => `<button class="say${hasClip(id) ? '' : ' mute'}" data-say="${id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>`;
   const share = (n) => `${Math.round((n / LETTERS.length) * 100)}%`;
-  const progress = () => `<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
+  const progress = () => `${days.run > 1 ? `<div class="days" role="img" aria-label="${days.run} days in a row">🌻 ${days.run}</div>` : ''}<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
   const showLetter = (letter) => {
     const first = !known[letter.id];
     // (a letter that looks and sounds as in Latin starts a step on: there is less of it to learn)
@@ -229,15 +250,52 @@ export function createAlphabet({ store, getAudio }) {
     if (others.length < 2) return null;
     return { word, picture, options: shuffle([{ text: `<span class="pic">${picture}</span>`, right: true }, ...others.map((p) => ({ text: `<span class="pic">${p}</span>`, right: false }))]) };
   };
+  // About a word already read, the other way: here is its picture, spell it from these letters.
+  // (A couple of letters that do not belong are among them. Words of up to seven letters: there are nine keys.)
+  const askSpell = () => {
+    const seen = WORDS.filter((w) => seenWords.includes(w[1]) && [...w[1]].length <= 7);
+    if (!seen.length) return null;
+    const [, word, picture] = pickFrom(seen);
+    const letters = [...word.toLowerCase()];
+    const extra = shuffle(met().map((l) => l.uk[1]).filter((ch) => !letters.includes(ch))).slice(0, Math.min(2, 9 - letters.length));
+    return { spell: true, word, picture, letters, filled: 0, tiles: shuffle([...letters, ...extra]).map((ch) => ({ ch, used: false })) };
+  };
+  const showSpell = () => {
+    const q = question;
+    card.innerHTML = `<div class="picture" aria-hidden="true">${q.picture}</div><div class="slots">${q.letters.map((ch, i) => `<b class="${i < q.filled ? 'in' : ''}">${i < q.filled ? ch : '&nbsp;'}</b>`).join('')}</div><div class="opts tiles">${q.tiles.map((t, i) => `<button data-pick="${i}" class="${t.used ? 'used' : ''}"><kbd>${i + 1}</kbd><b>${t.ch}</b></button>`).join('')}</div>`;
+  };
+  const pickTile = (i) => {
+    const q = question, tile = q.tiles[i];
+    if (!tile || tile.used) return;
+    if (tile.ch !== q.letters[q.filled]) {
+      // not the next letter: it says so and nothing more
+      const b = card.querySelectorAll('[data-pick]')[i];
+      b.classList.add('wrong');
+      setTimeout(() => b.classList.remove('wrong'), 450);
+      return;
+    }
+    tile.used = true;
+    q.filled++;
+    showSpell();
+    if (q.filled < q.letters.length) return;
+    q.done = true;
+    answered = 0.9;
+    countDay();
+    save();
+    getAudio()?.chime('pencil');
+  };
   const showQuestion = () => {
     const q = question;
+    if (q.spell) return showSpell();
     const prompt = q.word ? `<div class="ask word">${q.word}</div>` : `<div class="ask">${q.hear ? SPEAKER : q.letter.uk[0]}</div>`;
     card.innerHTML = `${q.hear ? speakerButton(q.letter.id) : ''}${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>`;
     if (q.hear) say(q.letter.id);
   };
   const pick = (i) => {
     const q = question;
-    if (!q || q.done || !q.options[i]) return;
+    if (!q || q.done) return;
+    if (q.spell) return pickTile(i);
+    if (!q.options[i]) return;
     const right = q.options[i].right;
     if (q.letter && !q.tried) {
       // right the first time: a step on, and a longer wait. Wrong: back to the first step, and soon.
@@ -252,7 +310,10 @@ export function createAlphabet({ store, getAudio }) {
     if (!right) return;
     q.done = true;
     answered = 1.2; // seconds the answer stays up
-    if (q.letter) say(q.letter.id);
+    countDay();
+    save();
+    if (q.letter && hasClip(q.letter.id)) say(q.letter.id);
+    else getAudio()?.chime('pencil'); // (the notebook's pencil: a small sound for a thing got right)
   };
   card.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('button');
@@ -265,7 +326,7 @@ export function createAlphabet({ store, getAudio }) {
 
   // ---- the pages turning
   // at: the card now up. gone: metres driven since it came (or, with none up, since the last went).
-  let gone = GAP - FIRST, held = 0, shown = false, lastAsked = null;
+  let gone = GAP - FIRST, held = 0, shown = false, lastAsked = null, lastPractice = false;
   const show = (on) => { shown = on; card.classList.toggle('on', on); };
   const open = (item) => {
     at = item;
@@ -287,13 +348,17 @@ export function createAlphabet({ store, getAudio }) {
     // (not the letter just asked, if another is due: one that keeps being missed should not be all there is)
     if (d.length) { const q = askLetter((lastAsked = d.find((l) => l !== lastAsked) || d[0])); if (q) return { kind: 'ask', q }; }
     const item = SEQUENCE[next];
+    // (now and then, with nothing due, a word already read is practised before anything new: three kinds of card in turn)
+    if (seenWords.length >= 2 && !lastPractice && Math.random() < 0.4) { const q = Math.random() < 0.5 ? askSpell() : seenWords.length >= 3 ? askWord() : askSpell(); if (q) { lastPractice = true; return { kind: 'ask', q }; } }
+    lastPractice = false;
     if (item && (item.kind === 'word' || learning() < LOAD || met().length < 3)) {
       next++;
       if (item.kind === 'word' && !seenWords.includes(item.word)) seenWords.push(item.word);
       save();
       return item;
     }
-    if (seenWords.length >= 3 && Math.random() < 0.6) { const q = askWord(); if (q) return { kind: 'ask', q }; }
+    const practice = () => { const q = seenWords.length >= 3 && Math.random() < 0.5 ? askWord() : askSpell() || (seenWords.length >= 3 ? askWord() : null); return q ? { kind: 'ask', q } : null; };
+    if (Math.random() < 0.7) { const p = practice(); if (p) return p; }
     // nothing due and no room for a new letter: the least sure one, ahead of its time
     const least = met().sort((a, b) => box(a) - box(b) || (known[a.id].due || 0) - (known[b.id].due || 0))[0];
     const q = least && askLetter(least);
@@ -328,7 +393,7 @@ export function createAlphabet({ store, getAudio }) {
   // 1, 2, 3 answer a question; R says the letter again. Returns true if the key was taken.
   function key(code) {
     if (!at || !shown) return false;
-    if (question && !question.done && /^(Digit|Numpad)[1-3]$/.test(code)) { pick(+code.slice(-1) - 1); return true; }
+    if (question && !question.done && /^(Digit|Numpad)[1-9]$/.test(code)) { pick(+code.slice(-1) - 1); return true; }
     if (code === 'KeyR') {
       const id = question ? (question.hear ? question.letter.id : null) : at.kind === 'letter' ? at.letter.id : null;
       if (id) say(id);
