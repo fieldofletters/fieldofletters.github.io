@@ -504,23 +504,45 @@ const stats = { fps: 0 };
 const down = (...codes) => codes.some((c) => keys.has(c));
 const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-// The scene costs about a sixtieth of a second to draw. On a 120 Hz screen, asking for every
-// refresh would land on some and miss others; drawing every second one is slower on paper and
-// far smoother to the eye. (A 60 Hz screen draws every refresh, as before.)
-const FRAME_MS = 1000 / 60;
+// The scene costs about a sixtieth of a second to draw. On a faster screen, asking for every
+// refresh would land on some and miss others; drawing every second or third one is slower on
+// paper and far smoother to the eye. So the screen's own refresh is measured, and the pace kept
+// is the whole number of refreshes nearest a sixtieth: every one at 60 and 75 Hz, every second
+// at 90, 100, 120 and 144, every third at 165, every fourth at 240.
+// (It was once taken to be 60 or 120. A 90 Hz phone then drew 45 frames a second, a 75 Hz
+// monitor 44 unevenly, and both were judged slow and had their resolution taken down for it.)
 const pace = params.get('pace') !== '0'; // ?pace=0 draws on every callback, for measuring
-let drawnAt = -1e9;
+const SIXTIETH = 1000 / 60;
+let drawnAt = -1e9, calledAt = 0, refreshMs = Infinity, every = 1;
+const gaps = [];
+// The refresh is the usual gap between frame callbacks, and the shortest such ever seen: a
+// machine that is behind has longer gaps, never shorter ones. Until one is known, 60 Hz is assumed.
+function timeRefresh(now) {
+  if (calledAt) gaps.push(now - calledAt);
+  calledAt = now;
+  if (gaps.length < 30) return;
+  const median = gaps.sort((a, b) => a - b)[15];
+  gaps.length = 0;
+  if (median > 3 && median < refreshMs) {
+    refreshMs = median;
+    const hz = 1000 / refreshMs;
+    every = hz < 82 ? 1 : hz < 155 ? 2 : Math.round(hz / 60);
+  }
+}
+const refresh = () => Math.min(refreshMs, SIXTIETH);
+const paceFps = () => 1000 / (every * refresh()); // what a machine that is keeping up draws
 // ?bench measures what a frame costs (bench.js): it starts with the drive, and holds the resolution still while it runs
 const probe = { on: false, repeat: 1, drawn: 0, before: null, after: null, result: null };
 // Frames are asked of whichever window the picture is in (a hidden tab is given none). When it
 // changes windows a new chain of them is begun, and the old one, if it ever comes back, lets go.
 let chain = 0, clockT = 0;
 const nextFrame = () => { const mine = chain; host.requestAnimationFrame(() => mine === chain && frame()); };
-const restartFrames = () => { chain++; nextFrame(); };
+const restartFrames = () => { chain++; calledAt = 0; gaps.length = 0; refreshMs = Infinity; every = 1; nextFrame(); }; // (another window may be on another screen)
 function frame() {
   const now = performance.now(); // (not the time the frame was called with: each window counts that from its own opening)
   nextFrame();
-  if (pace && !probe.on && now - drawnAt < FRAME_MS - 3) return;
+  timeRefresh(now);
+  if (pace && !probe.on && now - drawnAt < (every - 0.4) * refresh()) return;
   drawnAt = now;
   clock.update(now);
   const dt = Math.min(0.05, clock.getDelta());
@@ -697,7 +719,7 @@ function frame() {
     // While driving the canvas keeps its size: only how much of it is really drawn changes
     // (see postfx.js), so a step costs nothing and shows no blank frame.
     const full = renderer.getPixelRatio(), pr = full * (postfx.scale ?? 1);
-    slowSeconds = stats.fps < 52 ? slowSeconds + 1 : 0;
+    slowSeconds = stats.fps < paceFps() * 0.87 ? slowSeconds + 1 : 0;
     if (performance.now() < settledAt || probe.on) slowSeconds = 0;
     if (pr > MIN_PIXEL_RATIO + 0.01 && slowSeconds >= (paused ? 1 : 5)) {
       slowSeconds = 0;
