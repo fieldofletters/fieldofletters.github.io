@@ -694,7 +694,7 @@ function frame() {
     audio.setCrop?.(paused ? 0 : cropMet);
     // what the tyres are rolling on
     audio.setTyres?.(groundAt(tx, tz), paused ? 0 : Math.min(1, Math.abs(ts.speed) / 9));
-    audio.setFuelling(tank.filling && !paused, ts.fuel);
+    audio.setFuelling(tank.filling, ts.fuel); // (paused, the sound's clock stops, and the pour with it)
     // driven into a trunk, a pole or the tanker. (Once for one knock: sliding on along it is not another.)
     if (ts.knock > 0.5 && !paused && t - knockedAt > 0.6) {
       knockedAt = t;

@@ -633,6 +633,10 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   const NEAR = 9; // metres: the chase camera's own distance
   const hearLP = F('lowpass', 16000, 0.5), hearGain = G(1);
   chain(duck, hearLP, hearGain, master);
+  // The small sounds (hot metal ticking as it cools, fuel going in) are what is listened for with
+  // the engine off, as often as not from the seat: they fade with distance but keep their top in the cab.
+  const fine = G(1);
+  fine.connect(hearGain);
   let heardAs = -1;
   const setListener = (cab, dist, at) => {
     const d = Math.round(clamp(+dist || 0, NEAR, 120) * 2) / 2, as = cab ? 0 : d;
@@ -767,7 +771,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
         g.gain.setValueAtTime(0, t0);
         g.gain.linearRampToValueAtTime(lv * amp, t0 + 0.0015);
         g.gain.setTargetAtTime(0, t0 + 0.0015, rand(0.006, 0.02));
-        chain(o, g, pan(rand(-0.25, 0.25)), duck);
+        chain(o, g, pan(rand(-0.25, 0.25)), fine);
         o.start(t0);
         o.stop(t0 + 0.2);
       }
@@ -900,9 +904,9 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   if (want('fuel')) {
     const FUEL = { pour: 0.09, glug: 0.07, clank: 0.06 }; // levels: the stream, the glugs, the nozzle
     const pour = G(0), pourBP = F('bandpass', 500, 2.2), hiss = G(0), glugs = G(0);
-    chain(noise(), pourBP, pour, duck);
-    chain(noise(), F('highpass', 2800), F('lowpass', 7000, 0.5), hiss, duck);
-    glugs.connect(duck);
+    chain(noise(), pourBP, pour, fine);
+    chain(noise(), F('highpass', 2800), F('lowpass', 7000, 0.5), hiss, fine);
+    glugs.connect(fine);
     let on = false, full = 0, lastFuel = -1;
     // steel on steel: a few partials that are no chord, gone in a twentieth of a second
     const clank = (t, lv) => {
@@ -914,7 +918,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
         g.gain.setValueAtTime(0, t);
         g.gain.linearRampToValueAtTime(lv * amp, t + 0.001);
         g.gain.setTargetAtTime(0, t + 0.001, tc);
-        chain(o, g, duck);
+        chain(o, g, fine);
         o.start(t);
         o.stop(t + 0.4);
       }
@@ -931,9 +935,11 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
         clank(t + 0.02, FUEL.clank);
         if (!on) clank(t + 0.5, FUEL.clank * 0.7); // the cap
         const from = t + (on ? 0.3 : 0); // it runs a moment after the nozzle is in
-        pour.gain.setTargetAtTime(on ? FUEL.pour : 0, from, 0.1);
-        hiss.gain.setTargetAtTime(on ? FUEL.pour * 0.2 : 0, from, 0.1);
-        glugs.gain.setTargetAtTime(on ? 1 : 0, from, 0.06);
+        // (whatever was still to come is called off first: a start not yet reached must not outlive the stop)
+        for (const [p, v, tc] of [[pour.gain, FUEL.pour, 0.1], [hiss.gain, FUEL.pour * 0.2, 0.1], [glugs.gain, 1, 0.06]]) {
+          p.cancelScheduledValues(t);
+          p.setTargetAtTime(on ? v : 0, from, tc);
+        }
       }
       pourBP.frequency.setTargetAtTime(380 + 1500 * full * full, t, 0.3);
     };
