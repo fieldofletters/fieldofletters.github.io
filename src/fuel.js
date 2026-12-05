@@ -30,6 +30,7 @@ import { TANKER } from './world.js';
 
 export const PUMP = { ...TANKER, reach: 9, seconds: 9 }; // reach: how near is near enough. seconds: empty to full
 const LOW = 0.2;
+const TOP_UP = 0.97; // fuller than this, the tank is left alone
 const FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
 
 const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d')]; };
@@ -228,14 +229,20 @@ export function createFuel(scene, { heightAt, addObstacle }) {
     <span class="way"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><span class="far"></span></span>`;
   document.body.appendChild(el);
   const needle = el.querySelector('.needle'), far = el.querySelector('.far'), arrow = el.querySelector('.way svg');
-  let shown = -1, farText = '';
+  let shown = -1, farText = '', pouring = false;
 
   // Once a frame. state: the tractor's. Returns what is going on: { near, filling, low, empty }.
   const fwd = new THREE.Vector3();
   function update(dt, state, camera, visible) {
     const dx = PUMP.x - state.x, dz = PUMP.z - state.z, d = Math.hypot(dx, dz);
-    const near = d < PUMP.reach, filling = near && Math.abs(state.speed) < 0.4 && state.fuel < 1;
-    if (filling) state.fuel = Math.min(1, state.fuel + dt / PUMP.seconds);
+    // The hose goes in when there is room for a fair drop and stays in until the tank is full.
+    // (An engine left idling burns a little each frame: were "not quite full" enough to fill, it
+    // would be filling for ever, a thimble at a time, and saying so.)
+    const near = d < PUMP.reach, placed = near && Math.abs(state.speed) < 0.4;
+    if (!placed) pouring = false;
+    else if (state.fuel < TOP_UP) pouring = true;
+    const filling = pouring;
+    if (filling && (state.fuel = Math.min(1, state.fuel + dt / PUMP.seconds)) >= 1) pouring = false;
     const low = state.fuel < LOW;
     el.classList.toggle('on', visible);
     el.classList.toggle('low', low);
