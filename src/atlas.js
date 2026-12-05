@@ -8,7 +8,12 @@ const CELL = 512;
 const COLS = 4;
 const ROWS = 3;
 
-export const CELLS = { headFront: 0, headBack: 1, leaf: 2, solid: 3, grass: 4, petal: 5, flower: 6, plant: 7, spray: 8, meadow: 9, crops: 10, wild: 11 };
+// Where each painting sits in the sheet (four across, three down) matters: seen from far off, a
+// painting is read so coarsely that it takes colour from its neighbours. The far sunflower
+// (`plant`) once sat between the two white cells (`solid` and `flower`) and came out grey-white
+// from 40 m to 130 m, where a real field only gets yellower. So the two white cells share a
+// corner, with only things seen close up beside them, and `plant` sits among other greens.
+export const CELLS = { headFront: 0, headBack: 1, petal: 2, solid: 3, leaf: 4, spray: 5, grass: 6, flower: 7, plant: 8, meadow: 9, crops: 10, wild: 11 };
 
 // Cells 9 to 11 are shared by several smaller paintings: [cell, u0, v0, u1, v1].
 export const TILES = {
