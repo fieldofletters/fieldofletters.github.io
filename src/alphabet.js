@@ -6,8 +6,27 @@
 // and its recording, in the order a reader of the Latin alphabet can best take them in (see
 // LETTERS); and between the letters, words spelt only with letters already met, set out letter
 // over letter, so that reading one is a matter of looking back at what was learnt and not of
-// guessing. Before a word comes one question about a letter met before; there is no way to
-// fail it. Stopped, nothing new comes: the field can be listened to in peace.
+// guessing. Stopped, nothing new comes: the field can be listened to in peace.
+//
+// How it is made to stick (each of these is a finding about memory, not a matter of taste):
+//   asked, not shown again   a letter is shown once; after that it is asked for. Bringing a thing
+//                            back to mind is what fixes it, far more than seeing it again.
+//   spaced                   each letter comes back after 40 seconds, then 3 minutes, a quarter of
+//                            an hour, a day, three, a week... (STEPS), the gap growing each time it
+//                            is got right and starting over when it is not. The times are kept, so
+//                            a new visit begins with what has fallen due.
+//   old before new           what is due is asked before anything new is brought, and no new letter
+//                            comes while four are still at their first two steps.
+//   the Latin habit, head on the letters that look Latin and sound otherwise are always asked with
+//                            the letter they are mistaken for among the choices: it is the habit of
+//                            reading В as b that has to be worn down, and only meeting it does that.
+//   the crutch taken away    the Latin letters under a word are shown only for letters not yet sure,
+//                            and once a letter is past its first step it is asked by its sound (hear
+//                            it, pick it) where there is a recording, and words are asked by their
+//                            picture: letter to sound and word to meaning, with no Latin in between.
+//   try first                a word comes up bare; its Latin letters and picture follow a few seconds
+//                            later, so it is read before it is told.
+// There is no way to fail: a wrong choice greys out, the right one is shown, and the letter comes back sooner.
 //
 // Every letter is kept as a pair (Ukrainian, Latin), so that the same cards can one day be
 // turned round to teach the Latin letters to a reader of Ukrainian.
@@ -57,6 +76,12 @@ const FIRST = 25; // metres driven before the first card of a visit
 const GAP = 45; // metres driven between one card going and the next coming
 const STAY = 30; // metres a card stays up for, and never less than HOLD seconds
 const HOLD = 6;
+const SOON = 20; // metres to the next card after a question got right
+const UNVEIL = 3.5; // seconds a word stands bare before its Latin letters and picture
+// Seconds until a letter is asked again, by how many times running it has been got right.
+const STEPS = [40, 180, 900, 86400, 3 * 86400, 7 * 86400, 16 * 86400, 35 * 86400];
+const LOAD = 4; // letters still at their first two steps, at which no new letter is brought
+const SURE = 3; // steps past which a letter needs no Latin under it
 
 // ---- the card
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>';
@@ -92,7 +117,12 @@ const CSS = `
 .sf-abc .say svg { width: 1.5rem; height: 1.5rem; }
 .sf-abc .say.mute { display: none; }
 .sf-abc .count { margin-top: 0.55rem; height: 3px; background: rgba(60, 50, 30, 0.14); border-radius: 2px; }
-.sf-abc .count i { display: block; height: 100%; width: var(--p, 0%); background: #c49000; border-radius: 2px; }
+.sf-abc .count { position: relative; }
+.sf-abc .count i { position: absolute; left: 0; top: 0; height: 100%; width: var(--p, 0%); background: rgba(196, 144, 0, 0.45); border-radius: 2px; }
+.sf-abc .count i.sure { background: #5f9a3a; }
+.sf-abc .veil { visibility: hidden; }
+.sf-abc .ask.word { font-size: 2.6rem; letter-spacing: 0.04em; }
+.sf-abc .pic { font-size: 1.9rem; line-height: 1; }
 @media (pointer: coarse) { .sf-abc kbd { display: none; } .sf-abc { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); padding: 0.6rem 1rem; } .sf-abc .uk, .sf-abc .ask { font-size: 3.2rem; } }
 @media (pointer: coarse) and (orientation: landscape) { .sf-abc { top: calc(4.6rem + env(safe-area-inset-top, 0px)); } }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
@@ -117,9 +147,16 @@ export function createAlphabet({ store, getAudio }) {
   let known = {};
   try { known = JSON.parse(store.get('sf-abc') || '{}') || {}; } catch { known = {}; }
   let next = Math.min(SEQUENCE.length, Math.max(0, known.next | 0));
+  const seenWords = Array.isArray(known.words) ? known.words.filter((w) => WORDS.some((x) => x[1] === w)) : [];
   delete known.next;
-  const save = () => store.set('sf-abc', JSON.stringify({ ...known, next }));
+  delete known.words;
+  const save = () => store.set('sf-abc', JSON.stringify({ ...known, next, words: seenWords }));
   const met = () => LETTERS.filter((l) => known[l.id]);
+  const now = () => Date.now() / 1000;
+  const box = (l) => known[l.id]?.box || 0;
+  // those fallen due, the longest overdue first (and of two, the look-alike)
+  const due = () => met().filter((l) => (known[l.id].due || 0) <= now()).sort((a, b) => (known[a.id].due || 0) - (known[b.id].due || 0) || (b.group === 'false') - (a.group === 'false'));
+  const learning = () => met().filter((l) => box(l) < 2).length;
 
   // ---- the recordings: fetched when first wanted, played at one loudness, clear of the engine
   const clipOf = new Map(clips.map((c) => [c.id, c]));
@@ -147,59 +184,75 @@ export function createAlphabet({ store, getAudio }) {
   // ---- what the card shows
   let at = null, question = null, answered = 0;
   const speakerButton = (id) => `<button class="say${hasClip(id) ? '' : ' mute'}" data-say="${id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>`;
-  const progress = () => `<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met"><i style="--p:${Math.round((met().length / LETTERS.length) * 100)}%"></i></div>`;
+  const share = (n) => `${Math.round((n / LETTERS.length) * 100)}%`;
+  const progress = () => `<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
   const showLetter = (letter) => {
     const first = !known[letter.id];
-    if (first) { known[letter.id] = { box: 0 }; save(); }
+    // (a letter that looks and sounds as in Latin starts a step on: there is less of it to learn)
+    if (first) { const b = letter.group === 'same' ? 1 : 0; known[letter.id] = { box: b, due: now() + STEPS[b] }; save(); }
     card.innerHTML = `${speakerButton(letter.id)}<div class="uk">${letter.uk[0]} ${letter.uk[1]}</div><div class="is" lang="en">${letter.lat}</div>${letter.trap && letter.group === 'false' ? `<div class="trap" lang="en"><s>${letter.trap}</s></div>` : ''}${progress()}`;
     say(letter.id);
   };
-  const showWord = (post) => {
-    const cells = [...post.word].map((ch) => {
+  // A word: bare at first, to be read; then (unveil) the Latin letters under those not yet sure, and the picture.
+  const showWord = (item, bare = true) => {
+    const cells = [...item.word].map((ch) => {
       const l = bySmall.get(ch) || byUpper.get(ch);
-      return { ch, lat: l ? l.lat : '', fresh: l && (known[l.id]?.box ?? 0) < 2 && l.group !== 'same' };
+      return { ch, lat: l && box(l) < SURE ? l.lat : '', fresh: l && box(l) < 2 && l.group !== 'same' };
     });
-    card.innerHTML = `<div class="picture" aria-hidden="true">${post.picture}</div><table><tr class="w">${cells.map((c) => `<td class="${c.fresh ? 'new' : ''}">${c.ch}</td>`).join('')}</tr><tr class="l" lang="en">${cells.map((c) => `<td>${c.lat}</td>`).join('')}</tr></table>${progress()}`;
+    card.innerHTML = `<div class="picture${bare ? ' veil' : ''}" aria-hidden="true">${item.picture}</div><table><tr class="w">${cells.map((c) => `<td class="${c.fresh ? 'new' : ''}">${c.ch}</td>`).join('')}</tr><tr class="l${bare ? ' veil' : ''}" lang="en">${cells.map((c) => `<td>${c.lat || '&nbsp;'}</td>`).join('')}</tr></table>${progress()}`;
   };
-  // One question, about a letter already met: the least sure first, and the look-alikes before the rest.
-  const ask = () => {
+  const unveil = () => card.querySelectorAll('.veil').forEach((el) => el.classList.remove('veil'));
+
+  // ---- the questions
+  // About a letter. New to it: see it, pick its sound in Latin letters (the letter it is mistaken for
+  // always among them). Past its first step, and where there is a recording: hear it, pick it.
+  const askLetter = (letter) => {
     const pool = met();
     if (pool.length < 3) return null;
-    const weight = (l) => (known[l.id].box || 0) * 2 + (l.group === 'false' ? 0 : 1) + Math.random();
-    const letter = pool.slice().sort((a, b) => weight(a) - weight(b))[0];
-    const hear = hasClip(letter.id) && Math.random() < 0.5;
+    const hear = hasClip(letter.id) && box(letter) >= 1 && Math.random() < 0.65;
     let options;
     if (hear) {
-      // hear it, pick the letter: among letters met, those that share its trap or its group first
       const others = shuffle(pool.filter((l) => l !== letter)).sort((a, b) => (b.group === letter.group) - (a.group === letter.group)).slice(0, 2);
       options = shuffle([letter, ...others]).map((l) => ({ text: `<b>${l.uk[0]}</b>`, right: l === letter }));
     } else {
-      // see it, pick its sound: the Latin letter it is mistaken for is always among the choices
       const wrong = new Set(letter.trap && letter.trap !== letter.lat ? [letter.trap] : []);
       for (const l of shuffle(pool)) if (wrong.size < 2 && l.lat !== letter.lat) wrong.add(l.lat);
       options = shuffle([{ text: `<i lang="en">${letter.lat}</i>`, right: true }, ...[...wrong].slice(0, 2).map((w) => ({ text: `<i lang="en">${w}</i>`, right: false }))]);
     }
     return { letter, hear, options };
   };
+  // About a word already read: which of three pictures is it? (Word to meaning, and no Latin anywhere.)
+  const askWord = () => {
+    const seen = WORDS.filter((w) => seenWords.includes(w[1]));
+    const [, word, picture] = pickFrom(seen);
+    const others = [...new Set(shuffle(seen).map((w) => w[2]).filter((p) => p !== picture))].slice(0, 2);
+    if (others.length < 2) return null;
+    return { word, picture, options: shuffle([{ text: `<span class="pic">${picture}</span>`, right: true }, ...others.map((p) => ({ text: `<span class="pic">${p}</span>`, right: false }))]) };
+  };
   const showQuestion = () => {
     const q = question;
-    card.innerHTML = `${q.hear ? speakerButton(q.letter.id) : ''}<div class="ask">${q.hear ? SPEAKER : q.letter.uk[0]}</div><div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>`;
+    const prompt = q.word ? `<div class="ask word">${q.word}</div>` : `<div class="ask">${q.hear ? SPEAKER : q.letter.uk[0]}</div>`;
+    card.innerHTML = `${q.hear ? speakerButton(q.letter.id) : ''}${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>`;
     if (q.hear) say(q.letter.id);
   };
   const pick = (i) => {
     const q = question;
     if (!q || q.done || !q.options[i]) return;
-    const right = q.options[i].right, k = known[q.letter.id];
-    // (right the first time, it is surer; wrong, it comes back sooner. Nothing else happens.)
-    if (!q.tried) k.box = right ? Math.min(4, (k.box || 0) + 1) : 0;
+    const right = q.options[i].right;
+    if (q.letter && !q.tried) {
+      // right the first time: a step on, and a longer wait. Wrong: back to the first step, and soon.
+      const k = known[q.letter.id];
+      k.box = right ? Math.min(STEPS.length - 1, (k.box || 0) + 1) : 0;
+      k.due = now() + STEPS[k.box];
+      q.missed = !right;
+      save();
+    }
     q.tried = true;
-    save();
-    const buttons = card.querySelectorAll('[data-pick]');
-    buttons[i].classList.add(right ? 'right' : 'wrong');
+    card.querySelectorAll('[data-pick]')[i].classList.add(right ? 'right' : 'wrong');
     if (!right) return;
     q.done = true;
-    answered = 1.4; // seconds the answer stays up before its word
-    say(q.letter.id);
+    answered = 1.2; // seconds the answer stays up
+    if (q.letter) say(q.letter.id);
   };
   card.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('button');
@@ -212,27 +265,39 @@ export function createAlphabet({ store, getAudio }) {
 
   // ---- the pages turning
   // at: the card now up. gone: metres driven since it came (or, with none up, since the last went).
-  let gone = GAP - FIRST, held = 0, shown = false;
+  let gone = GAP - FIRST, held = 0, shown = false, lastAsked = null;
   const show = (on) => { shown = on; card.classList.toggle('on', on); };
   const open = (item) => {
     at = item;
     gone = held = 0;
-    // a word is led up to by a question
-    question = item.kind === 'word' ? ask() : null;
+    question = item.kind === 'ask' ? item.q : null;
     if (question) showQuestion();
     else if (item.kind === 'letter') showLetter(item.letter);
     else showWord(item);
     show(true);
   };
-  const close = () => {
+  const close = (soon = 0) => {
     at = question = null;
-    gone = 0;
+    gone = soon ? GAP - soon : 0;
     show(false);
   };
+  // What comes next: what is due; else something new, if there is room for it; else practice.
   const following = () => {
-    if (next < SEQUENCE.length) { const item = SEQUENCE[next++]; save(); return item; }
-    const [, word, picture] = pickFrom(WORDS); // every letter met: a word to read again, with its question
-    return { kind: 'word', word, picture };
+    const d = due();
+    // (not the letter just asked, if another is due: one that keeps being missed should not be all there is)
+    if (d.length) { const q = askLetter((lastAsked = d.find((l) => l !== lastAsked) || d[0])); if (q) return { kind: 'ask', q }; }
+    const item = SEQUENCE[next];
+    if (item && (item.kind === 'word' || learning() < LOAD || met().length < 3)) {
+      next++;
+      if (item.kind === 'word' && !seenWords.includes(item.word)) seenWords.push(item.word);
+      save();
+      return item;
+    }
+    if (seenWords.length >= 3 && Math.random() < 0.6) { const q = askWord(); if (q) return { kind: 'ask', q }; }
+    // nothing due and no room for a new letter: the least sure one, ahead of its time
+    const least = met().sort((a, b) => box(a) - box(b) || (known[a.id].due || 0) - (known[b.id].due || 0))[0];
+    const q = least && askLetter(least);
+    return q ? { kind: 'ask', q } : null;
   };
 
   // Once a frame. state: the tractor's. still: nothing is to be shown (paused, or not begun).
@@ -240,13 +305,23 @@ export function createAlphabet({ store, getAudio }) {
     if (still) { if (shown) show(false); return; }
     if (at && !shown) show(true); // back from a pause: the card that was up is up again
     gone += Math.abs(state.speed) * dt;
-    if (!at) { if (gone >= GAP) open(following()); return; }
-    held += dt;
-    if (question) {
-      // a question waits to be answered, however far is driven; answered, it gives way to its word
-      if (question.done && (answered -= dt) <= 0) { question = null; gone = held = 0; showWord(at); }
+    if (!at) {
+      if (gone >= GAP) { const item = following(); if (item) open(item); else gone = 0; }
       return;
     }
+    held += dt;
+    if (question) {
+      // a question waits to be answered, however far is driven
+      if (!question.done || (answered -= dt) > 0) return;
+      const q = question;
+      question = null;
+      gone = held = 0;
+      if (q.missed) { at = { kind: 'letter', letter: q.letter }; showLetter(q.letter); } // missed: it is shown again, as at first
+      else if (q.word) { at = { kind: 'word', word: q.word, picture: q.picture }; showWord(at, false); }
+      else close(SOON);
+      return;
+    }
+    if (at.kind === 'word' && held >= UNVEIL) unveil();
     if (gone >= STAY && held >= HOLD) close();
   }
 
@@ -254,10 +329,15 @@ export function createAlphabet({ store, getAudio }) {
   function key(code) {
     if (!at || !shown) return false;
     if (question && !question.done && /^(Digit|Numpad)[1-3]$/.test(code)) { pick(+code.slice(-1) - 1); return true; }
-    if (code === 'KeyR') { const id = question ? (question.hear ? question.letter.id : null) : at.kind === 'letter' ? at.letter.id : null; if (id) say(id); return true; }
+    if (code === 'KeyR') {
+      const id = question ? (question.hear ? question.letter.id : null) : at.kind === 'letter' ? at.letter.id : null;
+      if (id) say(id);
+      if (at.kind === 'word') unveil();
+      return true;
+    }
     return false;
   }
 
   // (skip: for trying it out from the console, the next card at once)
-  return { update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  return { update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }
