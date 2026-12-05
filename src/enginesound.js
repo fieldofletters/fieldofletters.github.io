@@ -51,13 +51,24 @@ export function createEngineSound(ctx, dest, kind = 'deere') {
     }
   })();
 
+  // The starter and the stop are one recording each, played through. Switched off and on again
+  // quickly, the one still sounding is faded out under the next: an engine is not doing both at once.
+  let sounding = null;
   const shot = (buffer, t, level) => {
+    if (sounding) {
+      sounding.g.gain.cancelScheduledValues(t);
+      sounding.g.gain.setTargetAtTime(0, t, 0.04);
+      sounding.src.stop(t + 0.3);
+      sounding = null;
+    }
     if (!buffer) return 0;
     const src = ctx.createBufferSource(), g = ctx.createGain();
     src.buffer = buffer;
     g.gain.value = level;
     src.connect(g).connect(out);
     src.start(t);
+    const mine = (sounding = { src, g });
+    src.onended = () => { if (sounding === mine) sounding = null; };
     return buffer.duration;
   };
 
