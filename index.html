@@ -30,6 +30,8 @@
       #hint .dot { fill: currentColor; stroke: none; }
       #hint .touch { display: none; }
       @media (pointer: coarse) { #hint .keys { display: none; } #hint .touch { display: inline-flex; } #hint { bottom: auto; top: calc(1.1rem + env(safe-area-inset-top, 0px)); padding: 0 3.6rem; gap: 0.5rem 0.6rem; } }
+      /* held upright, a phone is too narrow for the hint beside the fuel gauge (top left): it goes below the gauge, and below the line the notebook speaks in */
+      @media (pointer: coarse) and (max-width: 640px) { #hint { top: calc(7rem + env(safe-area-inset-top, 0px)); padding: 0 1rem; } }
       /* Title and pause screen: a film frame. Two bars, a title that fades up in the sky, and one line to start. */
       #gate {
         --bar: calc(clamp(2.4rem, 9.5vh, 5.6rem));

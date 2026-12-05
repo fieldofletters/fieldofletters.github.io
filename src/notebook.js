@@ -52,7 +52,7 @@ const CSS = `
 ${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 0.02em; }
 .sf-ear i { display: block; width: 7rem; height: 1px; margin: 0.45rem auto 0; background: rgba(247, 240, 220, 0.25); }
 .sf-ear i::after { content: ''; display: block; height: 1px; width: var(--p, 0%); background: #f6c20a; }
-@media (pointer: coarse) { .sf-ear { bottom: auto; top: calc(3.2rem + env(safe-area-inset-top, 0px)); } }
+@media (pointer: coarse) { .sf-ear { bottom: auto; top: calc(3.9rem + env(safe-area-inset-top, 0px)); } } /* (clear of the controls hint above it, which ends at 3.5rem) */
 .sf-book { position: fixed; inset: 0; display: grid; place-items: center; z-index: 3; background: rgba(5, 7, 12, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
 .sf-book.on { opacity: 1; pointer-events: auto; }
 .sf-book .paper { box-sizing: border-box; width: min(64rem, 94vw); max-height: 92dvh; overflow: auto; padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3vw, 2.4rem);
