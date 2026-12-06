@@ -417,7 +417,13 @@ function begin() {
   }
   setPaused(false);
 }
+// The phone's pause button pauses as the finger comes down, and hides. In Chrome the click that the same tap ends in is then
+// given to what is under the finger by that time, which is this screen: so the tap that paused also went on, and the pause
+// never held. That one click is let go by; the next finger down is a new tap.
+let pausedByTap = false;
+addEventListener('pointerdown', () => (pausedByTap = false), true);
 gate.addEventListener('click', () => {
+  if (pausedByTap) return void (pausedByTap = false);
   if (afloat) return setAfloat(false); // the field is out in its window: this brings it back
   begin();
   // desktop mouse-look; phones have no pointer lock and do not need it
@@ -526,7 +532,7 @@ const MOW = params.get('mow') === '1' && !coarse;
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id] });
 const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
 labelGate();
-const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
+const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => { pausedByTap = true; setPaused(true); }, onEngine: toggleEngine, onNotebook: toggleNotebook });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return; // the browser's own shortcuts are not driving
