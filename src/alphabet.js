@@ -90,7 +90,7 @@ const SURE = 3; // steps past which a letter needs no Latin under it
 // ---- the card
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>';
 const CSS = `
-.sf-abc { zoom: var(--hud, 1); position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 2; box-sizing: border-box; min-width: 11rem; max-width: min(26rem, 92vw);
+.sf-abc { zoom: var(--card, 1); position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 2; box-sizing: border-box; min-width: 11rem; max-width: min(26rem, 92vw);
   padding: 0.9rem 1.2rem 0.8rem; border-radius: 3px; background: #f3ead2; color: #2c2a22; box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.4), inset 0 0 3rem rgba(140, 110, 50, 0.14);
   font-family: Georgia, 'Times New Roman', serif; text-align: center; opacity: 0; pointer-events: none; translate: 0 0.7rem; transition: opacity 0.35s ease, translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .sf-abc.on { opacity: 1; pointer-events: auto; translate: 0 0; }
@@ -143,8 +143,11 @@ const CSS = `
 .sf-abc .pic { font-size: 1.9rem; line-height: 1; }
 @media (pointer: coarse) { .sf-abc kbd { display: none; } .sf-abc { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); padding: 0.6rem 1rem; } .sf-abc .uk, .sf-abc .ask { font-size: 3.2rem; } }
 /* a phone held sideways: the left thumb is driving, so the card goes under the right one, in the sky beside the pause,
-   clear of the tractor, the road and the part of the screen the stick answers to (touch.js: the left 45%) */
-@media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc(5.6rem + env(safe-area-inset-right, 0px)); top: calc(0.6rem + env(safe-area-inset-top, 0px)); transform: rotate(-0.6deg); max-width: calc(55vw - 6rem); } }
+   clear of the tractor, the road and the part of the screen the stick answers to (touch.js: the left 45%)
+   (and it is drawn smaller on a smaller phone, --card from main.js, so that the longest word and nine loose letters still fit beside the stick:
+   its place and its greatest width are divided by that, to stay where they are on the glass) */
+@media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); max-width: calc((55vw - 6rem) / var(--card, 1)); }
+  .sf-abc .picture { font-size: 2rem; } .sf-abc .tiles { gap: 0.3rem; } }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now { animation: none; } }
 `;

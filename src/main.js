@@ -233,7 +233,13 @@ const labelGate = () => {
 const abcRow = document.getElementById('abc');
 // At a desk, what is laid over the picture keeps its share of the screen: drawn for a window 1280 by 720, it grows with a
 // larger one (up to twice) where before it stayed the same few rem on a screen of any size. On a phone it is sized to the thumb already.
-const fitHud = () => document.documentElement.style.setProperty('--hud', coarse ? 1 : Math.min(2, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3));
+// The card alone is also drawn smaller on a phone held sideways that is smaller than 844 by 390 (down to 0.7): it has to fit beside the stick.
+const fitHud = () => {
+  const hud = coarse ? 1 : Math.min(2, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720)));
+  const card = coarse && innerWidth > innerHeight ? Math.min(1, Math.max(0.7, Math.min(innerWidth / 844, innerHeight / 390))) : hud;
+  document.documentElement.style.setProperty('--hud', hud.toFixed(3));
+  document.documentElement.style.setProperty('--card', card.toFixed(3));
+};
 fitHud();
 addEventListener('resize', fitHud);
 const hint = document.getElementById('hint');
