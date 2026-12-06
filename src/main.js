@@ -224,8 +224,13 @@ const labelGate = () => {
   enterText.textContent = afloat ? 'Click to bring the field back' : `${coarse ? 'Tap' : 'Click'} to ${started ? 'continue' : 'begin'}`;
   showHour(gateDial);
   gate.classList.toggle('resume', started);
+  // the alphabet so far (once there is any of it, or the drive has begun): what has been met, and what is sure
+  const letters = alphabet.overview(), met = letters.filter((l) => l.state).length;
+  abcRow.hidden = !started && !met;
+  abcRow.innerHTML = letters.map((l) => `<b class="${l.state}">${l.uk}</b>`).join('');
+  abcRow.setAttribute('aria-label', `${met} of ${letters.length} letters met, ${letters.filter((l) => l.state === 'sure').length} of them sure`);
 };
-labelGate();
+const abcRow = document.getElementById('abc');
 const hint = document.getElementById('hint');
 let hintTimer = 0;
 // Setting off for the first time, the few controls needed to set off, for seven seconds. Paused (at a desk), all of
@@ -502,6 +507,7 @@ const toggleNotebook = () => !paused && notebook.toggle();
 const MOW = params.get('mow') === '1' && !coarse;
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id] });
 const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
+labelGate();
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => setPaused(true), onEngine: toggleEngine, onNotebook: toggleNotebook });
 touchUI.setVisible(false);
 window.addEventListener('keydown', (e) => {

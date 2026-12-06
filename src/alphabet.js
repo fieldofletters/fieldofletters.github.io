@@ -421,6 +421,10 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     if (SEQUENCE[next]?.letter === letter) next++;
     open({ kind: 'letter', letter });
   };
+  // For the title and pause screen: the whole alphabet in its own order, and how far each letter has come
+  // ('' not yet met, 'met', 'sure': past the step at which it needs no Latin under it).
+  const ORDER = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
+  const overview = () => [...ORDER].map((ch) => { const l = byUpper.get(ch); return { uk: ch, state: !known[l.id] ? '' : box(l) >= SURE ? 'sure' : 'met' }; });
   // (skip: for trying it out from the console, the next card at once)
-  return { pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  return { overview, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }

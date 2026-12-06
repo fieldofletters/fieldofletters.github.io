@@ -69,6 +69,14 @@
       #gate h1 { margin: 0; font-weight: normal; text-transform: uppercase; font-size: clamp(1.5rem, min(6.4vw, 13vh), 5.2rem); line-height: 1.1;
         letter-spacing: 0.26em; padding-left: 0.26em; animation: title 4.5s cubic-bezier(0.2, 0.6, 0.2, 1) 1.4s both; }
       #gate .lede { margin: 0.9em 0 0; font-size: clamp(0.85rem, 2.3vmin, 1.15rem); font-style: italic; letter-spacing: 0.04em; opacity: 0.92; animation: fadein 3s ease 3.4s both; }
+      /* how far the alphabet has come, under the title: every letter in its order, faint until it is met, sunflower yellow once it is sure
+         (on a dark ground of its own, as the controls are: faint letters straight over the flowers could not be read) */
+      #gate .abc { margin: 1.1em auto 0; width: fit-content; max-width: min(50em, 100%); box-sizing: border-box; padding: 0.35em 1.1em; border-radius: 1.4em; background: rgba(20, 18, 10, 0.46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15em 0.62em; font: 600 clamp(0.8rem, 2.6vmin, 1.25rem)/1.5 "Helvetica Neue", Arial, sans-serif; animation: fadein 3s ease 3.4s both; }
+      #gate .abc[hidden] { display: none; }
+      #gate .abc b { font-weight: inherit; opacity: 0.36; }
+      #gate .abc b.met { opacity: 1; }
+      #gate .abc b.sure { opacity: 1; color: #f6c20a; }
+      #gate.resume .abc { animation: none; }
       @keyframes title { from { opacity: 0; letter-spacing: 0.42em; padding-left: 0.42em; } }
       @keyframes fadein { from { opacity: 0; } }
       #gate .enter { color: #f7f0dc; animation: fadein 2s ease 5s both, breathe 3.2s ease-in-out 7s infinite; }
@@ -78,7 +86,7 @@
       #gate.resume .lede { display: none; }
       #gate.resume .enter { animation: breathe 3.2s ease-in-out infinite; }
       @media (max-width: 520px) { #gate .place i { display: none; } }
-      @media (prefers-reduced-motion: reduce) { #gate h1, #gate .lede, #gate .enter { animation: none; } #gate .bar { transition: none; } }
+      @media (prefers-reduced-motion: reduce) { #gate h1, #gate .lede, #gate .abc, #gate .enter { animation: none; } #gate .bar { transition: none; } }
     </style>
   </head>
   <body>
@@ -87,6 +95,7 @@
       <div class="title">
         <h1 lang="uk">Соняшники</h1>
         <p class="lede">A slow drive through sunflower country.</p>
+        <p class="abc" id="abc" lang="uk" role="img" hidden></p>
       </div>
       <div class="bar bottom">
         <span class="enter" id="enter">Click to begin</span>

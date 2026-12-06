@@ -86,5 +86,10 @@ if (!options.hasTouch) {
   await wait(2500);
   await shot('paused');
 }
+// and the title as it is on coming back another day, with letters already met
+await page.reload();
+await page.waitForFunction(() => window.sunflower?.stats, null, { timeout: 60000 });
+await wait(8000);
+await shot('title-return');
 await browser.close();
 if (errors.length) console.log('errors:\n  ' + errors.join('\n  '));
