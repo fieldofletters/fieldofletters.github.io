@@ -545,9 +545,12 @@ export function buildAtlas() {
         c.quadraticCurveTo(cx + side * len * 0.52, y - 60, cx + side * len * 0.96, y + droop);
         c.stroke();
       }
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 7 - 0.5) * 1.5;
-        stroke([cx + 2, 70, cx + Math.sin(a) * 30, 40, cx + Math.sin(a) * 56, 8 + Math.abs(a) * 26], 4, rgb(196, 176, 104));
+      // the tassel: a thin spray of straw-brown branches a hand or two long, not a crown. (It was
+      // painted twice as broad, twice as thick and pale yellow, and from above the field was all tassel.)
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 5 - 0.5) * 0.9;
+        const sh = 0.85 + rnd() * 0.25;
+        stroke([cx + 2, 72, cx + Math.sin(a) * 14, 46, cx + Math.sin(a) * 30, 14 + Math.abs(a) * 22], 2, rgb(150 * sh, 128 * sh, 84 * sh));
       }
       blob(cx + 13, h * 0.5, 9, 34, 0.25, rgb(124, 160, 72));
       for (let i = 0; i < 7; i++) stroke([cx + 20, h * 0.5 - 30, cx + 30 + i * 3, h * 0.5 - 44 + i * 5], 2, rgb(150, 92, 52));

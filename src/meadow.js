@@ -295,6 +295,7 @@ export function createMeadow(scene, vegetationMaterial, { quality = 1 } = {}) {
 
   const R0 = 40 * Math.sqrt(q); // dense to here
   const R1 = 120 * Math.pow(q, 0.6); // gone by here
+  const TALL_FAR = R1 * 0.85; // tall crops stand whole to here, and go together in the last of the distance
   const keep = Math.min(1, 0.2 + 0.8 * q); // share of plants kept on slower machines
   const fat = 1 / Math.sqrt(keep); // the ones kept are made a little broader
   groundUniforms.uCover.value.set(R0, R1);
@@ -323,9 +324,11 @@ export function createMeadow(scene, vegetationMaterial, { quality = 1 } = {}) {
     [LAND.MEADOW]: { geo: [G.hay], sa: 0.62, sb: 0.62, rows: false, jitter: 1, size: [0.6, 1.25], reach: 1, tint: [0.92, 0.97, 0.86] },
     [LAND.STUBBLE]: { geo: [G.stubble], sa: 0.6, sb: 0.6, rows: true, jitter: 0.15, size: [0.8, 1.25], reach: 0.6, tint: [1, 0.99, 0.95] },
     [LAND.WHEAT]: { geo: [G.wheat], sa: 0.45, sb: 0.45, rows: true, jitter: 0.5, size: [0.9, 1.1], reach: 1, tint: [1, 0.98, 0.9] },
-    [LAND.MAIZE]: { geo: [G.maize], sa: 0.34, sb: 0.7, rows: true, jitter: 0.6, size: [0.85, 1.1], reach: 1, tint: [0.9, 0.98, 0.84], spin: true },
+    // (far: a plant taller than a man is not thinned out near the eye. Cover thins with distance by each plant
+    // shrinking away at its own distance, which in grass is not seen and in maize looked like the crop growing as it was driven up to.)
+    [LAND.MAIZE]: { geo: [G.maize], sa: 0.34, sb: 0.7, rows: true, jitter: 0.6, size: [0.85, 1.1], reach: 1, far: TALL_FAR, tint: [0.9, 0.98, 0.84], spin: true },
     [LAND.SOY]: { geo: [G.soy], sa: 0.38, sb: 0.5, rows: true, jitter: 0.5, size: [0.85, 1.15], reach: 0.9, tint: [0.92, 1, 0.86], spin: true },
-    [LAND.SUNFLOWER]: { geo: [G.sunflower], sa: 0.3, sb: 0.7, rows: true, jitter: 0.6, size: [0.88, 1.1], reach: 1, tint: [1, 1, 1], east: true },
+    [LAND.SUNFLOWER]: { geo: [G.sunflower], sa: 0.3, sb: 0.7, rows: true, jitter: 0.6, size: [0.88, 1.1], reach: 1, far: TALL_FAR, tint: [1, 1, 1], east: true },
     [LAND.FALLOW]: { geo: [G.weed], sa: 0.9, sb: 0.9, rows: false, jitter: 1, size: [0.5, 1.5], reach: 0.7, tint: [0.95, 0.92, 0.7], gaps: 0.35 },
   };
   const fill = {
@@ -412,7 +415,7 @@ export function createMeadow(scene, vegetationMaterial, { quality = 1 } = {}) {
             }
             let yaw = sp.east ? (hash2(ia, ib, salt + 9) - 0.5) * 0.5 : sp.rows && !sp.spin ? yaw0 + (hash2(ia, ib, salt + 9) < 0.5 ? Math.PI : 0) + (hash2(ia, ib, salt + 10) - 0.5) * 0.12 : hash2(ia, ib, salt + 9) * 6.283;
             const wide = size * (sp.rows && !sp.spin ? 1 : fat) * (0.9 + 0.2 * warm);
-            add(setFor(geo), x, z, yaw, wide, size * (0.92 + 0.16 * hash2(ia, ib, salt + 11)), sp.tint[0] * lum * (0.95 + 0.1 * warm), sp.tint[1] * lum, sp.tint[2] * lum * (1.05 - 0.1 * warm), fadeOf(u, sp.reach));
+            add(setFor(geo), x, z, yaw, wide, size * (0.92 + 0.16 * hash2(ia, ib, salt + 11)), sp.tint[0] * lum * (0.95 + 0.1 * warm), sp.tint[1] * lum, sp.tint[2] * lum * (1.05 - 0.1 * warm), Math.max(fadeOf(u, sp.reach), sp.far || 0));
           }
         }
       }
