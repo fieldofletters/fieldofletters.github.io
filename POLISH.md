@@ -1,0 +1,31 @@
+# Polish passes
+
+How the game is gone over for feel and ease of use, and what the going-over has taught. Read this before a pass; add to the lessons after one.
+
+## A pass
+
+1. **Look.** With `npm run dev` running: `npm run look -- shots/before desktop` (and `phone`, `upright`). It plays the first minutes and saves a picture of each moment a new player meets. Judge the pictures, not the source.
+2. **Pick one thing.** The one that most gets in a new player's way in the first two minutes, the alphabet first. One finding, one change, one commit.
+3. **Change it, and look again.** The same pictures after as before. Where the finding can be measured (a tap that lands, seconds to the first card, a contrast), measure it both times.
+4. **Check.** `npm run build && npm run smoke`; `npm run bench` as well when the change draws anything in the scene.
+5. **Commit**, in the words of what the player now gets. Then write down anything the pass got wrong.
+
+Stop when two passes in a row find nothing worth a commit.
+
+## What is asked of the game
+
+- What to do next is plain without reading: one thing asked for at a time, under the hand that is free.
+- Everything pressed answers at once, to the eye and to the ear.
+- Nothing laid over the picture hides what is being driven.
+- Progress can be seen.
+- It holds on a phone either way up, and at a desk.
+
+And what is settled and not to be undone: the lesson is laid over the picture and nothing of it stands in the field; controls are pictures, not English words; there is no failing and no music; the place stays as it really is.
+
+## Lessons
+
+Only what a pass got wrong and the evidence showed, as a rule to keep and why.
+
+- **Wait for the game's state, not for the clock.** The first set of pictures was taken 14 s into the drive to catch the first card, and showed none: it had come at 7 s and gone. Cards come by metres driven. `look.mjs` now waits for `alphabet.open`.
+- **A picture that looks wrong may be the harness.** "Esc does not pause" was nearly written down as a fault: a headless browser does not let the pointer go for a key press, a real one does. Before calling a thing broken, show it another way (here, `document.exitPointerLock()` paused as it should).
+- **Ask the page what a tap would hit.** The answer button under the steering zone was not to be seen in any picture; it showed only because the stick jumped after a tap. `document.elementFromPoint` at the middle of each button says outright whether a finger reaches it, and is the check for anything laid over a phone's screen.
