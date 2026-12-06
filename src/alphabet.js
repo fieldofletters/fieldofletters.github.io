@@ -90,7 +90,7 @@ const SURE = 3; // steps past which a letter needs no Latin under it
 // ---- the card
 const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/></svg>';
 const CSS = `
-.sf-abc { position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 1; box-sizing: border-box; min-width: 11rem; max-width: min(26rem, 92vw);
+.sf-abc { position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 2; box-sizing: border-box; min-width: 11rem; max-width: min(26rem, 92vw);
   padding: 0.9rem 1.2rem 0.8rem; border-radius: 3px; background: #f3ead2; color: #2c2a22; box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.4), inset 0 0 3rem rgba(140, 110, 50, 0.14);
   font-family: Georgia, 'Times New Roman', serif; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
 .sf-abc.on { opacity: 1; pointer-events: auto; }
@@ -135,7 +135,9 @@ const CSS = `
 .sf-abc .ask.word { font-size: 2.6rem; letter-spacing: 0.04em; }
 .sf-abc .pic { font-size: 1.9rem; line-height: 1; }
 @media (pointer: coarse) { .sf-abc kbd { display: none; } .sf-abc { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); padding: 0.6rem 1rem; } .sf-abc .uk, .sf-abc .ask { font-size: 3.2rem; } }
-@media (pointer: coarse) and (orientation: landscape) { .sf-abc { top: calc(4.6rem + env(safe-area-inset-top, 0px)); } }
+/* a phone held sideways: the left thumb is driving, so the card goes under the right one, in the sky beside the pause,
+   clear of the tractor, the road and the part of the screen the stick answers to (touch.js: the left 45%) */
+@media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc(5.6rem + env(safe-area-inset-right, 0px)); top: calc(0.6rem + env(safe-area-inset-top, 0px)); transform: rotate(-0.6deg); max-width: calc(55vw - 6rem); } }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; } }
 `;
