@@ -228,10 +228,16 @@ const labelGate = () => {
 labelGate();
 const hint = document.getElementById('hint');
 let hintTimer = 0;
-function showHint() {
-  hint.style.opacity = 1;
+// Setting off for the first time, the few controls needed to set off, for seven seconds. Paused (at a desk), all of
+// them, for as long as the pause lasts: so there is always somewhere to look a key up, and it is where one stops to look.
+let hinted = false;
+function showHint(p) {
   clearTimeout(hintTimer);
-  hintTimer = setTimeout(() => (hint.style.opacity = 0), 7000);
+  const all = p && started && !coarse && !afloat;
+  hint.classList.toggle('all', all);
+  hint.style.opacity = all || (!p && !hinted) ? 1 : 0;
+  if (!p && !hinted) hintTimer = setTimeout(() => (hint.style.opacity = 0), 7000);
+  if (!p) hinted = true;
 }
 let paused = true;
 // A phone dims and locks after half a minute untouched, and the best of this is sitting with
@@ -258,7 +264,7 @@ function setPaused(p) {
   gate.inert = !p; // (hidden, its buttons are not to be reached with Tab either)
   audio?.setPaused(p);
   touchUI.setVisible(!p);
-  if (!p) showHint();
+  showHint(p);
   if (!p && overheard.length) {
     notebook.say(`${sign('Heard while you were away, and written in the notebook', ICON.ear, ICON.then, ICON.book)} ${overheard.map((pg) => `<b lang="uk">${pg.uk}</b>`).join(', ')}`, null, 9);
     overheard.length = 0;
