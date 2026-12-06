@@ -20,7 +20,7 @@ const CSS = `
 .sf-dial.held { cursor: grabbing; }
 .sf-dial.live:focus-visible { outline: 1px solid rgba(246, 194, 10, 0.7); outline-offset: 0.4em; border-radius: 0.4em; }
 /* on its own over the picture, top right where the title screen has it, while the hour is being wound with the keys */
-.sf-dial.afloat { position: fixed; right: calc(1.2rem + env(safe-area-inset-right, 0px)); top: calc(1.1rem + env(safe-area-inset-top, 0px)); z-index: 1; padding: 0.5rem 1rem 0.45rem 0.9rem; border-radius: 999px;
+.sf-dial.afloat { zoom: var(--hud, 1); position: fixed; right: calc(1.2rem + env(safe-area-inset-right, 0px)); top: calc(1.1rem + env(safe-area-inset-top, 0px)); z-index: 1; padding: 0.5rem 1rem 0.45rem 0.9rem; border-radius: 999px;
   background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #f5ecd2; font: 600 0.8rem/1 ui-rounded, system-ui, sans-serif; letter-spacing: 0.06em;
   opacity: 0; transition: opacity 0.6s ease; pointer-events: none; --dial: 1.7rem; }
 .sf-dial.afloat.on { opacity: 1; transition-duration: 0.15s; }

@@ -186,7 +186,7 @@ function buildTanker(heightAt) {
 }
 
 const CSS = `
-.sf-fuel { position: fixed; right: calc(1.2rem + env(safe-area-inset-right, 0px)); bottom: calc(1.3rem + env(safe-area-inset-bottom, 0px)); z-index: 1; pointer-events: none;
+.sf-fuel { zoom: var(--hud, 1); position: fixed; right: calc(1.2rem + env(safe-area-inset-right, 0px)); bottom: calc(1.3rem + env(safe-area-inset-bottom, 0px)); z-index: 1; pointer-events: none;
   display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.8rem 0.3rem 0.6rem; border-radius: 999px; background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
   color: #f5ecd2; font: 600 0.74rem/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.6s ease; }
 .sf-fuel.on { opacity: 1; }

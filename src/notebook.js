@@ -45,7 +45,7 @@ const INK = {
 const ink = (kind) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${INK[kind]}</svg>`;
 
 const CSS = `
-.sf-ear { position: fixed; left: 0; right: 0; bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px)); text-align: center; pointer-events: none; z-index: 1;
+.sf-ear { zoom: var(--hud, 1); position: fixed; left: 0; right: 0; bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px)); text-align: center; pointer-events: none; z-index: 1;
   color: #f7f0dc; font: italic 1rem/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75); opacity: 0; transition: opacity 0.8s ease; padding: 0 1rem; }
 .sf-ear.on { opacity: 1; }
 .sf-ear .sf-sign { margin-right: 0.5rem; }

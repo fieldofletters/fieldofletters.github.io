@@ -231,6 +231,11 @@ const labelGate = () => {
   abcRow.setAttribute('aria-label', `${met} of ${letters.length} letters met, ${letters.filter((l) => l.state === 'sure').length} of them sure`);
 };
 const abcRow = document.getElementById('abc');
+// At a desk, what is laid over the picture keeps its share of the screen: drawn for a window 1280 by 720, it grows with a
+// larger one (up to twice) where before it stayed the same few rem on a screen of any size. On a phone it is sized to the thumb already.
+const fitHud = () => document.documentElement.style.setProperty('--hud', coarse ? 1 : Math.min(2, Math.max(1, Math.min(innerWidth / 1280, innerHeight / 720))).toFixed(3));
+fitHud();
+addEventListener('resize', fitHud);
 const hint = document.getElementById('hint');
 let hintTimer = 0;
 // Setting off for the first time, the few controls needed to set off, for seven seconds. Paused (at a desk), all of
