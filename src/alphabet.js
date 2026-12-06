@@ -108,6 +108,7 @@ const CSS = `
 .sf-abc td.new { color: #a2371f; }
 .sf-abc .ask { font: 700 4.2rem/1 "Helvetica Neue", Arial, sans-serif; }
 .sf-abc .ask svg { width: 3.2rem; height: 3.2rem; }
+.sf-abc button.hear { padding: 0.5rem 1.1rem; gap: 0.6rem; border-radius: 0.8rem; }
 .sf-abc .opts { display: flex; justify-content: center; gap: 0.6rem; margin-top: 0.7rem; }
 .sf-abc button { font: inherit; color: inherit; background: rgba(120, 100, 60, 0.1); border: 1px solid rgba(60, 50, 30, 0.35); border-radius: 0.5rem; padding: 0.4rem 0.75rem; min-width: 3.4rem; min-height: 2.9rem; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; touch-action: none; -webkit-tap-highlight-color: transparent; transition: background 0.2s, border-color 0.2s; }
@@ -297,8 +298,9 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const showQuestion = () => {
     const q = question;
     if (q.spell) return showSpell();
-    const prompt = q.word ? `<div class="ask word">${q.word}</div>` : `<div class="ask">${q.hear ? SPEAKER : q.letter.uk[0]}</div>`;
-    card.innerHTML = `${q.hear ? speakerButton(q.letter.id) : ''}${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>`;
+    // (a letter asked by its sound: the speaker is the question, so it is the thing to press to hear it again, and the only one)
+    const prompt = q.word ? `<div class="ask word">${q.word}</div>` : q.hear ? `<button class="ask hear" data-say="${q.letter.id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>` : `<div class="ask">${q.letter.uk[0]}</div>`;
+    card.innerHTML = `${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>`;
     if (q.hear) say(q.letter.id);
   };
   const pick = (i) => {
