@@ -92,8 +92,8 @@ const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5
 const CSS = `
 .sf-abc { position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 2; box-sizing: border-box; min-width: 11rem; max-width: min(26rem, 92vw);
   padding: 0.9rem 1.2rem 0.8rem; border-radius: 3px; background: #f3ead2; color: #2c2a22; box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.4), inset 0 0 3rem rgba(140, 110, 50, 0.14);
-  font-family: Georgia, 'Times New Roman', serif; text-align: center; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
-.sf-abc.on { opacity: 1; pointer-events: auto; }
+  font-family: Georgia, 'Times New Roman', serif; text-align: center; opacity: 0; pointer-events: none; translate: 0 0.7rem; transition: opacity 0.35s ease, translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+.sf-abc.on { opacity: 1; pointer-events: auto; translate: 0 0; }
 .sf-abc .uk { font: 700 4.2rem/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.06em; }
 .sf-abc .is { margin-top: 0.35rem; font: italic 2rem/1.1 Georgia, serif; color: #8a5d00; }
 .sf-abc .is::before { content: '≈ '; font-style: normal; opacity: 0.45; }
@@ -115,7 +115,12 @@ const CSS = `
 .sf-abc button i { font: italic 1.5rem/1 Georgia, serif; }
 .sf-abc kbd { box-sizing: border-box; min-width: 1.5em; height: 1.5em; padding: 0 0.3em; display: inline-grid; place-items: center; font: 600 0.72rem/1 ui-rounded, system-ui, sans-serif; border: 1px solid rgba(60, 50, 30, 0.5); border-bottom-width: 2px; border-radius: 0.3em; opacity: 0.7; }
 .sf-abc button.right { background: rgba(110, 170, 70, 0.35); border-color: #5f9a3a; }
-.sf-abc button.wrong { background: rgba(200, 80, 50, 0.22); border-color: #b3452b; opacity: 0.6; }
+.sf-abc button.wrong { background: rgba(200, 80, 50, 0.22); border-color: #b3452b; opacity: 0.6; animation: sf-no 0.3s ease; }
+/* a press is answered at once: the right one swells and settles, a wrong one shakes its head, a letter set in its place drops in */
+.sf-abc button.right { animation: sf-yes 0.4s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes sf-yes { 40% { scale: 1.14; } }
+@keyframes sf-no { 25% { translate: -0.22rem 0; } 75% { translate: 0.22rem 0; } }
+@keyframes sf-in { from { translate: 0 -0.5rem; opacity: 0; } }
 .sf-abc .say { position: absolute; right: 0.35rem; top: 0.35rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; background: none; opacity: 0.75; gap: 0.2rem; }
 .sf-abc .say svg, .sf-abc .ask svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-abc .say svg { width: 1.5rem; height: 1.5rem; }
@@ -128,6 +133,7 @@ const CSS = `
 .sf-abc .slots { display: flex; justify-content: center; gap: 0.3rem; margin: 0.2rem 0 0.1rem; }
 .sf-abc .slots b { box-sizing: border-box; width: 2rem; height: 2.5rem; border-bottom: 2px solid rgba(60, 50, 30, 0.45); font: 700 1.9rem/2.3rem "Helvetica Neue", Arial, sans-serif; }
 .sf-abc .slots b.in { border-color: #5f9a3a; }
+.sf-abc .slots b.now { animation: sf-in 0.25s ease; }
 .sf-abc .tiles { flex-wrap: wrap; gap: 0.4rem; }
 .sf-abc .tiles button { min-width: 2.9rem; padding: 0.35rem 0.5rem; }
 .sf-abc button.used { visibility: hidden; }
@@ -139,7 +145,7 @@ const CSS = `
    clear of the tractor, the road and the part of the screen the stick answers to (touch.js: the left 45%) */
 @media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc(5.6rem + env(safe-area-inset-right, 0px)); top: calc(0.6rem + env(safe-area-inset-top, 0px)); transform: rotate(-0.6deg); max-width: calc(55vw - 6rem); } }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now { animation: none; } }
 `;
 
 const SPEECH = -20; // LUFS the recordings are played at: 6 dB over the birds, and the tractor is turned down under them
@@ -265,7 +271,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   };
   const showSpell = () => {
     const q = question;
-    card.innerHTML = `<div class="picture" aria-hidden="true">${q.picture}</div><div class="slots">${q.letters.map((ch, i) => `<b class="${i < q.filled ? 'in' : ''}">${i < q.filled ? ch : '&nbsp;'}</b>`).join('')}</div><div class="opts tiles">${q.tiles.map((t, i) => `<button data-pick="${i}" class="${t.used ? 'used' : ''}"><kbd>${i + 1}</kbd><b>${t.ch}</b></button>`).join('')}</div>`;
+    card.innerHTML = `<div class="picture" aria-hidden="true">${q.picture}</div><div class="slots">${q.letters.map((ch, i) => `<b class="${i < q.filled ? 'in' : ''}${i === q.filled - 1 ? ' now' : ''}">${i < q.filled ? ch : '&nbsp;'}</b>`).join('')}</div><div class="opts tiles">${q.tiles.map((t, i) => `<button data-pick="${i}" class="${t.used ? 'used' : ''}"><kbd>${i + 1}</kbd><b>${t.ch}</b></button>`).join('')}</div>`;
   };
   const pickTile = (i) => {
     const q = question, tile = q.tiles[i];
@@ -275,12 +281,13 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       const b = card.querySelectorAll('[data-pick]')[i];
       b.classList.add('wrong');
       setTimeout(() => b.classList.remove('wrong'), 450);
+      getAudio()?.chime('rub');
       return;
     }
     tile.used = true;
     q.filled++;
     showSpell();
-    if (q.filled < q.letters.length) return;
+    if (q.filled < q.letters.length) { getAudio()?.chime('stroke'); return; }
     q.done = true;
     answered = 0.9;
     countDay();
@@ -310,7 +317,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     }
     q.tried = true;
     card.querySelectorAll('[data-pick]')[i].classList.add(right ? 'right' : 'wrong');
-    if (!right) return;
+    if (!right) { getAudio()?.chime('rub'); return; }
     q.done = true;
     answered = 1.2; // seconds the answer stays up
     countDay();

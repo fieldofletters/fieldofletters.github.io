@@ -1005,20 +1005,21 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     // a chime asked for while the clock is stopped would otherwise sound late, on resume
     if (live && ctx.state !== 'running') return;
     const t = (at ?? ctx.currentTime) + 0.01;
-    if (kind === 'pencil') {
-      // a few strokes of a pencil on paper: nothing in this field rings like a bell
-      let c = t;
-      for (let i = 0; i < 4; i++) {
-        const dur = rand(0.07, 0.16);
-        const g = G(0);
-        g.gain.setValueAtTime(0, c);
-        g.gain.linearRampToValueAtTime(rand(0.035, 0.06), c + 0.015);
-        g.gain.linearRampToValueAtTime(0, c + dur);
-        const n = noise(c);
-        n.stop(c + dur + 0.05);
-        chain(n, F('bandpass', rand(2600, 3800), 0.9), F('highpass', 1200), g, pan(-0.05 + i * 0.04), uiBus);
-        c += dur + rand(0.03, 0.09);
-      }
+    // a few strokes of a pencil on paper: nothing in this field rings like a bell.
+    // 'pencil' a thing written down, 'stroke' one letter of it, 'rub' the rubber, for a thing got wrong: lower, duller, and no louder
+    const rub = kind === 'rub';
+    const strokes = { pencil: 4, stroke: 1, rub: 2 }[kind] || 0;
+    let c = t;
+    for (let i = 0; i < strokes; i++) {
+      const dur = rub ? rand(0.09, 0.13) : rand(0.07, 0.16);
+      const g = G(0);
+      g.gain.setValueAtTime(0, c);
+      g.gain.linearRampToValueAtTime(rand(0.035, 0.06), c + (rub ? 0.03 : 0.015));
+      g.gain.linearRampToValueAtTime(0, c + dur);
+      const n = noise(c);
+      n.stop(c + dur + 0.05);
+      chain(n, F('bandpass', rub ? rand(700, 1000) : rand(2600, 3800), 0.9), F('highpass', rub ? 300 : 1200), g, pan(-0.05 + i * 0.04), uiBus);
+      c += dur + (rub ? 0.02 : rand(0.03, 0.09));
     }
   };
 
