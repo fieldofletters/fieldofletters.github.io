@@ -249,10 +249,17 @@ let hintTimer = 0;
 let hinted = false;
 function showHint(p) {
   clearTimeout(hintTimer);
-  const all = p && started && !coarse && !afloat;
-  hint.classList.toggle('all', all);
-  hint.style.opacity = all || (!p && !hinted) ? 1 : 0;
-  if (!p && !hinted) hintTimer = setTimeout(() => (hint.style.opacity = 0), 7000);
+  if (p && started && !coarse && !afloat) {
+    hint.classList.add('all');
+    hint.style.opacity = 1;
+  } else if (hint.classList.contains('all')) {
+    // going on: the full list fades where it stands, and only then gives up its place (or it would drop to the foot of the picture and fade there)
+    hint.style.opacity = 0;
+    hintTimer = setTimeout(() => hint.classList.remove('all'), 700);
+  } else {
+    hint.style.opacity = !p && !hinted ? 1 : 0;
+    if (!p && !hinted) hintTimer = setTimeout(() => (hint.style.opacity = 0), 7000);
+  }
   if (!p) hinted = true;
 }
 let paused = true;
