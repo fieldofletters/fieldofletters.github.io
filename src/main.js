@@ -481,7 +481,7 @@ const changeGear = (step) => {
 let quietFor = 0; // seconds at rest with the engine off
 let cropMet = 0; // 0..1: standing crop being driven down right now
 let knockedAt = -1e9; // when the tractor last struck something and it was heard
-const notebook = createNotebook({ store, clockText, onWrite: (page, how, first) => {
+const notebook = createNotebook({ store, clockText, letters: () => alphabet.overview(), words: () => alphabet.words(), onSay: (id) => alphabet.say(id), onWrite: (page, how, first) => {
   if (!first) return;
   audio?.chime?.('pencil');
   try { navigator.vibrate?.(14); } catch {} // a pencil tick in the hand, where the phone can

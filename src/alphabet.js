@@ -431,7 +431,9 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   // For the title and pause screen: the whole alphabet in its own order, and how far each letter has come
   // ('' not yet met, 'met', 'sure': past the step at which it needs no Latin under it).
   const ORDER = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
-  const overview = () => [...ORDER].map((ch) => { const l = byUpper.get(ch); return { uk: ch, state: !known[l.id] ? '' : box(l) >= SURE ? 'sure' : 'met' }; });
+  const overview = () => [...ORDER].map((ch) => { const l = byUpper.get(ch); return { uk: ch, small: l.uk[1], id: l.id, lat: l.lat, trap: l.group === 'false' ? l.trap : '', spoken: hasClip(l.id), state: !known[l.id] ? '' : box(l) >= SURE ? 'sure' : 'met' }; });
+  // (and for the notebook: the words read so far, each with its picture)
+  const words = () => WORDS.filter((w) => seenWords.includes(w[1])).map(([, word, picture]) => ({ word, picture }));
   // (skip: for trying it out from the console, the next card at once)
-  return { overview, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  return { overview, words, say, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }

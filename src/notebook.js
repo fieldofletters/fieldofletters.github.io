@@ -72,6 +72,20 @@ ${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 
 .sf-book li.blank .uk { letter-spacing: 0.3em; }
 .sf-book li.new .uk { animation: sf-written 2.2s ease both; }
 @keyframes sf-written { from { color: #b07d00; letter-spacing: 0.08em; } }
+/* the alphabet's own pages come first: every letter in its order with its Latin under it once met (and what it is not, for the look-alikes),
+   then the words read so far. On a phone a letter that is met says itself when touched. */
+.sf-book h3 { margin: 1.1rem 0 0; font-weight: normal; font-size: 1.25rem; letter-spacing: 0.04em; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.sf-book h3 small { font: 0.72rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+.sf-book .abc { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr)); gap: 0.3rem; margin: 0.6rem 0 0; }
+.sf-book .abc button { font: inherit; color: inherit; background: none; border: 1px solid rgba(60, 50, 30, 0.16); border-radius: 0.4rem; padding: 0.25rem 0.1rem 0.2rem; min-height: 3.1rem; display: grid; align-content: center; justify-items: center; gap: 0.05rem; -webkit-tap-highlight-color: transparent; }
+.sf-book .abc b { font: 700 1.25rem/1.1 "Helvetica Neue", Arial, sans-serif; }
+.sf-book .abc i { font: italic 0.86rem/1.1 Georgia, serif; color: #8a5d00; min-height: 0.95rem; }
+.sf-book .abc i s { color: #a2371f; margin-left: 0.3em; text-decoration-thickness: 0.06em; }
+.sf-book .abc button:not(.met) { opacity: 0.32; border-style: dashed; }
+.sf-book .abc button.sure { background: rgba(246, 194, 10, 0.2); border-color: rgba(176, 125, 0, 0.5); }
+.sf-book .abc button.met:active { background: rgba(246, 194, 10, 0.4); }
+.sf-book .words { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0.7rem 0 0; font-size: 1.02rem; line-height: 1.5; }
+.sf-book .words span { white-space: nowrap; }
 .sf-book .paper.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 4.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 4.5rem), transparent); }
 .sf-book .shut { display: none; }
 body:has(.sf-book.on) .sf-touch { visibility: hidden; } /* the driving controls would show through the foot of the page */
@@ -87,7 +101,8 @@ const HOLD_HEAR = 3.5; // seconds facing a voice before it is written down
 const HOLD_SEE = 3.0;
 const CONE = 0.42; // radians either side of where the camera looks, on the compass only
 
-export function createNotebook({ store, clockText, onWrite }) {
+// letters, words, onSay: the alphabet's side of it (alphabet.js), asked for each time the book is opened.
+export function createNotebook({ store, clockText, onWrite, letters = () => [], words = () => [], onSay }) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -111,7 +126,11 @@ export function createNotebook({ store, clockText, onWrite }) {
   const render = () => {
     const total = PAGES.filter((p) => p.spots || bySound.has(p.sound)).length;
     const done = PAGES.filter((p) => pages[p.id]).length;
-    paper.innerHTML = `<h2><span>Польовий записник</span><small>${done} of ${total}</small><span class="shut" aria-hidden="true">×</span></h2>
+    const abc = letters(), read = words(), met = abc.filter((l) => l.state).length;
+    paper.innerHTML = `<h2><span lang="uk">Абетка</span><small aria-label="${met} of ${abc.length} letters met">${met} / ${abc.length}</small><span class="shut" aria-hidden="true">×</span></h2>
+      <div class="abc" lang="uk">${abc.map((l) => `<button class="${l.state ? 'met ' + l.state : ''}"${l.state && l.spoken ? ` data-say="${l.id}"` : ''}${l.state ? '' : ' disabled'}><b>${l.uk}${l.state ? ' ' + l.small : ''}</b><i lang="en">${l.state ? l.lat + (l.trap ? `<s>${l.trap}</s>` : '') : ''}</i></button>`).join('')}</div>
+      ${read.length ? `<div class="words" lang="uk">${read.map((w) => `<span>${w.picture} ${w.word}</span>`).join('')}</div>` : ''}
+      <h3><span lang="uk">Польовий записник</span><small>${done} of ${total}</small></h3>
       <p class="lead">Field notebook. Switch the engine off, face a voice and keep still, and it is written here.</p>
       <ul>${PAGES.filter((p) => p.spots || bySound.has(p.sound)).map((p) => {
         const e = pages[p.id];
@@ -143,6 +162,8 @@ export function createNotebook({ store, clockText, onWrite }) {
   book.addEventListener('click', (e) => {
     e.stopPropagation();
     if (performance.now() - openedAt < 500) return; // the tap that opened it also lands here
+    const said = e.target.closest?.('[data-say]');
+    if (said) return void onSay?.(said.dataset.say); // a letter touched says itself, and the book stays open
     setOpen(false);
   });
 
