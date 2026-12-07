@@ -150,6 +150,16 @@ const CSS = `
    its place and its greatest width are divided by that, to stay where they are on the glass) */
 @media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); max-width: calc((55vw - 6rem) / var(--card, 1)); }
   .sf-abc .picture { font-size: 2rem; } .sf-abc .tiles { gap: 0.3rem; } }
+/* Between cards, where the next will come up: a slip of the same paper that fills from the foot as the metres are driven, so that it can be
+   seen that it is the driving that brings the next one (stopped, it stands as it is). It is placed as the card is, each way a screen is held,
+   and what is not yet filled is dark, as the controls' ground is: left clear, it was lost over the flowers. */
+.sf-next { zoom: var(--card, 1); position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 1; box-sizing: border-box; width: 1.6rem; height: 2.1rem;
+  border: 1.5px solid rgba(243, 234, 210, 0.75); border-radius: 2px; background: rgba(20, 18, 10, 0.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.3); overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+.sf-next.on { opacity: 1; }
+.sf-next i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--p, 0%); background: rgba(243, 234, 210, 0.82); }
+@media (pointer: coarse) { .sf-next { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); } }
+@media (pointer: coarse) and (orientation: landscape) { .sf-next { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); } }
+body:has(.sf-book.on) .sf-next { visibility: hidden; }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now { animation: none; } }
 `;
@@ -167,6 +177,18 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   card.className = 'sf-abc';
   card.setAttribute('lang', 'uk');
   document.body.appendChild(card);
+  const slip = document.createElement('div');
+  slip.className = 'sf-next';
+  slip.setAttribute('aria-hidden', 'true');
+  slip.innerHTML = '<i></i>';
+  document.body.appendChild(slip);
+  let slipOn = false, slipAt = -1;
+  // (written to the page only when it changes: once a frame would be sixty style changes a second for a thing that moves a hundredth at a time)
+  const showSlip = (on, share = 0) => {
+    if (on !== slipOn) slip.classList.toggle('on', (slipOn = on));
+    const p = Math.round(Math.min(1, Math.max(0, share)) * 50) * 2;
+    if (on && p !== slipAt) slip.style.setProperty('--p', `${(slipAt = p)}%`);
+  };
 
   // what has been met, and how well each letter is known (0 new .. 4 sure)
   // (and `next`: how far along SEQUENCE the cards have come)
@@ -386,9 +408,10 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
 
   // Once a frame. state: the tractor's. still: nothing is to be shown (paused, or not begun).
   function update(dt, state, still) {
-    if (still) { if (shown) show(false); return; }
+    if (still) { if (shown) show(false); showSlip(false); return; }
     if (at && !shown) show(true); // back from a pause: the card that was up is up again
     gone += Math.abs(state.speed) * dt;
+    showSlip(!at, gone / GAP);
     if (!at) {
       if (gone >= GAP) { const item = following(); if (item) open(item); else gone = 0; }
       return;
