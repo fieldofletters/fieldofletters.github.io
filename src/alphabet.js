@@ -97,9 +97,11 @@ const CSS = `
 .sf-abc .uk { font: 700 4.2rem/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.06em; }
 .sf-abc .is { margin-top: 0.35rem; font: italic 2rem/1.1 Georgia, serif; color: #8a5d00; }
 .sf-abc .is::before { content: '≈ '; font-style: normal; opacity: 0.45; }
-.sf-abc .trap { margin-top: 0.3rem; font: 600 1rem/1 ui-rounded, system-ui, sans-serif; color: #a2371f; }
-.sf-abc .trap s { text-decoration-thickness: 2px; }
-.sf-abc .trap::before { content: '≠ '; }
+/* what it is not: the Latin letter it looks like. This is the line that has most to teach, so it is set as large as the line above it,
+   in the same hand, and struck through thinly enough for the letter under the stroke still to be read */
+.sf-abc .trap { margin-top: 0.25rem; font: italic 1.7rem/1.1 Georgia, serif; color: #a2371f; }
+.sf-abc .trap s { text-decoration-thickness: 0.06em; text-decoration-color: rgba(162, 55, 31, 0.75); }
+.sf-abc .trap::before { content: '≠ '; font-style: normal; opacity: 0.6; }
 .sf-abc .picture { font-size: 2.6rem; line-height: 1.1; }
 .sf-abc table { margin: 0.3rem auto 0; border-collapse: collapse; }
 .sf-abc td { padding: 0 0.22rem; text-align: center; }
