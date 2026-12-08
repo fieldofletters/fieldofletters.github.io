@@ -1,400 +1,343 @@
 [
  {
   "id": "a",
-  "voice": "male",
-  "file": "male/a.mp3",
+  "file": "a.mp3",
   "lufs": -18.8,
   "seconds": 0.48
  },
  {
   "id": "b",
-  "voice": "male",
-  "file": "male/b.mp3",
+  "file": "b.mp3",
   "lufs": -19.0,
   "seconds": 0.6
  },
  {
   "id": "v",
-  "voice": "male",
-  "file": "male/v.mp3",
+  "file": "v.mp3",
   "lufs": -19.0,
   "seconds": 0.62
  },
  {
   "id": "h",
-  "voice": "male",
-  "file": "male/h.mp3",
+  "file": "h.mp3",
   "lufs": -19.1,
   "seconds": 0.62
  },
  {
   "id": "g",
-  "voice": "male",
-  "file": "male/g.mp3",
+  "file": "g.mp3",
   "lufs": -19.1,
   "seconds": 0.62
  },
  {
   "id": "d",
-  "voice": "male",
-  "file": "male/d.mp3",
+  "file": "d.mp3",
   "lufs": -19.0,
   "seconds": 0.61
  },
  {
   "id": "e",
-  "voice": "male",
-  "file": "male/e.mp3",
+  "file": "e.mp3",
   "lufs": -18.8,
   "seconds": 0.52
  },
  {
   "id": "ye",
-  "voice": "male",
-  "file": "male/ye.mp3",
+  "file": "ye.mp3",
   "lufs": -19.2,
   "seconds": 0.64
  },
  {
   "id": "zh",
-  "voice": "male",
-  "file": "male/zh.mp3",
+  "file": "zh.mp3",
   "lufs": -18.9,
   "seconds": 0.62
  },
  {
   "id": "z",
-  "voice": "male",
-  "file": "male/z.mp3",
+  "file": "z.mp3",
   "lufs": -19.1,
   "seconds": 0.62
  },
  {
   "id": "y",
-  "voice": "male",
-  "file": "male/y.mp3",
+  "file": "y.mp3",
   "lufs": -18.8,
   "seconds": 0.49
  },
  {
   "id": "i",
-  "voice": "male",
-  "file": "male/i.mp3",
+  "file": "i.mp3",
   "lufs": -19.0,
   "seconds": 0.51
  },
  {
   "id": "yi",
-  "voice": "male",
-  "file": "male/yi.mp3",
+  "file": "yi.mp3",
   "lufs": -19.1,
   "seconds": 0.64
  },
  {
   "id": "j",
-  "voice": "male",
-  "file": "male/j.mp3",
+  "file": "j.mp3",
   "lufs": -19.7,
   "seconds": 0.77
  },
  {
   "id": "k",
-  "voice": "male",
-  "file": "male/k.mp3",
+  "file": "k.mp3",
   "lufs": -19.1,
   "seconds": 0.49
  },
  {
   "id": "l",
-  "voice": "male",
-  "file": "male/l.mp3",
+  "file": "l.mp3",
   "lufs": -19.7,
   "seconds": 0.66
  },
  {
   "id": "m",
-  "voice": "male",
-  "file": "male/m.mp3",
+  "file": "m.mp3",
   "lufs": -18.7,
   "seconds": 0.71
  },
  {
   "id": "n",
-  "voice": "male",
-  "file": "male/n.mp3",
+  "file": "n.mp3",
   "lufs": -19.5,
   "seconds": 0.67
  },
  {
   "id": "o",
-  "voice": "male",
-  "file": "male/o.mp3",
+  "file": "o.mp3",
   "lufs": -18.8,
   "seconds": 0.52
  },
  {
   "id": "p",
-  "voice": "male",
-  "file": "male/p.mp3",
+  "file": "p.mp3",
   "lufs": -18.5,
   "seconds": 0.48
  },
  {
   "id": "r",
-  "voice": "male",
-  "file": "male/r.mp3",
+  "file": "r.mp3",
   "lufs": -19.8,
   "seconds": 0.68
  },
  {
   "id": "s",
-  "voice": "male",
-  "file": "male/s.mp3",
+  "file": "s.mp3",
   "lufs": -18.7,
   "seconds": 0.7
  },
  {
   "id": "t",
-  "voice": "male",
-  "file": "male/t.mp3",
+  "file": "t.mp3",
   "lufs": -18.9,
   "seconds": 0.52
  },
  {
   "id": "u",
-  "voice": "male",
-  "file": "male/u.mp3",
+  "file": "u.mp3",
   "lufs": -18.9,
   "seconds": 0.47
  },
  {
   "id": "f",
-  "voice": "male",
-  "file": "male/f.mp3",
+  "file": "f.mp3",
   "lufs": -19.6,
   "seconds": 0.68
  },
  {
   "id": "kh",
-  "voice": "male",
-  "file": "male/kh.mp3",
+  "file": "kh.mp3",
   "lufs": -19.5,
   "seconds": 0.52
  },
  {
   "id": "ts",
-  "voice": "male",
-  "file": "male/ts.mp3",
+  "file": "ts.mp3",
   "lufs": -19.5,
   "seconds": 0.59
  },
  {
   "id": "ch",
-  "voice": "male",
-  "file": "male/ch.mp3",
+  "file": "ch.mp3",
   "lufs": -19.6,
   "seconds": 0.59
  },
  {
   "id": "sh",
-  "voice": "male",
-  "file": "male/sh.mp3",
+  "file": "sh.mp3",
   "lufs": -19.1,
   "seconds": 0.62
  },
  {
   "id": "shch",
-  "voice": "male",
-  "file": "male/shch.mp3",
+  "file": "shch.mp3",
   "lufs": -19.3,
   "seconds": 0.66
  },
  {
   "id": "soft",
-  "voice": "male",
-  "file": "male/soft.mp3",
+  "file": "soft.mp3",
   "lufs": -18.8,
   "seconds": 1.27
  },
  {
   "id": "yu",
-  "voice": "male",
-  "file": "male/yu.mp3",
+  "file": "yu.mp3",
   "lufs": -19.0,
   "seconds": 0.62
  },
  {
   "id": "ya",
-  "voice": "male",
-  "file": "male/ya.mp3",
+  "file": "ya.mp3",
   "lufs": -19.3,
   "seconds": 0.63
  },
  {
   "id": "w-мак",
-  "voice": "male",
-  "file": "male/w-мак.mp3",
+  "file": "w-мак.mp3",
   "lufs": -19.5,
   "seconds": 0.74
  },
  {
   "id": "w-так",
-  "voice": "male",
-  "file": "male/w-так.mp3",
+  "file": "w-так.mp3",
   "lufs": -19.1,
   "seconds": 0.62
  },
  {
   "id": "w-кіт",
-  "voice": "male",
-  "file": "male/w-кіт.mp3",
+  "file": "w-кіт.mp3",
   "lufs": -19.7,
   "seconds": 0.69
  },
  {
   "id": "w-вітер",
-  "voice": "male",
-  "file": "male/w-вітер.mp3",
+  "file": "w-вітер.mp3",
   "lufs": -18.9,
   "seconds": 0.92
  },
  {
   "id": "w-трактор",
-  "voice": "male",
-  "file": "male/w-трактор.mp3",
+  "file": "w-трактор.mp3",
   "lufs": -19.2,
   "seconds": 0.89
  },
  {
   "id": "w-ранок",
-  "voice": "male",
-  "file": "male/w-ранок.mp3",
+  "file": "w-ранок.mp3",
   "lufs": -19.5,
   "seconds": 0.89
  },
  {
   "id": "w-сова",
-  "voice": "male",
-  "file": "male/w-сова.mp3",
+  "file": "w-сова.mp3",
   "lufs": -19.4,
   "seconds": 0.94
  },
  {
   "id": "w-хмара",
-  "voice": "male",
-  "file": "male/w-хмара.mp3",
+  "file": "w-хмара.mp3",
   "lufs": -19.4,
   "seconds": 0.91
  },
  {
   "id": "w-трава",
-  "voice": "male",
-  "file": "male/w-трава.mp3",
+  "file": "w-трава.mp3",
   "lufs": -19.3,
   "seconds": 0.83
  },
  {
   "id": "w-небо",
-  "voice": "male",
-  "file": "male/w-небо.mp3",
+  "file": "w-небо.mp3",
   "lufs": -19.7,
   "seconds": 0.89
  },
  {
   "id": "w-дорога",
-  "voice": "male",
-  "file": "male/w-дорога.mp3",
+  "file": "w-дорога.mp3",
   "lufs": -19.0,
   "seconds": 0.91
  },
  {
   "id": "w-гора",
-  "voice": "male",
-  "file": "male/w-гора.mp3",
+  "file": "w-гора.mp3",
   "lufs": -19.3,
   "seconds": 0.84
  },
  {
   "id": "w-поле",
-  "voice": "male",
-  "file": "male/w-поле.mp3",
+  "file": "w-поле.mp3",
   "lufs": -19.5,
   "seconds": 0.76
  },
  {
   "id": "w-лелека",
-  "voice": "male",
-  "file": "male/w-лелека.mp3",
+  "file": "w-лелека.mp3",
   "lufs": -19.4,
   "seconds": 0.99
  },
  {
   "id": "w-коник",
-  "voice": "male",
-  "file": "male/w-коник.mp3",
+  "file": "w-коник.mp3",
   "lufs": -19.4,
   "seconds": 0.78
  },
  {
   "id": "w-гай",
-  "voice": "male",
-  "file": "male/w-гай.mp3",
+  "file": "w-гай.mp3",
   "lufs": -19.4,
   "seconds": 0.72
  },
  {
   "id": "w-жаба",
-  "voice": "male",
-  "file": "male/w-жаба.mp3",
+  "file": "w-жаба.mp3",
   "lufs": -19.7,
   "seconds": 0.89
  },
  {
   "id": "w-жайворонок",
-  "voice": "male",
-  "file": "male/w-жайворонок.mp3",
+  "file": "w-жайворонок.mp3",
   "lufs": -19.0,
   "seconds": 1.24
  },
  {
   "id": "w-сонце",
-  "voice": "male",
-  "file": "male/w-сонце.mp3",
+  "file": "w-сонце.mp3",
   "lufs": -19.2,
   "seconds": 1.01
  },
  {
   "id": "w-заєць",
-  "voice": "male",
-  "file": "male/w-заєць.mp3",
+  "file": "w-заєць.mp3",
   "lufs": -19.8,
   "seconds": 0.89
  },
  {
   "id": "w-перепілка",
-  "voice": "male",
-  "file": "male/w-перепілка.mp3",
+  "file": "w-перепілка.mp3",
   "lufs": -18.8,
   "seconds": 1.08
  },
  {
   "id": "w-україна",
-  "voice": "male",
-  "file": "male/w-україна.mp3",
+  "file": "w-україна.mp3",
   "lufs": -19.4,
   "seconds": 1.09
  },
  {
   "id": "w-соняшник",
-  "voice": "male",
-  "file": "male/w-соняшник.mp3",
+  "file": "w-соняшник.mp3",
   "lufs": -19.3,
   "seconds": 1.15
  },
  {
   "id": "w-соняшники",
-  "voice": "male",
-  "file": "male/w-соняшники.mp3",
+  "file": "w-соняшники.mp3",
   "lufs": -19.0,
   "seconds": 1.22
  }

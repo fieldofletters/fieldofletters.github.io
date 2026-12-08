@@ -1005,10 +1005,10 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     // a chime asked for while the clock is stopped would otherwise sound late, on resume
     if (live && ctx.state !== 'running') return;
     const t = (at ?? ctx.currentTime) + 0.01;
-    // a few strokes of a pencil on paper: nothing in this field rings like a bell.
-    // 'pencil' a thing written down, 'stroke' one letter of it, 'rub' the rubber, for a thing got wrong: lower, duller, and no louder
+    // Two sounds, always the same two: 'pencil', a couple of strokes on paper, for a thing right or written down;
+    // 'rub', the rubber, for a thing got wrong: lower, duller, and no louder. Nothing in this field rings like a bell.
     const rub = kind === 'rub';
-    const strokes = { pencil: 4, stroke: 1, rub: 2 }[kind] || 0;
+    const strokes = { pencil: 2, rub: 2 }[kind] || 0;
     let c = t;
     for (let i = 0; i < strokes; i++) {
       const dur = rub ? rand(0.09, 0.13) : rand(0.07, 0.16);

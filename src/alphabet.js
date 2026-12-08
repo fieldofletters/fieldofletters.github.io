@@ -127,7 +127,6 @@ const CSS = `
 .sf-abc .say { position: absolute; right: 0.35rem; top: 0.35rem; min-width: 2.75rem; min-height: 2.75rem; padding: 0; border: 0; background: none; opacity: 0.75; gap: 0.2rem; }
 .sf-abc .say svg, .sf-abc .ask svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-abc .say svg { width: 1.5rem; height: 1.5rem; }
-.sf-abc .say.mute { display: none; }
 .sf-abc .count { margin-top: 0.55rem; height: 3px; background: rgba(60, 50, 30, 0.14); border-radius: 2px; }
 .sf-abc .count { position: relative; }
 .sf-abc .count i { position: absolute; left: 0; top: 0; height: 100%; width: var(--p, 0%); background: rgba(196, 144, 0, 0.45); border-radius: 2px; }
@@ -230,12 +229,9 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const learning = () => met().filter((l) => box(l) < 2).length;
 
   // ---- the recordings: fetched when first wanted, played at one loudness, clear of the engine
-  // One voice says everything, a man's (scripts/speak-letters.py). A woman's from the voice pack took turns with it at first:
-  // its short letter names (о, above all) came out badly, and one good voice was wanted over two uneven ones.
-  const clipOf = new Map(clips.map((c) => [`${c.voice}/${c.id}`, c]));
+  // One voice says everything (scripts/speak-letters.py): every letter's name and every word has its clip.
+  const clipOf = new Map(clips.map((c) => [c.id, c]));
   const buffers = new Map();
-  const voice = 'male';
-  const hasClip = (id) => clipOf.has(`${voice}/${id}`);
   const wordId = (word) => `w-${word.toLowerCase()}`;
   // under: how much of the tractor is let through just now, a voice apart. Set once a frame (update); sent only when it changes.
   // (spokenUntil: a voice is speaking till then, and the change waits for it to finish)
@@ -249,14 +245,15 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     if (t < spokenUntil) { g.setTargetAtTime(ENGINE.spoken, t, 0.03); g.setTargetAtTime(level, spokenUntil, 0.3); }
     else g.setTargetAtTime(level, t, 0.25);
   };
-  function say(what) {
-    const audio = getAudio(), clip = clipOf.get(`${voice}/${what}`), id = clip && clip.file;
+  // (after: seconds to wait first, so that it does not speak over the pencil)
+  function say(what, after = 0) {
+    const audio = getAudio(), clip = clipOf.get(what), id = what;
     if (!audio || !clip) return;
     const { ctx } = audio, { master, tractor } = audio.soundscape;
     if (!buffers.has(id)) buffers.set(id, fetch(`${import.meta.env.BASE_URL}sounds/abc/${clip.file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((b) => ctx.decodeAudioData(b)));
     buffers.get(id).then((buffer) => {
       if (ctx.state !== 'running') return;
-      const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.05;
+      const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.05 + after;
       src.buffer = buffer;
       g.gain.value = Math.min(4, Math.pow(10, (SPEECH - (clip.lufs ?? -23)) / 20));
       src.connect(g).connect(master);
@@ -271,7 +268,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
 
   // ---- what the card shows
   let at = null, question = null, answered = 0;
-  const speakerButton = (id) => `<button class="say${hasClip(id) ? '' : ' mute'}" data-say="${id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>`;
+  const speakerButton = (id) => `<button class="say" data-say="${id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>`;
   const share = (n) => `${Math.round((n / LETTERS.length) * 100)}%`;
   const progress = () => `${streak() > 1 ? `<div class="days" role="img" aria-label="${streak()} days in a row">🌻 ${streak()}</div>` : ''}<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
   const showLetter = (letter) => {
@@ -304,7 +301,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const askLetter = (letter) => {
     const pool = met();
     if (pool.length < 3) return null;
-    const hear = hasClip(letter.id) && box(letter) >= 1 && Math.random() < 0.65;
+    const hear = box(letter) >= 1 && Math.random() < 0.65;
     let options;
     if (hear) {
       const others = shuffle(pool.filter((l) => l !== letter)).sort((a, b) => (b.group === letter.group) - (a.group === letter.group)).slice(0, 2);
@@ -352,13 +349,13 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     tile.used = true;
     q.filled++;
     showSpell();
-    if (q.filled < q.letters.length) { getAudio()?.chime('stroke'); return; }
+    getAudio()?.chime('pencil');
+    if (q.filled < q.letters.length) return;
     q.done = true;
     answered = 0.9;
     countDay();
     save();
-    if (hasClip(wordId(q.word))) say(wordId(q.word)); // spelt: it is said
-    else getAudio()?.chime('pencil');
+    say(wordId(q.word), 0.3); // spelt: it is said
   };
   const showQuestion = () => {
     const q = question;
@@ -400,9 +397,9 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       [...row.children].forEach((dot, i) => { dot.classList.toggle('on', i < n); dot.classList.toggle('now', i === n - 1); });
       row.classList.remove('veil');
     }
-    if (q.letter && hasClip(q.letter.id)) say(q.letter.id);
-    else if (q.word && hasClip(wordId(q.word))) say(wordId(q.word)); // matched to its picture: it is said
-    else getAudio()?.chime('pencil'); // (the notebook's pencil: a small sound for a thing got right)
+    // An answer has two sounds and no others: the pencil for right, the rubber for wrong. Then what was asked about is said.
+    getAudio()?.chime('pencil');
+    say(q.letter ? q.letter.id : wordId(q.word), 0.3);
   };
   card.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('button');
@@ -506,7 +503,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   // For the title and pause screen: the whole alphabet in its own order, and how far each letter has come
   // ('' not yet met, 'met', 'sure': past the step at which it needs no Latin under it).
   const ORDER = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
-  const overview = () => [...ORDER].map((ch) => { const l = byUpper.get(ch); return { uk: ch, small: l.uk[1], id: l.id, lat: l.lat, trap: l.group === 'false' ? l.trap : '', spoken: hasClip(l.id), state: !known[l.id] ? '' : box(l) >= SURE ? 'sure' : 'met' }; });
+  const overview = () => [...ORDER].map((ch) => { const l = byUpper.get(ch); return { uk: ch, small: l.uk[1], id: l.id, lat: l.lat, trap: l.group === 'false' ? l.trap : '', spoken: true, state: !known[l.id] ? '' : box(l) >= SURE ? 'sure' : 'met' }; });
   // (and for the notebook: the words read so far, each with its picture)
   const words = () => WORDS.filter((w) => seenWords.includes(w[1])).map(([, word, picture]) => ({ word, picture }));
   // (skip: for trying it out from the console, the next card at once)
