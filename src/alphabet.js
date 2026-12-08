@@ -170,7 +170,10 @@ body:has(.sf-book.on) .sf-abc { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now, .sf-abc .steps i.now { animation: none; } }
 `;
 
-const SPEECH = -20; // LUFS the recordings are played at: 6 dB over the birds, and the tractor is turned down under them
+const SPEECH = -17; // LUFS the voices are played at: 9 dB over the birds
+// How much of the tractor is let through (1 is the engine as it was recorded). Driving, it took the whole of the hearing and a
+// letter could not be made out over it: so it is kept under the lesson always, lower while a card is up, and nearly gone while a voice speaks.
+const ENGINE = { driving: 0.5, card: 0.28, spoken: 0.08 };
 const pickFrom = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 
@@ -236,6 +239,18 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const turn = () => (voice = voice === 'female' ? 'male' : 'female');
   const hasClip = (id) => clipOf.has(`female/${id}`) || clipOf.has(`male/${id}`);
   const wordId = (word) => `w-${word.toLowerCase()}`;
+  // under: how much of the tractor is let through just now, a voice apart. Set once a frame (update); sent only when it changes.
+  // (spokenUntil: a voice is speaking till then, and the change waits for it to finish)
+  let under = -1, spokenUntil = 0;
+  const keepUnder = (level) => {
+    const audio = getAudio();
+    if (!audio || level === under) return;
+    under = level;
+    const t = audio.ctx.currentTime, g = audio.soundscape.tractor.gain;
+    g.cancelScheduledValues(t);
+    if (t < spokenUntil) { g.setTargetAtTime(ENGINE.spoken, t, 0.03); g.setTargetAtTime(level, spokenUntil, 0.3); }
+    else g.setTargetAtTime(level, t, 0.25);
+  };
   function say(what) {
     const audio = getAudio(), clip = clipOf.get(`${voice}/${what}`) || clipOf.get(`female/${what}`) || clipOf.get(`male/${what}`), id = clip && clip.file;
     if (!audio || !clip) return;
@@ -247,10 +262,11 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       src.buffer = buffer;
       g.gain.value = Math.min(4, Math.pow(10, (SPEECH - (clip.lufs ?? -23)) / 20));
       src.connect(g).connect(master);
-      // the engine is turned down while the letter is said, and comes back after
+      // the engine all but goes while it is said, and comes back after to where the card has it
       tractor.gain.cancelScheduledValues(t);
-      tractor.gain.setTargetAtTime(0.3, t, 0.08);
-      tractor.gain.setTargetAtTime(1, t + buffer.duration + 0.1, 0.3);
+      tractor.gain.setTargetAtTime(ENGINE.spoken, t - 0.04, 0.03);
+      spokenUntil = t + buffer.duration + 0.1;
+      tractor.gain.setTargetAtTime(under < 0 ? ENGINE.card : under, spokenUntil, 0.3);
       src.start(t);
     }, (e) => console.warn('letter recording not loaded:', e.message));
   }
@@ -446,6 +462,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   // Once a frame. state: the tractor's. still: nothing is to be shown (paused, or not begun).
   function update(dt, state, still) {
     if (still) { if (shown) show(false); showSlip(false); return; }
+    keepUnder(at ? ENGINE.card : ENGINE.driving);
     if (at && !shown) show(true); // back from a pause: the card that was up is up again
     gone += Math.abs(state.speed) * dt;
     // (no slip while nothing can come: the next letter is one to be mown, and there are not yet three met to ask about)
