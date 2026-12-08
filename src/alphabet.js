@@ -227,11 +227,17 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const learning = () => met().filter((l) => box(l) < 2).length;
 
   // ---- the recordings: fetched when first wanted, played at one loudness, clear of the engine
-  const clipOf = new Map(clips.map((c) => [c.id, c]));
+  // Each thing said has a clip in two voices, a woman's and a man's (scripts/speak-letters.py), and they take turns card by card:
+  // a letter known in one voice only is known as that voice says it. Within a card the voice does not change, so that
+  // hearing it again is hearing the same thing.
+  const clipOf = new Map(clips.map((c) => [`${c.voice}/${c.id}`, c]));
   const buffers = new Map();
-  const hasClip = (id) => clipOf.has(id);
-  function say(id) {
-    const audio = getAudio(), clip = clipOf.get(id);
+  let voice = Math.random() < 0.5 ? 'female' : 'male';
+  const turn = () => (voice = voice === 'female' ? 'male' : 'female');
+  const hasClip = (id) => clipOf.has(`female/${id}`) || clipOf.has(`male/${id}`);
+  const wordId = (word) => `w-${word.toLowerCase()}`;
+  function say(what) {
+    const audio = getAudio(), clip = clipOf.get(`${voice}/${what}`) || clipOf.get(`female/${what}`) || clipOf.get(`male/${what}`), id = clip && clip.file;
     if (!audio || !clip) return;
     const { ctx } = audio, { master, tractor } = audio.soundscape;
     if (!buffers.has(id)) buffers.set(id, fetch(`${import.meta.env.BASE_URL}sounds/abc/${clip.file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((b) => ctx.decodeAudioData(b)));
@@ -269,7 +275,14 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     });
     card.innerHTML = `<div class="picture${bare ? ' veil' : ''}" aria-hidden="true">${item.picture}</div><table><tr class="w">${cells.map((c) => `<td class="${c.fresh ? 'new' : ''}">${c.ch}</td>`).join('')}</tr><tr class="l${bare ? ' veil' : ''}" lang="en">${cells.map((c) => `<td>${c.lat || '&nbsp;'}</td>`).join('')}</tr></table>${progress()}`;
   };
-  const unveil = () => card.querySelectorAll('.veil').forEach((el) => el.classList.remove('veil'));
+  // (and it is said as it is unveiled: read first, then heard)
+  const unveil = () => {
+    const veiled = card.querySelectorAll('.veil');
+    if (!veiled.length) return false;
+    veiled.forEach((el) => el.classList.remove('veil'));
+    if (at?.kind === 'word') say(wordId(at.word));
+    return true;
+  };
 
   // ---- the questions
   // About a letter. New to it: see it, pick its sound in Latin letters (the letter it is mistaken for
@@ -330,7 +343,8 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     answered = 0.9;
     countDay();
     save();
-    getAudio()?.chime('pencil');
+    if (hasClip(wordId(q.word))) say(wordId(q.word)); // spelt: it is said
+    else getAudio()?.chime('pencil');
   };
   const showQuestion = () => {
     const q = question;
@@ -373,6 +387,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       row.classList.remove('veil');
     }
     if (q.letter && hasClip(q.letter.id)) say(q.letter.id);
+    else if (q.word && hasClip(wordId(q.word))) say(wordId(q.word)); // matched to its picture: it is said
     else getAudio()?.chime('pencil'); // (the notebook's pencil: a small sound for a thing got right)
   };
   card.addEventListener('pointerdown', (e) => {
@@ -389,6 +404,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   let gone = GAP - FIRST, held = 0, shown = false, lastAsked = null, lastPractice = false;
   const show = (on) => { shown = on; card.classList.toggle('on', on); };
   const open = (item) => {
+    turn();
     at = item;
     gone = held = 0;
     question = item.kind === 'ask' ? item.q : null;
@@ -461,7 +477,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     if (code === 'KeyR') {
       const id = question ? (question.hear ? question.letter.id : null) : at.kind === 'letter' ? at.letter.id : null;
       if (id) say(id);
-      if (at.kind === 'word') unveil();
+      if (at.kind === 'word' && !unveil()) say(wordId(at.word)); // (already unveiled: R says it again)
       return true;
     }
     return false;

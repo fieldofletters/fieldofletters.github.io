@@ -1,254 +1,800 @@
 [
  {
   "id": "a",
-  "letter": "Аа",
-  "file": "a.mp3",
-  "lufs": -21.6,
-  "seconds": 0.48,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "o",
-  "letter": "Оо",
-  "file": "o.mp3",
-  "lufs": -18.4,
-  "seconds": 0.38,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "k",
-  "letter": "Кк",
-  "file": "k.mp3",
-  "lufs": -17.4,
-  "seconds": 0.85,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "m",
-  "letter": "Мм",
-  "file": "m.mp3",
-  "lufs": -15.3,
-  "seconds": 0.72,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "t",
-  "letter": "Тт",
-  "file": "t.mp3",
-  "lufs": -15.5,
-  "seconds": 0.49,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "e",
-  "letter": "Ее",
-  "file": "e.mp3",
-  "lufs": -23.9,
-  "seconds": 0.75,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "i",
-  "letter": "Іі",
-  "file": "i.mp3",
-  "lufs": -14.7,
-  "seconds": 0.39,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "v",
-  "letter": "Вв",
-  "file": "v.mp3",
-  "lufs": -18.7,
-  "seconds": 0.62,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "n",
-  "letter": "Нн",
-  "file": "n.mp3",
-  "lufs": -13.2,
-  "seconds": 0.63,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "r",
-  "letter": "Рр",
-  "file": "r.mp3",
-  "lufs": -15.5,
-  "seconds": 0.57,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "s",
-  "letter": "Сс",
-  "file": "s.mp3",
-  "lufs": -17,
-  "seconds": 0.58,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "u",
-  "letter": "Уу",
-  "file": "u.mp3",
-  "lufs": -14.3,
-  "seconds": 0.65,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "kh",
-  "letter": "Хх",
-  "file": "kh.mp3",
-  "lufs": -17.1,
-  "seconds": 0.58,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "voice": "female",
+  "file": "female/a.mp3",
+  "lufs": -19.0,
+  "seconds": 0.58
  },
  {
   "id": "b",
-  "letter": "Бб",
-  "file": "b.mp3",
-  "lufs": -17.1,
-  "seconds": 0.61,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "voice": "female",
+  "file": "female/b.mp3",
+  "lufs": -19.3,
+  "seconds": 0.66
  },
  {
-  "id": "d",
-  "letter": "Дд",
-  "file": "d.mp3",
-  "lufs": -16.7,
-  "seconds": 0.61,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "id": "v",
+  "voice": "female",
+  "file": "female/v.mp3",
+  "lufs": -19.0,
+  "seconds": 0.71
  },
  {
   "id": "h",
-  "letter": "Гг",
-  "file": "h.mp3",
-  "lufs": -19.9,
-  "seconds": 0.43,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "voice": "female",
+  "file": "female/h.mp3",
+  "lufs": -19.0,
+  "seconds": 0.71
  },
  {
   "id": "g",
-  "letter": "Ґґ",
-  "file": "g.mp3",
-  "lufs": -20.2,
-  "seconds": 0.84,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "voice": "female",
+  "file": "female/g.mp3",
+  "lufs": -19.4,
+  "seconds": 0.68
  },
  {
-  "id": "z",
-  "letter": "Зз",
-  "file": "z.mp3",
-  "lufs": -20.2,
-  "seconds": 0.63,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "l",
-  "letter": "Лл",
-  "file": "l.mp3",
-  "lufs": -15.4,
-  "seconds": 0.57,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "p",
-  "letter": "Пп",
-  "file": "p.mp3",
-  "lufs": -16.2,
-  "seconds": 0.49,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "f",
-  "letter": "Фф",
-  "file": "f.mp3",
-  "lufs": -16.6,
-  "seconds": 0.36,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "j",
-  "letter": "Йй",
-  "file": "j.mp3",
-  "lufs": -17.1,
-  "seconds": 0.54,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "shch",
-  "letter": "Щщ",
-  "file": "shch.mp3",
+  "id": "d",
+  "voice": "female",
+  "file": "female/d.mp3",
   "lufs": -19.3,
-  "seconds": 0.65,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "seconds": 0.66
  },
  {
-  "id": "ts",
-  "letter": "Цц",
-  "file": "ts.mp3",
-  "lufs": -16.4,
-  "seconds": 0.56,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "ya",
-  "letter": "Яя",
-  "file": "ya.mp3",
-  "lufs": -18.6,
-  "seconds": 0.57,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
- },
- {
-  "id": "yu",
-  "letter": "Юю",
-  "file": "yu.mp3",
-  "lufs": -16.2,
-  "seconds": 0.72,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "id": "e",
+  "voice": "female",
+  "file": "female/e.mp3",
+  "lufs": -18.9,
+  "seconds": 0.56
  },
  {
   "id": "ye",
-  "letter": "Єє",
-  "file": "ye.mp3",
-  "lufs": -17.8,
-  "seconds": 0.6,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "voice": "female",
+  "file": "female/ye.mp3",
+  "lufs": -19.1,
+  "seconds": 0.73
+ },
+ {
+  "id": "zh",
+  "voice": "female",
+  "file": "female/zh.mp3",
+  "lufs": -19.3,
+  "seconds": 0.68
+ },
+ {
+  "id": "z",
+  "voice": "female",
+  "file": "female/z.mp3",
+  "lufs": -19.4,
+  "seconds": 0.68
+ },
+ {
+  "id": "y",
+  "voice": "female",
+  "file": "female/y.mp3",
+  "lufs": -18.6,
+  "seconds": 0.54
+ },
+ {
+  "id": "i",
+  "voice": "female",
+  "file": "female/i.mp3",
+  "lufs": -18.6,
+  "seconds": 0.54
  },
  {
   "id": "yi",
-  "letter": "Її",
-  "file": "yi.mp3",
-  "lufs": -13.8,
-  "seconds": 0.67,
-  "author": "Tabrus",
-  "licence": "CC BY-SA 4.0"
+  "voice": "female",
+  "file": "female/yi.mp3",
+  "lufs": -19.1,
+  "seconds": 0.73
+ },
+ {
+  "id": "j",
+  "voice": "female",
+  "file": "female/j.mp3",
+  "lufs": -19.3,
+  "seconds": 0.95
+ },
+ {
+  "id": "k",
+  "voice": "female",
+  "file": "female/k.mp3",
+  "lufs": -19.0,
+  "seconds": 0.57
+ },
+ {
+  "id": "l",
+  "voice": "female",
+  "file": "female/l.mp3",
+  "lufs": -19.6,
+  "seconds": 0.78
+ },
+ {
+  "id": "m",
+  "voice": "female",
+  "file": "female/m.mp3",
+  "lufs": -19.6,
+  "seconds": 0.78
+ },
+ {
+  "id": "n",
+  "voice": "female",
+  "file": "female/n.mp3",
+  "lufs": -19.1,
+  "seconds": 0.8
+ },
+ {
+  "id": "o",
+  "voice": "female",
+  "file": "female/o.mp3",
+  "lufs": -18.9,
+  "seconds": 0.56
+ },
+ {
+  "id": "p",
+  "voice": "female",
+  "file": "female/p.mp3",
+  "lufs": -18.8,
+  "seconds": 0.57
+ },
+ {
+  "id": "r",
+  "voice": "female",
+  "file": "female/r.mp3",
+  "lufs": -19.7,
+  "seconds": 0.79
+ },
+ {
+  "id": "s",
+  "voice": "female",
+  "file": "female/s.mp3",
+  "lufs": -19.8,
+  "seconds": 0.79
+ },
+ {
+  "id": "t",
+  "voice": "female",
+  "file": "female/t.mp3",
+  "lufs": -19.3,
+  "seconds": 0.63
+ },
+ {
+  "id": "u",
+  "voice": "female",
+  "file": "female/u.mp3",
+  "lufs": -18.6,
+  "seconds": 0.54
+ },
+ {
+  "id": "f",
+  "voice": "female",
+  "file": "female/f.mp3",
+  "lufs": -19.5,
+  "seconds": 0.78
+ },
+ {
+  "id": "kh",
+  "voice": "female",
+  "file": "female/kh.mp3",
+  "lufs": -19.6,
+  "seconds": 0.67
+ },
+ {
+  "id": "ts",
+  "voice": "female",
+  "file": "female/ts.mp3",
+  "lufs": -19.6,
+  "seconds": 0.71
+ },
+ {
+  "id": "ch",
+  "voice": "female",
+  "file": "female/ch.mp3",
+  "lufs": -19.5,
+  "seconds": 0.7
+ },
+ {
+  "id": "sh",
+  "voice": "female",
+  "file": "female/sh.mp3",
+  "lufs": -19.4,
+  "seconds": 0.73
+ },
+ {
+  "id": "shch",
+  "voice": "female",
+  "file": "female/shch.mp3",
+  "lufs": -19.9,
+  "seconds": 0.79
+ },
+ {
+  "id": "soft",
+  "voice": "female",
+  "file": "female/soft.mp3",
+  "lufs": -18.7,
+  "seconds": 1.56
+ },
+ {
+  "id": "yu",
+  "voice": "female",
+  "file": "female/yu.mp3",
+  "lufs": -19.1,
+  "seconds": 0.73
+ },
+ {
+  "id": "ya",
+  "voice": "female",
+  "file": "female/ya.mp3",
+  "lufs": -19.1,
+  "seconds": 0.73
+ },
+ {
+  "id": "w-мак",
+  "voice": "female",
+  "file": "female/w-мак.mp3",
+  "lufs": -19.9,
+  "seconds": 0.95
+ },
+ {
+  "id": "w-так",
+  "voice": "female",
+  "file": "female/w-так.mp3",
+  "lufs": -19.2,
+  "seconds": 0.82
+ },
+ {
+  "id": "w-кіт",
+  "voice": "female",
+  "file": "female/w-кіт.mp3",
+  "lufs": -19.2,
+  "seconds": 0.83
+ },
+ {
+  "id": "w-вітер",
+  "voice": "female",
+  "file": "female/w-вітер.mp3",
+  "lufs": -19.0,
+  "seconds": 1.07
+ },
+ {
+  "id": "w-трактор",
+  "voice": "female",
+  "file": "female/w-трактор.mp3",
+  "lufs": -18.9,
+  "seconds": 1.05
+ },
+ {
+  "id": "w-ранок",
+  "voice": "female",
+  "file": "female/w-ранок.mp3",
+  "lufs": -19.2,
+  "seconds": 1.06
+ },
+ {
+  "id": "w-сова",
+  "voice": "female",
+  "file": "female/w-сова.mp3",
+  "lufs": -19.3,
+  "seconds": 1.16
+ },
+ {
+  "id": "w-хмара",
+  "voice": "female",
+  "file": "female/w-хмара.mp3",
+  "lufs": -19.5,
+  "seconds": 1.15
+ },
+ {
+  "id": "w-трава",
+  "voice": "female",
+  "file": "female/w-трава.mp3",
+  "lufs": -20.3,
+  "seconds": 1.14
+ },
+ {
+  "id": "w-небо",
+  "voice": "female",
+  "file": "female/w-небо.mp3",
+  "lufs": -19.7,
+  "seconds": 1.07
+ },
+ {
+  "id": "w-дорога",
+  "voice": "female",
+  "file": "female/w-дорога.mp3",
+  "lufs": -19.6,
+  "seconds": 1.2
+ },
+ {
+  "id": "w-гора",
+  "voice": "female",
+  "file": "female/w-гора.mp3",
+  "lufs": -19.2,
+  "seconds": 1.06
+ },
+ {
+  "id": "w-поле",
+  "voice": "female",
+  "file": "female/w-поле.mp3",
+  "lufs": -19.1,
+  "seconds": 0.94
+ },
+ {
+  "id": "w-лелека",
+  "voice": "female",
+  "file": "female/w-лелека.mp3",
+  "lufs": -19.6,
+  "seconds": 1.34
+ },
+ {
+  "id": "w-коник",
+  "voice": "female",
+  "file": "female/w-коник.mp3",
+  "lufs": -19.5,
+  "seconds": 0.97
+ },
+ {
+  "id": "w-гай",
+  "voice": "female",
+  "file": "female/w-гай.mp3",
+  "lufs": -19.6,
+  "seconds": 0.89
+ },
+ {
+  "id": "w-жаба",
+  "voice": "female",
+  "file": "female/w-жаба.mp3",
+  "lufs": -18.9,
+  "seconds": 1.11
+ },
+ {
+  "id": "w-жайворонок",
+  "voice": "female",
+  "file": "female/w-жайворонок.mp3",
+  "lufs": -18.9,
+  "seconds": 1.5
+ },
+ {
+  "id": "w-сонце",
+  "voice": "female",
+  "file": "female/w-сонце.mp3",
+  "lufs": -19.2,
+  "seconds": 1.15
+ },
+ {
+  "id": "w-заєць",
+  "voice": "female",
+  "file": "female/w-заєць.mp3",
+  "lufs": -19.5,
+  "seconds": 1.08
+ },
+ {
+  "id": "w-перепілка",
+  "voice": "female",
+  "file": "female/w-перепілка.mp3",
+  "lufs": -19.1,
+  "seconds": 1.37
+ },
+ {
+  "id": "w-україна",
+  "voice": "female",
+  "file": "female/w-україна.mp3",
+  "lufs": -18.6,
+  "seconds": 1.32
+ },
+ {
+  "id": "w-соняшник",
+  "voice": "female",
+  "file": "female/w-соняшник.mp3",
+  "lufs": -19.0,
+  "seconds": 1.35
+ },
+ {
+  "id": "w-соняшники",
+  "voice": "female",
+  "file": "female/w-соняшники.mp3",
+  "lufs": -19.3,
+  "seconds": 1.48
+ },
+ {
+  "id": "a",
+  "voice": "male",
+  "file": "male/a.mp3",
+  "lufs": -18.8,
+  "seconds": 0.48
+ },
+ {
+  "id": "b",
+  "voice": "male",
+  "file": "male/b.mp3",
+  "lufs": -19.0,
+  "seconds": 0.6
+ },
+ {
+  "id": "v",
+  "voice": "male",
+  "file": "male/v.mp3",
+  "lufs": -19.0,
+  "seconds": 0.62
+ },
+ {
+  "id": "h",
+  "voice": "male",
+  "file": "male/h.mp3",
+  "lufs": -19.1,
+  "seconds": 0.62
+ },
+ {
+  "id": "g",
+  "voice": "male",
+  "file": "male/g.mp3",
+  "lufs": -19.1,
+  "seconds": 0.62
+ },
+ {
+  "id": "d",
+  "voice": "male",
+  "file": "male/d.mp3",
+  "lufs": -19.0,
+  "seconds": 0.61
+ },
+ {
+  "id": "e",
+  "voice": "male",
+  "file": "male/e.mp3",
+  "lufs": -18.8,
+  "seconds": 0.52
+ },
+ {
+  "id": "ye",
+  "voice": "male",
+  "file": "male/ye.mp3",
+  "lufs": -19.2,
+  "seconds": 0.64
+ },
+ {
+  "id": "zh",
+  "voice": "male",
+  "file": "male/zh.mp3",
+  "lufs": -18.9,
+  "seconds": 0.62
+ },
+ {
+  "id": "z",
+  "voice": "male",
+  "file": "male/z.mp3",
+  "lufs": -19.1,
+  "seconds": 0.62
+ },
+ {
+  "id": "y",
+  "voice": "male",
+  "file": "male/y.mp3",
+  "lufs": -18.8,
+  "seconds": 0.49
+ },
+ {
+  "id": "i",
+  "voice": "male",
+  "file": "male/i.mp3",
+  "lufs": -19.0,
+  "seconds": 0.51
+ },
+ {
+  "id": "yi",
+  "voice": "male",
+  "file": "male/yi.mp3",
+  "lufs": -19.1,
+  "seconds": 0.64
+ },
+ {
+  "id": "j",
+  "voice": "male",
+  "file": "male/j.mp3",
+  "lufs": -19.7,
+  "seconds": 0.77
+ },
+ {
+  "id": "k",
+  "voice": "male",
+  "file": "male/k.mp3",
+  "lufs": -19.1,
+  "seconds": 0.49
+ },
+ {
+  "id": "l",
+  "voice": "male",
+  "file": "male/l.mp3",
+  "lufs": -19.7,
+  "seconds": 0.66
+ },
+ {
+  "id": "m",
+  "voice": "male",
+  "file": "male/m.mp3",
+  "lufs": -18.7,
+  "seconds": 0.71
+ },
+ {
+  "id": "n",
+  "voice": "male",
+  "file": "male/n.mp3",
+  "lufs": -19.5,
+  "seconds": 0.67
+ },
+ {
+  "id": "o",
+  "voice": "male",
+  "file": "male/o.mp3",
+  "lufs": -18.8,
+  "seconds": 0.52
+ },
+ {
+  "id": "p",
+  "voice": "male",
+  "file": "male/p.mp3",
+  "lufs": -18.5,
+  "seconds": 0.48
+ },
+ {
+  "id": "r",
+  "voice": "male",
+  "file": "male/r.mp3",
+  "lufs": -19.8,
+  "seconds": 0.68
+ },
+ {
+  "id": "s",
+  "voice": "male",
+  "file": "male/s.mp3",
+  "lufs": -18.7,
+  "seconds": 0.7
+ },
+ {
+  "id": "t",
+  "voice": "male",
+  "file": "male/t.mp3",
+  "lufs": -18.9,
+  "seconds": 0.52
+ },
+ {
+  "id": "u",
+  "voice": "male",
+  "file": "male/u.mp3",
+  "lufs": -18.9,
+  "seconds": 0.47
+ },
+ {
+  "id": "f",
+  "voice": "male",
+  "file": "male/f.mp3",
+  "lufs": -19.6,
+  "seconds": 0.68
+ },
+ {
+  "id": "kh",
+  "voice": "male",
+  "file": "male/kh.mp3",
+  "lufs": -19.5,
+  "seconds": 0.52
+ },
+ {
+  "id": "ts",
+  "voice": "male",
+  "file": "male/ts.mp3",
+  "lufs": -19.5,
+  "seconds": 0.59
+ },
+ {
+  "id": "ch",
+  "voice": "male",
+  "file": "male/ch.mp3",
+  "lufs": -19.6,
+  "seconds": 0.59
+ },
+ {
+  "id": "sh",
+  "voice": "male",
+  "file": "male/sh.mp3",
+  "lufs": -19.1,
+  "seconds": 0.62
+ },
+ {
+  "id": "shch",
+  "voice": "male",
+  "file": "male/shch.mp3",
+  "lufs": -19.3,
+  "seconds": 0.66
+ },
+ {
+  "id": "soft",
+  "voice": "male",
+  "file": "male/soft.mp3",
+  "lufs": -18.8,
+  "seconds": 1.27
+ },
+ {
+  "id": "yu",
+  "voice": "male",
+  "file": "male/yu.mp3",
+  "lufs": -19.0,
+  "seconds": 0.62
+ },
+ {
+  "id": "ya",
+  "voice": "male",
+  "file": "male/ya.mp3",
+  "lufs": -19.3,
+  "seconds": 0.63
+ },
+ {
+  "id": "w-мак",
+  "voice": "male",
+  "file": "male/w-мак.mp3",
+  "lufs": -19.5,
+  "seconds": 0.74
+ },
+ {
+  "id": "w-так",
+  "voice": "male",
+  "file": "male/w-так.mp3",
+  "lufs": -19.1,
+  "seconds": 0.62
+ },
+ {
+  "id": "w-кіт",
+  "voice": "male",
+  "file": "male/w-кіт.mp3",
+  "lufs": -19.7,
+  "seconds": 0.69
+ },
+ {
+  "id": "w-вітер",
+  "voice": "male",
+  "file": "male/w-вітер.mp3",
+  "lufs": -18.9,
+  "seconds": 0.92
+ },
+ {
+  "id": "w-трактор",
+  "voice": "male",
+  "file": "male/w-трактор.mp3",
+  "lufs": -19.2,
+  "seconds": 0.89
+ },
+ {
+  "id": "w-ранок",
+  "voice": "male",
+  "file": "male/w-ранок.mp3",
+  "lufs": -19.5,
+  "seconds": 0.89
+ },
+ {
+  "id": "w-сова",
+  "voice": "male",
+  "file": "male/w-сова.mp3",
+  "lufs": -19.4,
+  "seconds": 0.94
+ },
+ {
+  "id": "w-хмара",
+  "voice": "male",
+  "file": "male/w-хмара.mp3",
+  "lufs": -19.4,
+  "seconds": 0.91
+ },
+ {
+  "id": "w-трава",
+  "voice": "male",
+  "file": "male/w-трава.mp3",
+  "lufs": -19.3,
+  "seconds": 0.83
+ },
+ {
+  "id": "w-небо",
+  "voice": "male",
+  "file": "male/w-небо.mp3",
+  "lufs": -19.7,
+  "seconds": 0.89
+ },
+ {
+  "id": "w-дорога",
+  "voice": "male",
+  "file": "male/w-дорога.mp3",
+  "lufs": -19.0,
+  "seconds": 0.91
+ },
+ {
+  "id": "w-гора",
+  "voice": "male",
+  "file": "male/w-гора.mp3",
+  "lufs": -19.3,
+  "seconds": 0.84
+ },
+ {
+  "id": "w-поле",
+  "voice": "male",
+  "file": "male/w-поле.mp3",
+  "lufs": -19.5,
+  "seconds": 0.76
+ },
+ {
+  "id": "w-лелека",
+  "voice": "male",
+  "file": "male/w-лелека.mp3",
+  "lufs": -19.4,
+  "seconds": 0.99
+ },
+ {
+  "id": "w-коник",
+  "voice": "male",
+  "file": "male/w-коник.mp3",
+  "lufs": -19.4,
+  "seconds": 0.78
+ },
+ {
+  "id": "w-гай",
+  "voice": "male",
+  "file": "male/w-гай.mp3",
+  "lufs": -19.4,
+  "seconds": 0.72
+ },
+ {
+  "id": "w-жаба",
+  "voice": "male",
+  "file": "male/w-жаба.mp3",
+  "lufs": -19.7,
+  "seconds": 0.89
+ },
+ {
+  "id": "w-жайворонок",
+  "voice": "male",
+  "file": "male/w-жайворонок.mp3",
+  "lufs": -19.0,
+  "seconds": 1.24
+ },
+ {
+  "id": "w-сонце",
+  "voice": "male",
+  "file": "male/w-сонце.mp3",
+  "lufs": -19.2,
+  "seconds": 1.01
+ },
+ {
+  "id": "w-заєць",
+  "voice": "male",
+  "file": "male/w-заєць.mp3",
+  "lufs": -19.8,
+  "seconds": 0.89
+ },
+ {
+  "id": "w-перепілка",
+  "voice": "male",
+  "file": "male/w-перепілка.mp3",
+  "lufs": -18.8,
+  "seconds": 1.08
+ },
+ {
+  "id": "w-україна",
+  "voice": "male",
+  "file": "male/w-україна.mp3",
+  "lufs": -19.4,
+  "seconds": 1.09
+ },
+ {
+  "id": "w-соняшник",
+  "voice": "male",
+  "file": "male/w-соняшник.mp3",
+  "lufs": -19.3,
+  "seconds": 1.15
+ },
+ {
+  "id": "w-соняшники",
+  "voice": "male",
+  "file": "male/w-соняшники.mp3",
+  "lufs": -19.0,
+  "seconds": 1.22
  }
 ]

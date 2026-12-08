@@ -73,7 +73,7 @@ ${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 
 .sf-book li.new .uk { animation: sf-written 2.2s ease both; }
 @keyframes sf-written { from { color: #b07d00; letter-spacing: 0.08em; } }
 /* the alphabet's own pages come first: every letter in its order with its Latin under it once met (and what it is not, for the look-alikes),
-   then the words read so far. On a phone a letter that is met says itself when touched. */
+   then the words read so far. On a phone a letter that is met, or a word, says itself when touched. */
 .sf-book h3 { margin: 1.1rem 0 0; font-weight: normal; font-size: 1.25rem; letter-spacing: 0.04em; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .sf-book h3 small { font: 0.72rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
 .sf-book .abc { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr)); gap: 0.3rem; margin: 0.6rem 0 0; }
@@ -131,7 +131,7 @@ export function createNotebook({ store, clockText, onWrite, letters = () => [], 
     const abc = letters(), read = words(), met = abc.filter((l) => l.state).length;
     paper.innerHTML = `<h2><span lang="uk">Абетка</span><small aria-label="${met} of ${abc.length} letters met">${met} / ${abc.length}</small><span class="shut" aria-hidden="true">×</span></h2>
       <div class="abc" lang="uk">${abc.map((l) => `<button class="${l.state ? 'met ' + l.state : ''}"${l.state && l.spoken ? ` data-say="${l.id}"` : ''}${l.state ? '' : ' disabled'}><b>${l.uk}${l.state ? ' ' + l.small : ''}</b><i lang="en">${l.state ? l.lat + (l.trap ? `<s>${l.trap}</s>` : '') : ''}</i></button>`).join('')}</div>
-      ${read.length ? `<div class="words" lang="uk">${read.map((w) => `<span>${w.picture} ${w.word}</span>`).join('')}</div>` : ''}
+      ${read.length ? `<div class="words" lang="uk">${read.map((w) => `<span data-say="w-${w.word.toLowerCase()}">${w.picture} ${w.word}</span>`).join('')}</div>` : ''}
       <h3><span lang="uk">Польовий записник</span><small aria-label="${done} of ${total} written">${done} / ${total}</small></h3>
       <p class="lead">Field notebook. Switch the engine off, face a voice and keep still, and it is written here.</p>
       <ul>${PAGES.filter((p) => p.spots || bySound.has(p.sound)).map((p) => {
@@ -166,7 +166,7 @@ export function createNotebook({ store, clockText, onWrite, letters = () => [], 
     if (performance.now() - openedAt < 500) return; // the tap that opened it also lands here
     const said = e.target.closest?.('[data-say]');
     if (said) return void onSay?.(said.dataset.say); // a letter touched says itself, and the book stays open
-    if (e.target.closest?.('.abc')) return; // (nor does a touch on a letter with nothing to say, or between two of them, shut it: that is a letter missed, not a wish to leave)
+    if (e.target.closest?.('.abc, .words')) return; // (nor does a touch on a letter with nothing to say, or between two of them, shut it: that is a letter missed, not a wish to leave)
     setOpen(false);
   });
 
