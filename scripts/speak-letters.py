@@ -1,7 +1,7 @@
 """Speaks the alphabet and its words with HolosTTS (MIT): the voices of the repair-kit project.
 
-Writes public/sounds/abc/<voice>/<id>.mp3 for every letter (its name, as the alphabet is recited:
-а, бе, ве ...) and every word of src/alphabet.js, in a female and a male voice, with CREDITS.md,
+Writes public/sounds/abc/male/<id>.mp3 for every letter (its name, as the alphabet is recited:
+а, бе, ве ...) and every word of src/alphabet.js, in a male voice, with CREDITS.md,
 and src/data/letters.json, which the game reads. Needs an Apple-silicon Mac, ffmpeg, and a
 Python environment with:
 
@@ -13,9 +13,10 @@ and voices.npz from https://huggingface.co/datasets/Morkon/holos-voices-uk-cc0 (
 documentation, CC0-1.0 voices cloned from Mozilla Common Voice recordings). HolosTTS's own preset
 voices are not used: its author says they were taken without their owners' consent.
 
-The female voice is from that pack. The male voice is a contributor's own, modelled from his
-recording with his consent and kept outside this repository; without --male-voices the male clips
-are made in a voice from the pack instead.
+The male voice is a contributor's own, modelled from his recording with his consent and kept
+outside this repository; without --male-voices the clips are made in a male voice from the pack
+instead. The pack's female voice was tried beside it (--with-female) and is not used: its short
+letter names, о above all, came out badly.
 
     python scripts/speak-letters.py --voices voices.npz --male-voices his-voice.npz --male "My voice" \
         --male-speed 1.0 --male-filter "equalizer=f=3200:t=q:w=0.9:g=3"
@@ -92,6 +93,7 @@ p.add_argument("--male-voices", help="a separate voice file for the male voice")
 p.add_argument("--male-speed", type=float, default=None)
 p.add_argument("--male-filter", default="")
 p.add_argument("--takes", type=int, default=5)
+p.add_argument("--with-female", action="store_true", help="make the pack's female voice as well (the game does not use it: its short letter names came out badly)")
 p.add_argument("--model-cache", default=None)
 a = p.parse_args()
 
@@ -105,7 +107,7 @@ stressify = Stressifier()
 out_dir = os.path.join(ROOT, "public", "sounds", "abc")
 items = [(lid, letter, name) for lid, letter, name in LETTERS] + [("w-" + w.replace("+", "").lower(), w.replace("+", ""), w) for w in WORDS]
 manifest = []
-for gender, name in (("female", a.female), ("male", a.male)):
+for gender, name in ([("female", a.female)] if a.with_female else []) + [("male", a.male)]:
     os.makedirs(os.path.join(out_dir, gender), exist_ok=True)
     speed = a.male_speed if gender == "male" and a.male_speed else SPEED[gender]
     for cid, shown, said in items:
@@ -144,10 +146,7 @@ with open(os.path.join(ROOT, "src", "data", "letters.json"), "w", encoding="utf-
 with open(os.path.join(out_dir, "CREDITS.md"), "w", encoding="utf-8") as f:
     f.write("""# The letters and the words, spoken
 
-Every clip here is machine-generated with [HolosTTS](https://github.com/patriotyk/HolosTTS) (MIT) by `scripts/speak-letters.py`: each letter's name, and each word of the alphabet game, in two voices.
-
-- `female/`: a voice from the [HolosTTS Ukrainian CC0 Voices](https://huggingface.co/datasets/Morkon/holos-voices-uk-cc0) pack, which its documentation says is derived from recordings donated to Mozilla Common Voice (CC0-1.0).
-- `male/`: modelled on a contributor's own recording, with his consent.
+Every clip here is machine-generated with [HolosTTS](https://github.com/patriotyk/HolosTTS) (MIT) by `scripts/speak-letters.py`: each letter's name, and each word of the alphabet game, in one voice, modelled on a contributor's own recording, with his consent.
 
 A native speaker has not checked the audio yet. HolosTTS's built-in voices are not used: its author says they were taken without their owners' consent.
 """)

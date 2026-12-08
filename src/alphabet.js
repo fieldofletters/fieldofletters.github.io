@@ -230,14 +230,12 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const learning = () => met().filter((l) => box(l) < 2).length;
 
   // ---- the recordings: fetched when first wanted, played at one loudness, clear of the engine
-  // Each thing said has a clip in two voices, a woman's and a man's (scripts/speak-letters.py), and they take turns card by card:
-  // a letter known in one voice only is known as that voice says it. Within a card the voice does not change, so that
-  // hearing it again is hearing the same thing.
+  // One voice says everything, a man's (scripts/speak-letters.py). A woman's from the voice pack took turns with it at first:
+  // its short letter names (о, above all) came out badly, and one good voice was wanted over two uneven ones.
   const clipOf = new Map(clips.map((c) => [`${c.voice}/${c.id}`, c]));
   const buffers = new Map();
-  let voice = Math.random() < 0.5 ? 'female' : 'male';
-  const turn = () => (voice = voice === 'female' ? 'male' : 'female');
-  const hasClip = (id) => clipOf.has(`female/${id}`) || clipOf.has(`male/${id}`);
+  const voice = 'male';
+  const hasClip = (id) => clipOf.has(`${voice}/${id}`);
   const wordId = (word) => `w-${word.toLowerCase()}`;
   // under: how much of the tractor is let through just now, a voice apart. Set once a frame (update); sent only when it changes.
   // (spokenUntil: a voice is speaking till then, and the change waits for it to finish)
@@ -252,7 +250,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     else g.setTargetAtTime(level, t, 0.25);
   };
   function say(what) {
-    const audio = getAudio(), clip = clipOf.get(`${voice}/${what}`) || clipOf.get(`female/${what}`) || clipOf.get(`male/${what}`), id = clip && clip.file;
+    const audio = getAudio(), clip = clipOf.get(`${voice}/${what}`), id = clip && clip.file;
     if (!audio || !clip) return;
     const { ctx } = audio, { master, tractor } = audio.soundscape;
     if (!buffers.has(id)) buffers.set(id, fetch(`${import.meta.env.BASE_URL}sounds/abc/${clip.file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((b) => ctx.decodeAudioData(b)));
@@ -420,7 +418,6 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   let gone = GAP - FIRST, held = 0, shown = false, lastAsked = null, lastPractice = false;
   const show = (on) => { shown = on; card.classList.toggle('on', on); };
   const open = (item) => {
-    turn();
     at = item;
     gone = held = 0;
     question = item.kind === 'ask' ? item.q : null;
