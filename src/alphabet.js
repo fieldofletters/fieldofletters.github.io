@@ -369,7 +369,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     save();
     if (q.letter && !q.missed) {
       const row = card.querySelector('.steps'), n = known[q.letter.id].box;
-      [...row.children].forEach((dot, i) => dot.classList.toggle('on', i < n) || dot.classList.toggle('now', i === n - 1));
+      [...row.children].forEach((dot, i) => { dot.classList.toggle('on', i < n); dot.classList.toggle('now', i === n - 1); });
       row.classList.remove('veil');
     }
     if (q.letter && hasClip(q.letter.id)) say(q.letter.id);
