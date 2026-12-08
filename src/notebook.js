@@ -93,7 +93,9 @@ body:has(.sf-book.on) .sf-touch { visibility: hidden; } /* the driving controls 
   .sf-book h2 { position: sticky; top: calc(-1 * clamp(1rem, 3vh, 2rem)); margin: calc(-1 * clamp(1rem, 3vh, 2rem)) 0 0; padding: clamp(1rem, 3vh, 2rem) 2.6rem 0.3rem 0; background: #f3ead2; z-index: 1; }
   .sf-book .shut { display: grid; place-items: center; position: absolute; right: -0.7rem; top: 50%; width: 2.75rem; height: 2.75rem; margin-top: -1rem; font: 1.5rem/1 Georgia, serif; opacity: 0.6; }
 }
-.sf-book .close { margin: 0.9rem 0 0; font: 0.7rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.55; text-align: right; }
+.sf-book .close { margin: 0.9rem 0 0; font: 600 0.8rem/1 ui-rounded, system-ui, sans-serif; opacity: 0.6; text-align: right; }
+.sf-book .close kbd { box-sizing: border-box; min-width: 1.75em; height: 1.75em; padding: 0 0.42em; display: inline-grid; place-items: center; font: inherit; border: 1px solid rgba(60, 50, 30, 0.5); border-bottom-width: 2px; border-radius: 0.36em; margin-right: 0.3em; }
+.sf-book li.blank { min-height: 2.2rem; }
 `;
 
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
@@ -130,18 +132,18 @@ export function createNotebook({ store, clockText, onWrite, letters = () => [], 
     paper.innerHTML = `<h2><span lang="uk">Абетка</span><small aria-label="${met} of ${abc.length} letters met">${met} / ${abc.length}</small><span class="shut" aria-hidden="true">×</span></h2>
       <div class="abc" lang="uk">${abc.map((l) => `<button class="${l.state ? 'met ' + l.state : ''}"${l.state && l.spoken ? ` data-say="${l.id}"` : ''}${l.state ? '' : ' disabled'}><b>${l.uk}${l.state ? ' ' + l.small : ''}</b><i lang="en">${l.state ? l.lat + (l.trap ? `<s>${l.trap}</s>` : '') : ''}</i></button>`).join('')}</div>
       ${read.length ? `<div class="words" lang="uk">${read.map((w) => `<span>${w.picture} ${w.word}</span>`).join('')}</div>` : ''}
-      <h3><span lang="uk">Польовий записник</span><small>${done} of ${total}</small></h3>
+      <h3><span lang="uk">Польовий записник</span><small aria-label="${done} of ${total} written">${done} / ${total}</small></h3>
       <p class="lead">Field notebook. Switch the engine off, face a voice and keep still, and it is written here.</p>
       <ul>${PAGES.filter((p) => p.spots || bySound.has(p.sound)).map((p) => {
         const e = pages[p.id];
-        if (!e) return `<li class="blank">${ink(p.kind)}<div><div class="uk">· · ·</div><div class="en">not yet met</div></div></li>`;
+        if (!e) return `<li class="blank">${ink(p.kind)}<div><div class="uk" role="img" aria-label="Not yet met">· · ·</div></div></li>`;
         const notes = [];
         if (e.heard) notes.push(`heard ${e.heard.at}, ${e.heard.where}`);
         if (e.seen) notes.push(`seen ${e.seen.at}`);
         const credit = e.heard && author.get(p.sound) ? ` Recording: ${author.get(p.sound)}.` : '';
         return `<li class="${fresh === p.id ? 'new' : ''}">${ink(p.kind)}<div><div class="uk" lang="uk">${p.uk}</div><div class="en">${p.en} · <em>${p.latin}</em></div><div class="note">${notes.join('; ')}.${credit}</div></div></li>`;
       }).join('')}</ul>
-      <p class="close">${matchMedia('(pointer: coarse)').matches ? 'tap to close' : 'N closes the notebook'}</p>`;
+      ${matchMedia('(pointer: coarse)').matches ? '' : '<p class="close" role="img" aria-label="N closes the notebook"><kbd>N</kbd> ×</p>'}`;
   };
 
   let open = false, openedAt = 0;
