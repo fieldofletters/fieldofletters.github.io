@@ -432,7 +432,8 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     if (still) { if (shown) show(false); showSlip(false); return; }
     if (at && !shown) show(true); // back from a pause: the card that was up is up again
     gone += Math.abs(state.speed) * dt;
-    showSlip(!at, gone / GAP);
+    // (no slip while nothing can come: the next letter is one to be mown, and there are not yet three met to ask about)
+    showSlip(!at && !(pending() && met().length < 3), gone / GAP);
     if (!at) {
       if (gone >= GAP) { const item = following(); if (item) open(item); else gone = 0; }
       return;
