@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, toCreasedNormals } from 'three/addons/utils/BufferGeometryUtils.js';
+import { TessellateModifier } from 'three/addons/modifiers/TessellateModifier.js';
 import { heightAt, inField, FIELD, VERGE_HALF, TRACK_HALF, sunVector } from './world.js';
 import { pushOut } from './obstacles.js';
 
@@ -31,6 +32,51 @@ const sstep = (a, b, v) => {
 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const C = (hex) => new THREE.Color(hex);
+
+// ---------------------------------------------------------------- the light inside the cab
+
+// From the seat the cab is seen from inside, where the only light is what comes in by the windows: under
+// a roof, a pillar's inner face is a good deal darker than the field beyond it, and the lining overhead
+// darker still. The scene's sky light and the tractor's own reflections know nothing of the roof, and lit
+// the inside as brightly as the bonnet. So what faces into the cab is shaded once, in its vertex colours:
+// by how much of the view from that point, the way it faces, goes out through glass.
+const CAB_FLOOR = 1.16;
+const CAB_RAYS = Array.from({ length: 28 }, (_, i) => {
+  const u = (i + 0.5) / 28, a = i * 2.39996, r = Math.sqrt(u); // (spread evenly, more of them near the way it faces)
+  return [r * Math.cos(a), r * Math.sin(a), Math.sqrt(1 - u)];
+});
+const inCab = (x, y, z, by = 0.03) => Math.abs(x) <= GW + by && y >= 1.1 && y <= ROOF + 0.02 && z >= ZF - by && z <= ZR + by;
+function cabLight(x, y, z, nx, ny, nz) {
+  if (!inCab(x, y, z)) return 1;
+  const cx = -x, cy = 2.0 - y, cz = -0.18 - z, cl = Math.hypot(cx, cy, cz) || 1;
+  const deep = Math.abs(x) < GW - 0.07 && z > ZF + 0.07 && z < ZR - 0.07 && y < ROOF - 0.03; // (the wheel, the seat: inside whichever way they face)
+  if (!deep && (nx * cx + ny * cy + nz * cz) / cl < 0.1) return 1; // an outer face
+  // two directions across the face
+  let tx = ny, ty = -nx, tz = 0;
+  if (Math.abs(nx) < 1e-3 && Math.abs(ny) < 1e-3) tx = 1, ty = 0;
+  const tl = Math.hypot(tx, ty, tz);
+  tx /= tl, ty /= tl;
+  const bx = ny * tz - nz * ty, by = nz * tx - nx * tz, bz = nx * ty - ny * tx;
+  const ox = clamp(x + nx * 0.02, -GW + 0.03, GW - 0.03), oy = clamp(y + ny * 0.02, CAB_FLOOR + 0.01, ROOF - 0.01), oz = clamp(z + nz * 0.02, ZF + 0.01, ZR - 0.01);
+  const W = GW - 0.02; // (the glasshouse leans in toward the roof)
+  let open = 0;
+  for (const [sx, sy, sz] of CAB_RAYS) {
+    const dx = tx * sx + bx * sy + nx * sz, dy = ty * sx + by * sy + ny * sz, dz = tz * sx + bz * sy + nz * sz;
+    let t = Infinity, wall = 0;
+    if (Math.abs(dx) > 1e-6) { const k = ((dx > 0 ? W : -W) - ox) / dx; if (k < t) t = k, wall = 1; }
+    if (Math.abs(dy) > 1e-6) { const k = ((dy > 0 ? ROOF : CAB_FLOOR) - oy) / dy; if (k < t) t = k, wall = 0; }
+    if (Math.abs(dz) > 1e-6) { const k = ((dz > 0 ? ZR : ZF) - oz) / dz; if (k < t) t = k, wall = 2; }
+    const qy = oy + dy * t;
+    if (!wall || qy < SILL + 0.03 || qy > ROOF - 0.05) continue; // the roof, the floor, or the wall under the glass
+    if (wall === 1) { const qz = oz + dz * t; if (Math.abs(qz - ZF) < 0.06 || Math.abs(qz + 0.02) < 0.05 || Math.abs(qz - ZR) < 0.06) continue; } // a pillar
+    else if (Math.abs(ox + dx * t) > W - 0.05) continue;
+    open++;
+  }
+  return 0.3 + 0.7 * Math.pow(open / CAB_RAYS.length, 0.8); // (never black: the cab's own surfaces light one another)
+}
+// A box's face is one flat quad, which can carry no more than a slope from corner to corner: so what stands in the cab is
+// cut finer first, and the shade can fall off across it.
+const finer = new TessellateModifier(0.15, 4);
 
 // ---------------------------------------------------------------- noise
 
@@ -817,6 +863,7 @@ export function buildTractor(renderer) {
           c.b += (g1 - c.b) * ds;
           c.lerp(bucket === 'paint' ? DUSTP : DUSTC, m);
         }
+        c.multiplyScalar(Math.max(o.least || 0, cabLight(x, y, z, nor.getX(i), nor.getY(i), nor.getZ(i))));
         col[i * 3] = c.r;
         col[i * 3 + 1] = c.g;
         col[i * 3 + 2] = c.b;
@@ -846,6 +893,11 @@ export function buildTractor(renderer) {
     let g = geo.index ? geo.toNonIndexed() : geo;
     if (o.crease) g = toCreasedNormals(g, o.crease);
     if (o.cab) warpCab(g);
+    if (bucket === 'paint' || bucket === 'soft' || bucket === 'metal') {
+      g.computeBoundingBox();
+      const m = g.boundingBox.getCenter(new THREE.Vector3());
+      if (inCab(m.x, m.y, m.z, 0.06)) g = finer.modify(g);
+    }
     const base = typeof colour === 'string' ? C(colour) : colour || C('#ffffff');
     finish(bucket, g, base, o);
     if (o.mirror) finish(bucket, mirrorX(g), base, o);
@@ -1075,7 +1127,7 @@ export function buildTractor(renderer) {
         if (p.getY(i) > ROOF + 0.05) p.setY(i, p.getY(i) + 0.035 * (1 - (p.getX(i) / 0.68) ** 2) * (1 - ((p.getZ(i) - midZ + 0.07) / 0.84) ** 2));
       }
       add('paint', g, CREAM, { crease: 0.7 });
-      add('soft', rb(1.1, 0.02, len - 0.06, 0.008, 1).translate(0, ROOF - 0.005, midZ), C('#3a3632'), { in: true }); // headlining
+      add('soft', rb(1.1, 0.02, len - 0.06, 0.008, 1).translate(0, ROOF - 0.005, midZ), C('#d3ccb9'), { in: true, least: 0.7 }); // headlining: pale board, as these cabs were lined. It faces the floor, and is lit by what the dash and the bonnet throw up at it
       add('soft', rb(1.3, 0.012, 0.3, 0.004, 1).translate(0, ROOF + 0.004, ZF - 0.2), C('#2c2a27'), { in: true }); // underside of the overhang
       add('paint', ext(ringShape(1.4, 1.72, 0.17, 0.03), 0.03, 0.01, 2, 1, 8).rotateX(-Math.PI / 2).translate(0, ROOF + 0.015, midZ - 0.07), CREAM, { crease: 0.7 }); // gutter
     }
