@@ -238,7 +238,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const wordId = (word) => `w-${word.toLowerCase()}`;
   // under: how much of the tractor is let through just now, a voice apart. Set once a frame (update); sent only when it changes.
   // (spokenUntil: a voice is speaking till then, and the change waits for it to finish)
-  let under = -1, spokenUntil = 0;
+  let under = -1, spokenUntil = 0, speaking = null;
   const keepUnder = (level) => {
     const audio = getAudio();
     if (!audio || level === under) return;
@@ -260,6 +260,15 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       src.buffer = buffer;
       g.gain.value = Math.min(4, Math.pow(10, (SPEECH - (clip.lufs ?? -21)) / 20));
       src.connect(g).connect(speech);
+      // one voice at a time: what was being said, or was about to be, gives way over 20 ms as this begins
+      // (the speaker pressed twice, or a quick right answer while the question is still sounding: nothing holds two at once)
+      if (speaking) {
+        speaking.g.gain.setValueAtTime(speaking.g.gain.value, t - 0.02);
+        speaking.g.gain.linearRampToValueAtTime(0, t);
+        speaking.src.stop(t + 0.01);
+      }
+      speaking = { src, g };
+      src.onended = () => { if (speaking?.src === src) speaking = null; };
       // the engine all but goes while it is said, and comes back after to where the card has it; the rest steps back a little
       spokenUntil = t + buffer.duration + 0.1;
       for (const [p, down, back] of [[tractor.gain, ENGINE.spoken, under < 0 ? ENGINE.card : under], [rest.gain, UNDER, 1]]) {
