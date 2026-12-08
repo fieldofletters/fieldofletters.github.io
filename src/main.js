@@ -227,8 +227,10 @@ const labelGate = () => {
   // the alphabet so far (once there is any of it, or the drive has begun): what has been met, and what is sure
   const letters = alphabet.overview(), met = letters.filter((l) => l.state).length;
   abcRow.hidden = !started && !met;
-  abcRow.innerHTML = letters.map((l) => `<b class="${l.state}">${l.uk}</b>`).join('');
-  abcRow.setAttribute('aria-label', `${met} of ${letters.length} letters met, ${letters.filter((l) => l.state === 'sure').length} of them sure`);
+  // (and before them the days in a row on which something was answered, once there are two)
+  const run = alphabet.streak();
+  abcRow.innerHTML = `${run > 1 ? `<span class="run">🌻 ${run}</span>` : ''}${letters.map((l) => `<b class="${l.state}">${l.uk}</b>`).join('')}`;
+  abcRow.setAttribute('aria-label', `${run > 1 ? `${run} days in a row. ` : ''}${met} of ${letters.length} letters met, ${letters.filter((l) => l.state === 'sure').length} of them sure`);
 };
 const abcRow = document.getElementById('abc');
 // At a desk, what is laid over the picture keeps its share of the screen: drawn for a window 1280 by 720, it grows with a

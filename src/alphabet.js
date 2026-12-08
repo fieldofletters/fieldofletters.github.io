@@ -216,6 +216,9 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     days.run = days.last === dayOf(Date.now() - 86400e3) ? days.run + 1 : 1;
     days.last = today;
   };
+  // (the run as it stands today: it holds if something was answered today or yesterday, and is over if not,
+  // though the count kept is not put back to nothing until the next answer)
+  const streak = () => (days.last === dayOf(Date.now()) || days.last === dayOf(Date.now() - 86400e3) ? days.run : 0);
   const met = () => LETTERS.filter((l) => known[l.id]);
   const now = () => Date.now() / 1000;
   const box = (l) => known[l.id]?.box || 0;
@@ -250,7 +253,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   let at = null, question = null, answered = 0;
   const speakerButton = (id) => `<button class="say${hasClip(id) ? '' : ' mute'}" data-say="${id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>`;
   const share = (n) => `${Math.round((n / LETTERS.length) * 100)}%`;
-  const progress = () => `${days.run > 1 ? `<div class="days" role="img" aria-label="${days.run} days in a row">🌻 ${days.run}</div>` : ''}<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
+  const progress = () => `${streak() > 1 ? `<div class="days" role="img" aria-label="${streak()} days in a row">🌻 ${streak()}</div>` : ''}<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
   const showLetter = (letter) => {
     const first = !known[letter.id];
     // (a letter that looks and sounds as in Latin starts a step on: there is less of it to learn)
@@ -470,5 +473,5 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   // (and for the notebook: the words read so far, each with its picture)
   const words = () => WORDS.filter((w) => seenWords.includes(w[1])).map(([, word, picture]) => ({ word, picture }));
   // (skip: for trying it out from the console, the next card at once)
-  return { overview, words, say, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  return { overview, words, say, streak, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }
