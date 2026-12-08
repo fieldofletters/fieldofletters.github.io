@@ -340,6 +340,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     card.innerHTML = `${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>${q.letter ? `<div class="steps veil" aria-hidden="true">${'<i></i>'.repeat(STEPS.length - 1)}</div>` : ''}`;
     if (q.hear) say(q.letter.id);
   };
+  let again = 0;
   const pick = (i) => {
     const q = question;
     if (!q || q.done) return;
@@ -356,7 +357,12 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     }
     q.tried = true;
     card.querySelectorAll('[data-pick]')[i].classList.add(right ? 'right' : 'wrong');
-    if (!right) { getAudio()?.chime('rub'); return; }
+    if (!right) {
+      getAudio()?.chime('rub');
+      // (asked by its sound and missed: it is said again after the rubber, for the next try is a guess without it)
+      if (q.hear) { clearTimeout(again); again = setTimeout(() => question === q && !q.done && say(q.letter.id), 450); }
+      return;
+    }
     q.done = true;
     answered = 1.2; // seconds the answer stays up
     countDay();
