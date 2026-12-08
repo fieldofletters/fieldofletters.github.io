@@ -6,7 +6,8 @@
 //   npm run dev                                   (in another terminal)
 //   node scripts/cards.mjs out-dir [size] [from]  size: land, upright, desk (or one name below); from: a letter's id (ts, v ...)
 //                                                 to begin the new cards there, so that letters and words are shown as well
-import { chromium } from 'playwright-core';
+// After each kind, where its card stood: left, top, right, bottom.
+import { chromium, webkit, firefox } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 const out = process.argv[2] || 'shots/cards';
 mkdirSync(out, { recursive: true });
@@ -16,10 +17,12 @@ const WORDS = 'мак так кіт вітер трактор ранок сов�
 const FROM = process.argv[4];
 const save = (next = 999) => { const now = Date.now() / 1000, k = {}; IDS.forEach((id, i) => (k[id] = { box: FROM ? 2 + (i % 3) : i % 6, due: now + (FROM || i % 3 ? 1e6 : -10) })); const d = new Date(Date.now() - 86400e3).toLocaleDateString('sv'); return JSON.stringify({ ...k, next, words: WORDS, days: { last: d, run: 4 } }); };
 const SIZES = { 'land-568': [568, 320, true], 'land-667': [667, 375, true], 'land-844': [844, 390, true], upright: [390, 844, true], 'desk-1280': [1280, 720, false], 'desk-2560': [2560, 1440, false] };
-const browser = await chromium.launch({ channel: 'chrome', headless: true });
+// (LOOK_ENGINE=webkit or firefox runs it in that engine instead of Chrome; Firefox at desk sizes only: the card is scaled with `zoom`, which the two need not treat alike)
+const ENGINE = process.env.LOOK_ENGINE;
+const browser = ENGINE === 'webkit' ? await webkit.launch({ headless: true }) : ENGINE === 'firefox' ? await firefox.launch({ headless: true }) : await chromium.launch({ channel: 'chrome', headless: true });
 for (const [name, [w, h, touch]] of Object.entries(SIZES)) {
   if (process.argv[3] && !name.startsWith(process.argv[3])) continue;
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, isMobile: touch });
+  const ctx = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: touch ? 2 : 1, hasTouch: touch, ...(ENGINE === 'firefox' ? {} : { isMobile: touch }) });
   const page = await ctx.newPage();
   await page.goto(`${url}?q=0.35`);
   await page.waitForFunction(() => window.sunflower?.stats);
@@ -52,7 +55,7 @@ for (const [name, [w, h, touch]] of Object.entries(SIZES)) {
     for (let k = 0; k < 12; k++) await page.evaluate((k) => document.querySelectorAll('.sf-abc [data-pick]')[k % Math.max(1, document.querySelectorAll('.sf-abc [data-pick]').length)]?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), k);
     await page.waitForTimeout(150);
   }
-  console.log(`${name}: kinds ${Object.keys(seen).sort().join(' ')}\n   ${[...new Set(bad)].join('\n   ') || 'all on screen, all buttons reached'}${errors.length ? '\n   errors ' + errors : ''}`);
+  console.log(`${name}: kinds ${Object.keys(seen).sort().map((k) => `${k}[${seen[k].box}]`).join(' ')}\n   ${[...new Set(bad)].join('\n   ') || 'all on screen, all buttons reached'}${errors.length ? '\n   errors ' + errors : ''}`);
   await ctx.close();
 }
 await browser.close();
