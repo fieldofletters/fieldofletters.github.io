@@ -2,343 +2,343 @@
  {
   "id": "a",
   "file": "a.mp3",
-  "lufs": -18.8,
-  "seconds": 0.48
+  "lufs": -22.6,
+  "seconds": 0.52
  },
  {
   "id": "b",
   "file": "b.mp3",
-  "lufs": -19.0,
-  "seconds": 0.6
+  "lufs": -20.5,
+  "seconds": 0.69
  },
  {
   "id": "v",
   "file": "v.mp3",
-  "lufs": -19.0,
-  "seconds": 0.62
+  "lufs": -20.9,
+  "seconds": 0.67
  },
  {
   "id": "h",
   "file": "h.mp3",
-  "lufs": -19.1,
-  "seconds": 0.62
+  "lufs": -20.4,
+  "seconds": 0.65
  },
  {
   "id": "g",
   "file": "g.mp3",
-  "lufs": -19.1,
-  "seconds": 0.62
+  "lufs": -19.6,
+  "seconds": 0.69
  },
  {
   "id": "d",
   "file": "d.mp3",
-  "lufs": -19.0,
-  "seconds": 0.61
+  "lufs": -20.0,
+  "seconds": 0.66
  },
  {
   "id": "e",
   "file": "e.mp3",
-  "lufs": -18.8,
-  "seconds": 0.52
+  "lufs": -19.8,
+  "seconds": 0.51
  },
  {
   "id": "ye",
   "file": "ye.mp3",
-  "lufs": -19.2,
-  "seconds": 0.64
+  "lufs": -19.5,
+  "seconds": 0.67
  },
  {
   "id": "zh",
   "file": "zh.mp3",
-  "lufs": -18.9,
-  "seconds": 0.62
+  "lufs": -20.7,
+  "seconds": 0.69
  },
  {
   "id": "z",
   "file": "z.mp3",
-  "lufs": -19.1,
-  "seconds": 0.62
+  "lufs": -20.4,
+  "seconds": 0.68
  },
  {
   "id": "y",
   "file": "y.mp3",
-  "lufs": -18.8,
-  "seconds": 0.49
+  "lufs": -19.4,
+  "seconds": 0.68
  },
  {
   "id": "i",
   "file": "i.mp3",
-  "lufs": -19.0,
-  "seconds": 0.51
+  "lufs": -19.4,
+  "seconds": 0.66
  },
  {
   "id": "yi",
   "file": "yi.mp3",
-  "lufs": -19.1,
-  "seconds": 0.64
+  "lufs": -19.5,
+  "seconds": 0.67
  },
  {
   "id": "j",
   "file": "j.mp3",
   "lufs": -19.7,
-  "seconds": 0.77
+  "seconds": 0.68
  },
  {
   "id": "k",
   "file": "k.mp3",
-  "lufs": -19.1,
-  "seconds": 0.49
+  "lufs": -21.4,
+  "seconds": 0.58
  },
  {
   "id": "l",
   "file": "l.mp3",
-  "lufs": -19.7,
-  "seconds": 0.66
+  "lufs": -19.2,
+  "seconds": 0.64
  },
  {
   "id": "m",
   "file": "m.mp3",
-  "lufs": -18.7,
-  "seconds": 0.71
+  "lufs": -19.3,
+  "seconds": 0.64
  },
  {
   "id": "n",
   "file": "n.mp3",
-  "lufs": -19.5,
-  "seconds": 0.67
+  "lufs": -20.2,
+  "seconds": 0.69
  },
  {
   "id": "o",
   "file": "o.mp3",
-  "lufs": -18.8,
+  "lufs": -19.7,
   "seconds": 0.52
  },
  {
   "id": "p",
   "file": "p.mp3",
-  "lufs": -18.5,
-  "seconds": 0.48
+  "lufs": -19.5,
+  "seconds": 0.59
  },
  {
   "id": "r",
   "file": "r.mp3",
-  "lufs": -19.8,
-  "seconds": 0.68
+  "lufs": -19.3,
+  "seconds": 0.58
  },
  {
   "id": "s",
   "file": "s.mp3",
-  "lufs": -18.7,
-  "seconds": 0.7
+  "lufs": -19.8,
+  "seconds": 0.63
  },
  {
   "id": "t",
   "file": "t.mp3",
-  "lufs": -18.9,
-  "seconds": 0.52
+  "lufs": -19.5,
+  "seconds": 0.6
  },
  {
   "id": "u",
   "file": "u.mp3",
-  "lufs": -18.9,
-  "seconds": 0.47
+  "lufs": -19.6,
+  "seconds": 0.55
  },
  {
   "id": "f",
   "file": "f.mp3",
   "lufs": -19.6,
-  "seconds": 0.68
+  "seconds": 0.65
  },
  {
   "id": "kh",
   "file": "kh.mp3",
-  "lufs": -19.5,
-  "seconds": 0.52
+  "lufs": -21.5,
+  "seconds": 0.65
  },
  {
   "id": "ts",
   "file": "ts.mp3",
-  "lufs": -19.5,
-  "seconds": 0.59
+  "lufs": -21.5,
+  "seconds": 0.58
  },
  {
   "id": "ch",
   "file": "ch.mp3",
-  "lufs": -19.6,
-  "seconds": 0.59
+  "lufs": -20.5,
+  "seconds": 0.61
  },
  {
   "id": "sh",
   "file": "sh.mp3",
-  "lufs": -19.1,
-  "seconds": 0.62
+  "lufs": -21.1,
+  "seconds": 0.69
  },
  {
   "id": "shch",
   "file": "shch.mp3",
-  "lufs": -19.3,
-  "seconds": 0.66
+  "lufs": -19.8,
+  "seconds": 0.57
  },
  {
   "id": "soft",
   "file": "soft.mp3",
-  "lufs": -18.8,
-  "seconds": 1.27
+  "lufs": -19.4,
+  "seconds": 1.15
  },
  {
   "id": "yu",
   "file": "yu.mp3",
-  "lufs": -19.0,
-  "seconds": 0.62
+  "lufs": -19.5,
+  "seconds": 0.66
  },
  {
   "id": "ya",
   "file": "ya.mp3",
-  "lufs": -19.3,
-  "seconds": 0.63
+  "lufs": -20.1,
+  "seconds": 0.69
  },
  {
   "id": "w-мак",
   "file": "w-мак.mp3",
-  "lufs": -19.5,
-  "seconds": 0.74
+  "lufs": -21.7,
+  "seconds": 0.67
  },
  {
   "id": "w-так",
   "file": "w-так.mp3",
-  "lufs": -19.1,
-  "seconds": 0.62
+  "lufs": -22.1,
+  "seconds": 0.59
  },
  {
   "id": "w-кіт",
   "file": "w-кіт.mp3",
-  "lufs": -19.7,
-  "seconds": 0.69
+  "lufs": -19.5,
+  "seconds": 0.61
  },
  {
   "id": "w-вітер",
   "file": "w-вітер.mp3",
-  "lufs": -18.9,
-  "seconds": 0.92
+  "lufs": -19.4,
+  "seconds": 0.77
  },
  {
   "id": "w-трактор",
   "file": "w-трактор.mp3",
-  "lufs": -19.2,
-  "seconds": 0.89
+  "lufs": -21.8,
+  "seconds": 0.79
  },
  {
   "id": "w-ранок",
   "file": "w-ранок.mp3",
-  "lufs": -19.5,
-  "seconds": 0.89
+  "lufs": -21.2,
+  "seconds": 0.76
  },
  {
   "id": "w-сова",
   "file": "w-сова.mp3",
-  "lufs": -19.4,
-  "seconds": 0.94
+  "lufs": -20.7,
+  "seconds": 0.75
  },
  {
   "id": "w-хмара",
   "file": "w-хмара.mp3",
-  "lufs": -19.4,
-  "seconds": 0.91
+  "lufs": -20.7,
+  "seconds": 0.83
  },
  {
   "id": "w-трава",
   "file": "w-трава.mp3",
-  "lufs": -19.3,
-  "seconds": 0.83
+  "lufs": -20.2,
+  "seconds": 0.75
  },
  {
   "id": "w-небо",
   "file": "w-небо.mp3",
-  "lufs": -19.7,
-  "seconds": 0.89
+  "lufs": -19.5,
+  "seconds": 0.8
  },
  {
   "id": "w-дорога",
   "file": "w-дорога.mp3",
-  "lufs": -19.0,
-  "seconds": 0.91
+  "lufs": -19.4,
+  "seconds": 0.89
  },
  {
   "id": "w-гора",
   "file": "w-гора.mp3",
-  "lufs": -19.3,
-  "seconds": 0.84
+  "lufs": -20.0,
+  "seconds": 0.72
  },
  {
   "id": "w-поле",
   "file": "w-поле.mp3",
-  "lufs": -19.5,
-  "seconds": 0.76
+  "lufs": -19.4,
+  "seconds": 0.72
  },
  {
   "id": "w-лелека",
   "file": "w-лелека.mp3",
   "lufs": -19.4,
-  "seconds": 0.99
+  "seconds": 0.94
  },
  {
   "id": "w-коник",
   "file": "w-коник.mp3",
-  "lufs": -19.4,
-  "seconds": 0.78
+  "lufs": -20.6,
+  "seconds": 0.75
  },
  {
   "id": "w-гай",
   "file": "w-гай.mp3",
-  "lufs": -19.4,
-  "seconds": 0.72
+  "lufs": -22.5,
+  "seconds": 0.65
  },
  {
   "id": "w-жаба",
   "file": "w-жаба.mp3",
-  "lufs": -19.7,
-  "seconds": 0.89
+  "lufs": -21.4,
+  "seconds": 0.79
  },
  {
   "id": "w-жайворонок",
   "file": "w-жайворонок.mp3",
-  "lufs": -19.0,
-  "seconds": 1.24
+  "lufs": -20.0,
+  "seconds": 1.15
  },
  {
   "id": "w-сонце",
   "file": "w-сонце.mp3",
-  "lufs": -19.2,
-  "seconds": 1.01
+  "lufs": -20.7,
+  "seconds": 0.96
  },
  {
   "id": "w-заєць",
   "file": "w-заєць.mp3",
-  "lufs": -19.8,
-  "seconds": 0.89
+  "lufs": -21.0,
+  "seconds": 0.85
  },
  {
   "id": "w-перепілка",
   "file": "w-перепілка.mp3",
-  "lufs": -18.8,
-  "seconds": 1.08
+  "lufs": -19.4,
+  "seconds": 0.99
  },
  {
   "id": "w-україна",
   "file": "w-україна.mp3",
   "lufs": -19.4,
-  "seconds": 1.09
+  "seconds": 1.03
  },
  {
   "id": "w-соняшник",
   "file": "w-соняшник.mp3",
-  "lufs": -19.3,
-  "seconds": 1.15
+  "lufs": -20.7,
+  "seconds": 1.01
  },
  {
   "id": "w-соняшники",
   "file": "w-соняшники.mp3",
-  "lufs": -19.0,
-  "seconds": 1.22
+  "lufs": -21.1,
+  "seconds": 1.12
  }
 ]
