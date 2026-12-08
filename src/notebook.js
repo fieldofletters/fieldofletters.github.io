@@ -166,6 +166,7 @@ export function createNotebook({ store, clockText, onWrite, letters = () => [], 
     if (performance.now() - openedAt < 500) return; // the tap that opened it also lands here
     const said = e.target.closest?.('[data-say]');
     if (said) return void onSay?.(said.dataset.say); // a letter touched says itself, and the book stays open
+    if (e.target.closest?.('.abc')) return; // (nor does a touch on a letter with nothing to say, or between two of them, shut it: that is a letter missed, not a wish to leave)
     setOpen(false);
   });
 
