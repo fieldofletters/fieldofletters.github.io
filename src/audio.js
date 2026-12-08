@@ -161,7 +161,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     return s;
   };
 
-  // --- master: fade -> limiter -> trim -> soft clip. The compressor adds make-up gain, which
+  // --- master: fade -> under -> limiter -> trim -> soft clip. The compressor adds make-up gain, which
   // the trim takes back out; the shaper is the hard guarantee that nothing reaches full scale.
   const master = G(opts.fadeIn ? 0 : 1);
   if (opts.fadeIn) {
@@ -186,7 +186,14 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     }
     clip.curve = c;
   }
-  chain(master, limiter, trim, clip, dest);
+  // What is said (the letters and words of alphabet.js) does not go through the limiter. It is the loudest
+  // thing there is: sent through, each word was pulled down 5-6 dB, its vowel 5-8 dB against its consonants,
+  // which flattened the word and pumped everything under it. It joins after the limiter, played as it was
+  // recorded at a level that needs no limiting, and the rest is turned down under it by a set amount.
+  const under = G(1);
+  const speech = G(1);
+  chain(master, under, limiter, trim, clip, dest);
+  speech.connect(clip);
 
   // a generated space: open air for the wildlife
   const fieldVerb = ctx.createConvolver();
@@ -1045,7 +1052,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   };
 
   return {
-    ctx, master, tractor: duck, output: clip, limiter, voices, log, stats,
+    ctx, master, under, speech, tractor: duck, output: clip, limiter, voices, log, stats,
     setWind, setEngine, setCrop, setTyres, setListener, setFuelling, thud, setTimeOfDay, chime, scheduleUntil, tick,
     get timeOfDay() { return tod; },
   };
@@ -1117,15 +1124,16 @@ export function startAudio(opts = {}) {
       }
       paused = p;
       const t = ctx.currentTime;
-      hold(s.master.gain, t);
+      // (what is being said goes round the master, so it is faded with it)
+      const fade = (to, tc) => [s.master.gain, s.speech.gain].forEach((g) => { hold(g, t); g.setTargetAtTime(to, t, tc); });
       if (p) {
-        s.master.gain.setTargetAtTime(0, t, 0.06);
+        fade(0, 0.06);
         setTimeout(() => {
           if (gen === my && paused) ctx.suspend();
         }, 300);
       } else {
         ctx.resume();
-        s.master.gain.setTargetAtTime(1, t, 0.25);
+        fade(1, 0.25);
       }
     },
     get paused() { return paused; },

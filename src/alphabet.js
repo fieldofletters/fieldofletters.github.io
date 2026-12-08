@@ -169,7 +169,10 @@ body:has(.sf-book.on) .sf-abc { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now, .sf-abc .steps i.now { animation: none; } }
 `;
 
-const SPEECH = -17; // LUFS the voices are played at: 9 dB over the birds
+// What is said goes round the master limiter (audio.js), so these are what is heard. SPEECH: the loudness every clip is
+// played at (LUFS); its loud part comes out where the limiter used to leave it, 11-15 dB over the drive, and no peak is bent.
+// UNDER: how much of everything else is let through while something is said: the 6 dB the limiter used to take.
+const SPEECH = -21, UNDER = 0.5;
 // How much of the tractor is let through (1 is the engine as it was recorded). Driving, it took the whole of the hearing and a
 // letter could not be made out over it: so it is kept under the lesson always, lower while a card is up, and nearly gone while a voice speaks.
 const ENGINE = { driving: 0.5, card: 0.28, spoken: 0.08 };
@@ -249,19 +252,21 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   function say(what, after = 0) {
     const audio = getAudio(), clip = clipOf.get(what), id = what;
     if (!audio || !clip) return;
-    const { ctx } = audio, { master, tractor } = audio.soundscape;
+    const { ctx } = audio, { speech, under: rest, tractor } = audio.soundscape;
     if (!buffers.has(id)) buffers.set(id, fetch(`${import.meta.env.BASE_URL}sounds/abc/${clip.file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((b) => ctx.decodeAudioData(b)));
     buffers.get(id).then((buffer) => {
       if (ctx.state !== 'running') return;
       const src = ctx.createBufferSource(), g = ctx.createGain(), t = ctx.currentTime + 0.05 + after;
       src.buffer = buffer;
-      g.gain.value = Math.min(4, Math.pow(10, (SPEECH - (clip.lufs ?? -23)) / 20));
-      src.connect(g).connect(master);
-      // the engine all but goes while it is said, and comes back after to where the card has it
-      tractor.gain.cancelScheduledValues(t);
-      tractor.gain.setTargetAtTime(ENGINE.spoken, t - 0.04, 0.03);
+      g.gain.value = Math.min(4, Math.pow(10, (SPEECH - (clip.lufs ?? -21)) / 20));
+      src.connect(g).connect(speech);
+      // the engine all but goes while it is said, and comes back after to where the card has it; the rest steps back a little
       spokenUntil = t + buffer.duration + 0.1;
-      tractor.gain.setTargetAtTime(under < 0 ? ENGINE.card : under, spokenUntil, 0.3);
+      for (const [p, down, back] of [[tractor.gain, ENGINE.spoken, under < 0 ? ENGINE.card : under], [rest.gain, UNDER, 1]]) {
+        p.cancelScheduledValues(t);
+        p.setTargetAtTime(down, t - 0.04, 0.03);
+        p.setTargetAtTime(back, spokenUntil, 0.3);
+      }
       src.start(t);
     }, (e) => console.warn('letter recording not loaded:', e.message));
   }
