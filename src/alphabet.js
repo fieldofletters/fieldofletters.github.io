@@ -132,6 +132,12 @@ const CSS = `
 .sf-abc .count { position: relative; }
 .sf-abc .count i { position: absolute; left: 0; top: 0; height: 100%; width: var(--p, 0%); background: rgba(196, 144, 0, 0.45); border-radius: 2px; }
 .sf-abc .count i.sure { background: #5f9a3a; }
+/* how well the letter just answered is now held: a seed for each time running it has been got right (the waits between grow with them).
+   It is shown when the answer is right the first time, the newest seed swelling as the choice did; its room is kept from the start, so the card does not jump. */
+.sf-abc .steps { display: flex; justify-content: center; gap: 0.32rem; margin-top: 0.6rem; height: 0.5rem; }
+.sf-abc .steps i { box-sizing: border-box; width: 0.5rem; height: 0.5rem; border-radius: 50%; border: 1px solid rgba(60, 50, 30, 0.38); }
+.sf-abc .steps i.on { background: #c49000; border-color: #c49000; }
+.sf-abc .steps i.now { animation: sf-yes 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s; }
 .sf-abc .veil { visibility: hidden; }
 .sf-abc .slots { display: flex; justify-content: center; gap: 0.3rem; margin: 0.2rem 0 0.1rem; }
 .sf-abc .slots b { box-sizing: border-box; width: 2rem; height: 2.5rem; border-bottom: 2px solid rgba(60, 50, 30, 0.45); font: 700 1.9rem/2.3rem "Helvetica Neue", Arial, sans-serif; }
@@ -161,7 +167,7 @@ const CSS = `
 @media (pointer: coarse) and (orientation: landscape) { .sf-next { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); } }
 body:has(.sf-book.on) .sf-next { visibility: hidden; }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now, .sf-abc .steps i.now { animation: none; } }
 `;
 
 const SPEECH = -20; // LUFS the recordings are played at: 6 dB over the birds, and the tractor is turned down under them
@@ -176,6 +182,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const card = document.createElement('div');
   card.className = 'sf-abc';
   card.setAttribute('lang', 'uk');
+  card.setAttribute('aria-live', 'polite'); // (a card coming up is read out, where the screen is read and not seen)
   document.body.appendChild(card);
   const slip = document.createElement('div');
   slip.className = 'sf-next';
@@ -327,7 +334,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     if (q.spell) return showSpell();
     // (a letter asked by its sound: the speaker is the question, so it is the thing to press to hear it again, and the only one)
     const prompt = q.word ? `<div class="ask word">${q.word}</div>` : q.hear ? `<button class="ask hear" data-say="${q.letter.id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>` : `<div class="ask">${q.letter.uk[0]}</div>`;
-    card.innerHTML = `${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>`;
+    card.innerHTML = `${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>${q.letter ? `<div class="steps veil" aria-hidden="true">${'<i></i>'.repeat(STEPS.length - 1)}</div>` : ''}`;
     if (q.hear) say(q.letter.id);
   };
   const pick = (i) => {
@@ -351,6 +358,11 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     answered = 1.2; // seconds the answer stays up
     countDay();
     save();
+    if (q.letter && !q.missed) {
+      const row = card.querySelector('.steps'), n = known[q.letter.id].box;
+      [...row.children].forEach((dot, i) => dot.classList.toggle('on', i < n) || dot.classList.toggle('now', i === n - 1));
+      row.classList.remove('veil');
+    }
     if (q.letter && hasClip(q.letter.id)) say(q.letter.id);
     else getAudio()?.chime('pencil'); // (the notebook's pencil: a small sound for a thing got right)
   };
