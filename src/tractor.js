@@ -995,9 +995,11 @@ export function buildTractor(renderer) {
   // ---- exhaust and air pre-cleaner
   {
     const [ex, ey, ez] = EXHAUST;
-    add('metal', lathe([[0.026, 1.46], [0.03, 1.56], [0.058, 1.61], [0.06, 1.64], [0.06, 1.96], [0.056, 1.99], [0.03, 2.03], [0.026, 2.04], [0.026, ey], [0.021, ey], [0.021, ey - 0.05]], 16).translate(ex, 0, ez), '#6a4a37', { rust: 1.6, dust: 0.5 });
+    // (a silencer with pressed ends and a stack out of it: with sloping shoulders and in brown it stood on the bonnet as a bottle)
+    add('metal', lathe([[0.026, 1.46], [0.03, 1.575], [0.056, 1.592], [0.06, 1.6], [0.06, 1.985], [0.056, 1.993], [0.032, 2.006], [0.028, 2.012], [0.028, ey], [0.022, ey], [0.022, ey - 0.05]], 16).translate(ex, 0, ez), '#3a322d', { rust: 1.6, dust: 0.5 });
     add('metal', new THREE.TorusGeometry(0.061, 0.005, 6, 18).rotateX(Math.PI / 2).translate(ex, 1.7, ez), BLACK);
     add('metal', new THREE.TorusGeometry(0.061, 0.005, 6, 18).rotateX(Math.PI / 2).translate(ex, 1.91, ez), BLACK);
+    for (const y of [1.6, 1.985]) add('metal', new THREE.TorusGeometry(0.0595, 0.004, 6, 18).rotateX(Math.PI / 2).translate(ex, y, ez), '#2a2623', { rust: 1.2 }); // the seams of its ends
     add('paint', new THREE.TorusGeometry(0.05, 0.012, 6, 16).rotateX(Math.PI / 2).translate(ex, 1.52, ez), BLUE);
     // rain flap, hinged at the back of the pipe
     add('skin', cyl(0.031, 0.005, 14).translate(ex, ey + 0.004, ez), C('#4a3c33'), { bone: 'flap', pal: 0 });
