@@ -29,11 +29,18 @@ export function createMirrors(renderer, scene, { body, seat, placements, every =
     mesh.name = 'mirror-glass';
     (parent || body).add(mesh);
     const camera = new THREE.PerspectiveCamera(12, W / H, 0.5, 4000);
-    return { rt, mesh, camera, drawn: false, rest: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw) };
+    return { rt, mesh, camera, drawn: false, stale: false, at: 0, rest: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), yaw) };
   });
 
   const eye = new THREE.Vector3(), centre = new THREE.Vector3(), normal = new THREE.Vector3(), virtual = new THREE.Vector3(), q = new THREE.Quaternion(), q0 = new THREE.Quaternion(), plane = new THREE.Plane(), clip = new THREE.Vector4(), corner = new THREE.Vector4();
-  let turn = 0;
+  // A mirror that is not in the picture is not drawn: looking up, back or away from it, nothing of it is to be seen, and each
+  // picture of it is a million triangles. It is drawn again, before the rest, the frame it is in view again.
+  const frustum = new THREE.Frustum(), pv = new THREE.Matrix4(), glass = new THREE.Sphere();
+  const inView = (m) => {
+    m.mesh.getWorldPosition(glass.center);
+    glass.radius = 0.35; // (the glass is 0.135 by 0.225 m: this is the housing, and the arm's swing, as well)
+    return frustum.intersectsSphere(glass);
+  };
 
   function draw(m) {
     m.mesh.getWorldPosition(centre);
@@ -91,11 +98,30 @@ export function createMirrors(renderer, scene, { body, seat, placements, every =
     m.drawn = true;
   }
 
-  // Call once a frame, before the scene is drawn.
-  function update(frameNo, inCab) {
-    const due = (inCab && frameNo % every === 0) || frameNo % 20 === 0 || mirrors.some((m) => !m.drawn);
-    if (!due) return;
-    const m = mirrors.find((x) => !x.drawn) || mirrors[turn++ % mirrors.length];
+  // Call once a frame, before the scene is drawn. camera: the picture's, to tell which mirrors are in it.
+  // Each mirror is redrawn every `every` frames of its turn (`every` x the number of mirrors frames): so with both in view they
+  // take alternate frames, and with one in view that one is drawn no oftener than before.
+  function update(frameNo, inCab, camera) {
+    let seen = mirrors.map(() => true);
+    if (camera) {
+      camera.updateMatrixWorld();
+      frustum.setFromProjectionMatrix(pv.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      seen = mirrors.map(inView);
+      mirrors.forEach((m, i) => { if (!seen[i]) m.stale = true; });
+    }
+    // the first picture of each, and one that has been out of view and is back, come first; then whichever is most overdue
+    let m = mirrors.find((x, i) => !x.drawn || (x.stale && seen[i]));
+    if (!m) {
+      const period = (inCab ? every : 20) * mirrors.length;
+      let late = 0;
+      mirrors.forEach((x, i) => {
+        const over = frameNo - x.at - period;
+        if (seen[i] && over >= 0 && (!m || over > late)) { m = x; late = over; }
+      });
+    }
+    if (!m) return;
+    m.stale = false;
+    m.at = frameNo;
     draw(m);
   }
 

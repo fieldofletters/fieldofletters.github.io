@@ -803,7 +803,7 @@ function frame() {
     postfx.scale = 1;
   }
   probe.before?.();
-  mirrors.update(frameNo, state.cab);
+  mirrors.update(frameNo, state.cab, camera);
   postfx.render();
   for (let k = 1; k < probe.repeat; k++) postfx.render(); // (only ever more than once under ?bench)
   probe.after?.();
