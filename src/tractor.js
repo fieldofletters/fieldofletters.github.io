@@ -104,9 +104,9 @@ function tnoise(u, v, per, seed) {
   const xi = Math.floor(x), yi = Math.floor(y);
   const fx = x - xi, fy = y - yi;
   const a = fx * fx * (3 - 2 * fx), b = fy * fy * (3 - 2 * fy);
-  const m = (q) => ((q % per) + per) % per;
-  const h00 = hash3(m(xi), m(yi), seed), h10 = hash3(m(xi + 1), m(yi), seed);
-  const h01 = hash3(m(xi), m(yi + 1), seed), h11 = hash3(m(xi + 1), m(yi + 1), seed);
+  const x0 = ((xi % per) + per) % per, x1 = (((xi + 1) % per) + per) % per, y0 = ((yi % per) + per) % per, y1 = (((yi + 1) % per) + per) % per;
+  const h00 = hash3(x0, y0, seed), h10 = hash3(x1, y0, seed);
+  const h01 = hash3(x0, y1, seed), h11 = hash3(x1, y1, seed);
   return h00 + (h10 - h00) * a + (h01 - h00) * b + (h00 - h10 - h01 + h11) * a * b;
 }
 function fbm(u, v, per, oct, seed) {
@@ -130,12 +130,15 @@ function rng(seed) {
 
 // ---------------------------------------------------------------- textures
 
-function pixels(w, h, fn) {
+function surface(w, h) {
   const cv = document.createElement('canvas');
   cv.width = w;
   cv.height = h;
   const ctx = cv.getContext('2d');
-  const img = ctx.createImageData(w, h);
+  return { cv, ctx, img: ctx.createImageData(w, h) };
+}
+function pixels(w, h, fn) {
+  const { cv, ctx, img } = surface(w, h);
   const d = img.data;
   const o = [0, 0, 0, 1];
   for (let y = 0, i = 0; y < h; y++) {
@@ -150,6 +153,30 @@ function pixels(w, h, fn) {
   }
   ctx.putImageData(img, 0, 0);
   return { cv, ctx };
+}
+// Two pictures painted in one pass over the pixels: the colour map and the roughness map of a surface are made of the same
+// noise, which is then worked out once for the pair and not once for each. fn(u, v, a, b) writes a's and b's rgb.
+function pixelPair(w, h, fn) {
+  const A = surface(w, h), B = surface(w, h);
+  const da = A.img.data, db = B.img.data;
+  const oa = [0, 0, 0, 1], ob = [0, 0, 0, 1];
+  for (let y = 0, i = 0; y < h; y++) {
+    for (let x = 0; x < w; x++, i += 4) {
+      oa[3] = ob[3] = 1;
+      fn((x + 0.5) / w, (y + 0.5) / h, oa, ob);
+      da[i] = oa[0] * 255;
+      da[i + 1] = oa[1] * 255;
+      da[i + 2] = oa[2] * 255;
+      da[i + 3] = oa[3] * 255;
+      db[i] = ob[0] * 255;
+      db[i + 1] = ob[1] * 255;
+      db[i + 2] = ob[2] * 255;
+      db[i + 3] = ob[3] * 255;
+    }
+  }
+  A.ctx.putImageData(A.img, 0, 0);
+  B.ctx.putImageData(B.img, 0, 0);
+  return [{ cv: A.cv, ctx: A.ctx }, { cv: B.cv, ctx: B.ctx }];
 }
 // short straight scratches that wrap at the tile edges
 function scratches(ctx, size, n, style, width, rnd, maxLen = 0.2) {
@@ -182,21 +209,17 @@ function makeTextures(aniso) {
   // old enamel: faded blotches, chips down to primer, hairline scratches
   {
     const S = 512;
-    const map = pixels(S, S, (u, v, o) => {
-      const n1 = fbm(u, v, 3, 4, 1), n2 = fbm(u, v, 14, 3, 5);
+    const [map, orm] = pixelPair(S, S, (u, v, o, p) => {
+      const n1 = fbm(u, v, 3, 4, 1), n2 = fbm(u, v, 14, 3, 5), fine = fbm(u, v, 96, 2, 3);
       const chip = sstep(0.81, 0.86, fbm(u, v, 40, 3, 9)) * sstep(0.5, 0.66, n1) * 0.5;
       const streak = fbm(u * 6, v * 0.35, 4, 2, 31);
       const sh = 0.9 + 0.13 * n1 - 0.06 * n2 - 0.05 * sstep(0.55, 0.8, streak);
       o[0] = sh + (0.5 - sh) * chip;
       o[1] = sh + (0.36 - sh) * chip;
       o[2] = sh + (0.27 - sh) * chip;
-    });
-    const orm = pixels(S, S, (u, v, o) => {
-      const n1 = fbm(u, v, 3, 4, 1), n2 = fbm(u, v, 14, 3, 5), fine = fbm(u, v, 96, 2, 3);
-      const chip = sstep(0.81, 0.86, fbm(u, v, 40, 3, 9)) * sstep(0.5, 0.66, n1) * 0.5;
-      o[0] = 0.5 - chip * 0.35;
-      o[1] = 0.2 + 0.2 * n2 + 0.14 * n1 + 0.05 * fine + chip * 0.5;
-      o[2] = 0;
+      p[0] = 0.5 - chip * 0.35;
+      p[1] = 0.2 + 0.2 * n2 + 0.14 * n1 + 0.05 * fine + chip * 0.5;
+      p[2] = 0;
     });
     const r = rng(7);
     scratches(map.ctx, S, 40, 'rgba(255,255,255,0.07)', 1, r, 0.09);
@@ -209,20 +232,17 @@ function makeTextures(aniso) {
   // cast iron and steel: oily grime, light surface rust, sand-cast grain
   {
     const S = 256;
-    const map = pixels(S, S, (u, v, o) => {
-      const n1 = fbm(u, v, 4, 4, 41), n2 = fbm(u, v, 10, 3, 47);
+    const [map, orm] = pixelPair(S, S, (u, v, o, p) => {
+      const n1 = fbm(u, v, 4, 4, 41), n2 = fbm(u, v, 10, 3, 47), fine = fbm(u, v, 64, 2, 53);
       const rust = sstep(0.6, 0.82, n2) * 0.28;
       const sh = 0.72 + 0.4 * n1;
       o[0] = sh * (1 + rust * 0.45);
       o[1] = sh * (1 - rust * 0.12);
       o[2] = sh * (1 - rust * 0.5);
-    });
-    const orm = pixels(S, S, (u, v, o) => {
-      const n1 = fbm(u, v, 4, 4, 41), n2 = fbm(u, v, 10, 3, 47), fine = fbm(u, v, 64, 2, 53);
-      const rust = sstep(0.55, 0.78, n2);
-      o[0] = 0.35 + fine * 0.5 + rust * 0.1;
-      o[1] = 0.5 + 0.3 * n1 + 0.2 * rust;
-      o[2] = 0.75 - 0.6 * rust - 0.2 * n1;
+      const rusty = sstep(0.55, 0.78, n2);
+      p[0] = 0.35 + fine * 0.5 + rusty * 0.1;
+      p[1] = 0.5 + 0.3 * n1 + 0.2 * rusty;
+      p[2] = 0.75 - 0.6 * rusty - 0.2 * n1;
     });
     T.metal = texture(map.cv, true, aniso);
     T.metalOrm = texture(orm.cv, false, aniso);
@@ -246,12 +266,15 @@ function makeTextures(aniso) {
   // wheels: left half is rubber, right half painted steel; v runs round the wheel
   {
     const S = 512;
-    const map = pixels(S, S, (u, v, o) => {
+    const [map, orm] = pixelPair(S, S, (u, v, o, p) => {
       if (u < 0.5) {
         const sh = 0.68 + 0.3 * fbm(u * 2, v, 6, 4, 83) + 0.1 * fbm(u * 2, v, 40, 2, 89);
         o[0] = sh * 1.03;
         o[1] = sh;
         o[2] = sh * 0.95;
+        const g = hash3((u * S) | 0, (v * S) | 0, 103) * 0.4 + fbm(u * 2, v, 64, 2, 107) * 0.6;
+        p[0] = g;
+        p[1] = 0.8 + 0.2 * fbm(u * 2, v, 8, 3, 109);
       } else {
         const n1 = fbm(u * 2, v, 5, 4, 97);
         const chip = sstep(0.78, 0.83, fbm(u * 2, v, 40, 3, 101)) * 0.7;
@@ -259,19 +282,10 @@ function makeTextures(aniso) {
         o[0] = sh + (0.4 - sh) * chip;
         o[1] = sh + (0.29 - sh) * chip;
         o[2] = sh + (0.2 - sh) * chip;
+        p[0] = 0.5 - 0.3 * chip;
+        p[1] = 0.42 + 0.3 * fbm(u * 2, v, 7, 3, 113) + 0.3 * chip;
       }
-    });
-    const orm = pixels(S, S, (u, v, o) => {
-      if (u < 0.5) {
-        const g = hash3((u * S) | 0, (v * S) | 0, 103) * 0.4 + fbm(u * 2, v, 64, 2, 107) * 0.6;
-        o[0] = g;
-        o[1] = 0.8 + 0.2 * fbm(u * 2, v, 8, 3, 109);
-      } else {
-        const chip = sstep(0.78, 0.83, fbm(u * 2, v, 40, 3, 101)) * 0.7;
-        o[0] = 0.5 - 0.3 * chip;
-        o[1] = 0.42 + 0.3 * fbm(u * 2, v, 7, 3, 113) + 0.3 * chip;
-      }
-      o[2] = 0;
+      p[2] = 0;
     });
     T.wheel = texture(map.cv, true, aniso);
     T.wheelOrm = texture(orm.cv, false, aniso);
