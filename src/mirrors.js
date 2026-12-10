@@ -4,7 +4,8 @@
 // appear to be, behind the glass: the eye's position reflected in the mirror's plane, looking
 // out through the mirror. A flat mirror the size of a hand shows only a narrow slice of the
 // field, so very little has to be drawn. In the cab the two are redrawn turn about, one each
-// frame; seen from outside they are far too small to need more than an occasional refresh.
+// frame, and only while one is in the picture; seen from outside they are far too small to need
+// more than an occasional refresh.
 import * as THREE from 'three';
 
 const W = 0.135, H = 0.225; // the glass, in metres
