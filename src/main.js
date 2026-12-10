@@ -144,7 +144,7 @@ scene.add(tractor.root, tractor.dust);
 const powerLine = createPowerLine(scene);
 createCross(scene, { heightAt, addObstacle });
 const wildlife = createWildlife(scene, { heightAt, inField, FIELD, sunDir, pushOut, powerLine });
-const fuel = createFuel(scene, { heightAt, addObstacle });
+const fuel = createFuel(scene, { heightAt, addObstacle, lite });
 // What is underfoot at (x, z): the dry track, grass, worked soil, the wood's floor or the stream.
 const groundAt = (x, z) => {
   const kind = landAt(x, z).kind;

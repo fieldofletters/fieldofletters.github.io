@@ -39,8 +39,11 @@ const textureOf = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace 
 
 // The tank's paint, unrolled: across the picture is round the tank, up it is along it. The
 // warning is stencilled along each side (the picture's middle is one side; its edges meet on the other).
-function tankTexture() {
-  const [cv, c] = canvas(2048, 1024);
+// It is drawn on a 2048 by 1024 page whatever its size: `scale` 0.5 is the same picture at a quarter of the pixels, for a phone
+// (11 MB of video memory for the one tank, and no closer to it than a few metres is the whole of it to be told apart).
+function tankTexture(scale = 1) {
+  const [cv, c] = canvas(2048 * scale, 1024 * scale);
+  c.scale(scale, scale);
   c.fillStyle = '#c4572a';
   c.fillRect(0, 0, 2048, 1024);
   // sun-bleached along the top, grime and rust weeping down the sides
@@ -88,7 +91,7 @@ function sandTexture() {
 
 // The tanker. Its own axes: +x the way it faces, +y up, -z its left side (the driver's, and the
 // side with the ladder and the delivery hose).
-function buildTanker(heightAt) {
+function buildTanker(heightAt, lite) {
   const g = new THREE.Group();
   const lambert = (color) => new THREE.MeshLambertMaterial({ color });
   const blue = lambert('#5d98bd'), orange = lambert('#c4572a'), black = lambert('#1b1a18'), frame = lambert('#2a2826'), glass = lambert('#1d2a30'), pale = lambert('#d9d6c8'), steel = lambert('#77726a'), red = lambert('#b3261a'), amber = lambert('#e08a1a');
@@ -140,7 +143,7 @@ function buildTanker(heightAt) {
   put(new THREE.BoxGeometry(0.42, 1.0, 0.62), [orange, orange, orange, orange, sandMat, sandMat], 0.36, 1.46, -0.64);
   for (const dx of [-0.1, 0.12]) { rod(0.075, 0.5, red, 0.36 + dx, 1.25, 0.72, 'y'); rod(0.03, 0.1, frame, 0.36 + dx, 1.55, 0.72, 'y'); }
   // the tank: oval in section, on two cradles
-  const tank = put(new THREE.CylinderGeometry(1, 1, 3.5, 40, 1, true), new THREE.MeshLambertMaterial({ map: tankTexture() }), -1.55, 1.7, 0);
+  const tank = put(new THREE.CylinderGeometry(1, 1, 3.5, 40, 1, true), new THREE.MeshLambertMaterial({ map: tankTexture(lite ? 0.5 : 1) }), -1.55, 1.7, 0);
   tank.rotation.z = Math.PI / 2;
   tank.scale.set(0.62, 1, 0.96);
   for (const s of [-1, 1]) put(new THREE.SphereGeometry(1, 28, 12), orange, -1.55 + s * 1.75, 1.7, 0).scale.set(0.16, 0.62, 0.96);
@@ -211,8 +214,8 @@ body:has(.sf-book.on) .sf-fuel { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-fuel.low .pump { animation: none; } }
 `;
 
-export function createFuel(scene, { heightAt, addObstacle }) {
-  scene.add(buildTanker(heightAt));
+export function createFuel(scene, { heightAt, addObstacle, lite = false }) {
+  scene.add(buildTanker(heightAt, lite));
   for (let x = -3.1; x <= 2.7; x += 1.16) addObstacle(PUMP.x + x, PUMP.z, 1.2); // its length, as a row of discs
 
   const style = document.createElement('style');
