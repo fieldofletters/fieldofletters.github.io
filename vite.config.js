@@ -1,18 +1,21 @@
 import { defineConfig } from 'vite';
 
-// The ground (src/data/site.bin) is fetched by world.js the moment the script runs, which is after the whole
-// of the script has been downloaded and read: so the two came one after the other. Told of the file in the page,
-// the browser fetches it beside the script. (Only a build knows the file's name, which carries a hash.)
-const preloadGround = () => ({
-  name: 'preload-ground',
+// The ground (src/data/site.bin) is fetched by world.js the moment the script runs, which is after the whole of the script
+// has been downloaded and read: so the two came one after the other. So the page's own head starts the fetch, and world.js
+// takes the answer (window.__ground, a promise of the bytes, or null if it failed, when it fetches for itself). It is a fetch and
+// not a <link rel=preload>, since Safari's engine does not match a preload to the later fetch() and asked for the file twice.
+// (Only a build knows the file's name, which carries a hash; the dev server starts no early fetch, and world.js fetches.)
+const fetchGroundEarly = () => ({
+  name: 'fetch-ground-early',
   transformIndexHtml: {
     order: 'post',
     handler(html, ctx) {
       const file = Object.keys(ctx.bundle ?? {}).find((name) => /^assets\/site-[^/]*\.bin$/.test(name));
-      return file ? [{ tag: 'link', attrs: { rel: 'preload', as: 'fetch', href: `./${file}`, crossorigin: '' }, injectTo: 'head-prepend' }] : [];
+      const code = `window.__ground=fetch('./${file}').then(function(r){return r.ok?r.arrayBuffer():null}).catch(function(){return null})`;
+      return file ? [{ tag: 'script', children: code, injectTo: 'head-prepend' }] : [];
     },
   },
 });
 
 // Relative asset paths, so the build works from any folder of a site (josephfus.co/sunflowers/).
-export default defineConfig({ base: './', plugins: [preloadGround()] });
+export default defineConfig({ base: './', plugins: [fetchGroundEarly()] });

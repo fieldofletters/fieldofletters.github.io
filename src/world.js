@@ -6,7 +6,8 @@
 // a field. What is planted, and the size of our own field, are not in any data set.
 import meta from './data/site.json';
 
-const bin = await (await fetch(new URL('./data/site.bin', import.meta.url))).arrayBuffer();
+// (a build has the page start this fetch before the script is in: see vite.config.js)
+const bin = (await globalThis.__ground) ?? (await (await fetch(new URL('./data/site.bin', import.meta.url))).arrayBuffer());
 
 export const SITE = {
   lat: meta.site.lat, // near Lisna Slobidka, 12 km north-north-west of Kolomyia, Ivano-Frankivsk Oblast
