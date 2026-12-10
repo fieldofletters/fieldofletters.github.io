@@ -33,6 +33,60 @@ const sstep = (a, b, v) => {
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const C = (hex) => new THREE.Color(hex);
 
+// ---------------------------------------------------------------- one vertex, once
+
+// Every shape was made non-indexed, three vertices to each triangle of its own, and three in four of them were repeats of another
+// (the same place, the same normal, uv and colour). This makes each of them one and indexes the triangles by them: the same
+// triangles in the same order, so the same picture, in a quarter of the memory, and the GPU shades a vertex once and not once for
+// every triangle that has it. (Exact repeats only, compared bit for bit.)
+function weld(geo) {
+  if (geo.index) return geo;
+  const names = Object.keys(geo.attributes), at = names.map((k) => geo.attributes[k]), n = geo.attributes.position.count;
+  const f32 = new Float32Array(1), u32 = new Uint32Array(f32.buffer);
+  const size = 1 << Math.ceil(Math.log2(Math.max(2, n * 2)));
+  const table = new Int32Array(size).fill(-1), first = new Int32Array(n), to = new Uint32Array(n);
+  let unique = 0;
+  const same = (a, b) => {
+    for (const x of at) {
+      const arr = x.array, s = x.itemSize;
+      for (let j = 0; j < s; j++) if (arr[a * s + j] !== arr[b * s + j] || (arr[a * s + j] === 0 && 1 / arr[a * s + j] !== 1 / arr[b * s + j])) return false;
+    }
+    return true;
+  };
+  // (found by where it is and which way it faces; the rest is looked at only to tell two apart that are there alike)
+  const P = geo.attributes.position.array, N = geo.attributes.normal ? geo.attributes.normal.array : P;
+  for (let i = 0; i < n; i++) {
+    const o = i * 3;
+    let h = 2166136261;
+    f32[0] = P[o]; h = Math.imul(h ^ u32[0], 16777619);
+    f32[0] = P[o + 1]; h = Math.imul(h ^ u32[0], 16777619);
+    f32[0] = P[o + 2]; h = Math.imul(h ^ u32[0], 16777619);
+    f32[0] = N[o]; h = Math.imul(h ^ u32[0], 16777619);
+    f32[0] = N[o + 1]; h = Math.imul(h ^ u32[0], 16777619);
+    f32[0] = N[o + 2]; h = Math.imul(h ^ u32[0], 16777619);
+    h ^= h >>> 15;
+    let slot = h & (size - 1), found = -1;
+    for (let k = table[slot]; k >= 0; k = table[slot]) {
+      if (same(first[k], i)) { found = k; break; }
+      slot = (slot + 1) & (size - 1);
+    }
+    if (found < 0) {
+      table[slot] = unique;
+      first[unique] = i;
+      found = unique++;
+    }
+    to[i] = found;
+  }
+  const out = new THREE.BufferGeometry();
+  names.forEach((name, ix) => {
+    const a = at[ix], s = a.itemSize, dst = new a.array.constructor(unique * s);
+    for (let u = 0; u < unique; u++) for (let j = 0; j < s; j++) dst[u * s + j] = a.array[first[u] * s + j];
+    out.setAttribute(name, new THREE.BufferAttribute(dst, s, a.normalized));
+  });
+  out.setIndex(new THREE.BufferAttribute(unique < 65536 ? new Uint16Array(to) : to, 1));
+  return out;
+}
+
 // ---------------------------------------------------------------- the light inside the cab
 
 // From the seat the cab is seen from inside, where the only light is what comes in by the windows: under
@@ -779,7 +833,7 @@ function wheelGeometry(rear, sideSign) {
     rimParts.push(colour(rimUV(lathe([[0.034, 0], [0.034, 0.03], [0.026, 0.05], [0, 0.056]], 12).rotateZ(-Math.PI / 2).translate(0.098, 0, 0).toNonIndexed()), rimCol(steel, 0.5)));
   }
   for (const g of rimParts) parts.push(sideSign > 0 ? g : mirrorX(g));
-  return mergeGeometries(parts);
+  return weld(mergeGeometries(parts));
 }
 
 // ---------------------------------------------------------------- the tractor
@@ -1261,7 +1315,7 @@ export function buildTractor(renderer) {
 
   // ---- meshes
   const meshOf = (name, mat, shadow = true) => {
-    const m = new THREE.Mesh(mergeGeometries(buckets[name]), mat);
+    const m = new THREE.Mesh(weld(mergeGeometries(buckets[name])), mat);
     m.castShadow = m.receiveShadow = shadow;
     body.add(m);
     return m;
@@ -1285,7 +1339,7 @@ export function buildTractor(renderer) {
     ant1: [0.5, ROOF + 0.5, 0.36, 'ant0'],
   };
   const bones = {};
-  const skinned = new THREE.SkinnedMesh(mergeGeometries(buckets.skin), skinMat);
+  const skinned = new THREE.SkinnedMesh(weld(mergeGeometries(buckets.skin)), skinMat);
   for (const name of boneNames) {
     const [x, y, z, parent] = pivots[name];
     const b = new THREE.Bone();
@@ -1330,7 +1384,7 @@ export function buildTractor(renderer) {
     }
     add('metal', cyl(0.014, 1.06, 8).rotateZ(Math.PI / 2).translate(0, 0.205, 0.2), STEEL); // tie rod
     add('metal', rod(V(0.53, 0.205, 0.2), V(0.3, 0.42, 0.75), 0.013, 6), STEEL); // drag link back to the steering box
-    const m = new THREE.Mesh(mergeGeometries(buckets.metal), metal);
+    const m = new THREE.Mesh(weld(mergeGeometries(buckets.metal)), metal);
     m.geometry.translate(0, -FRONT_R, WHEELBASE); // wear was computed in tractor space; move into the axle's own
     m.castShadow = m.receiveShadow = true;
     axle.add(m);
