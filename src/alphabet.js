@@ -155,18 +155,32 @@ const CSS = `
    its place and its greatest width are divided by that, to stay where they are on the glass) */
 @media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); max-width: calc((55vw - 6rem) / var(--card, 1)); }
   .sf-abc .picture { font-size: 2rem; } .sf-abc .tiles { gap: 0.3rem; } }
-/* Between cards, where the next will come up: a slip of the same paper that fills from the foot as the metres are driven, so that it can be
-   seen that it is the driving that brings the next one (stopped, it stands as it is). It is placed as the card is, each way a screen is held,
-   and what is not yet filled is dark, as the controls' ground is: left clear, it was lost over the flowers. */
-.sf-next { zoom: var(--card, 1); position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 1; box-sizing: border-box; width: 1.6rem; height: 2.1rem;
-  border: 1.5px solid rgba(243, 234, 210, 0.75); border-radius: 2px; background: rgba(20, 18, 10, 0.45); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); box-shadow: 0 0.2rem 0.6rem rgba(0, 0, 0, 0.3); overflow: hidden; opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
-.sf-next.on { opacity: 1; }
-.sf-next i { position: absolute; left: 0; right: 0; bottom: 0; height: var(--p, 0%); background: rgba(243, 234, 210, 0.82); }
-@media (pointer: coarse) { .sf-next { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); } }
-@media (pointer: coarse) and (orientation: landscape) { .sf-next { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); } }
-body:has(.sf-book.on) .sf-next { visibility: hidden; }
+/* The letters, always up: every letter of the alphabet in its order, dim until it is met, lit once it is, yellow once it is sure, and the one on the
+   card now brightest. A thin line along its foot fills from the left as the metres are driven toward the next card, so that it can be seen that it is
+   the driving that brings it (full while a card is up; empty, and filling again, when it goes). It stands where each screen is free: at a desk,
+   at the top; on a phone held sideways, along the foot between the stick and the buttons; held upright, under the controls hint, where the card
+   then stands lower. Dark behind, as the controls' ground is: left clear, the faint letters were lost over the flowers. */
+.sf-strip { zoom: var(--hud, 1); position: fixed; left: 0; right: 0; top: calc((0.9rem + env(safe-area-inset-top, 0px)) / var(--hud, 1)); z-index: 1; display: flex; justify-content: center; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+.sf-strip.on { opacity: 1; }
+.sf-ribbon { --cols: 33; position: relative; box-sizing: border-box; max-width: 100%; padding: 0.32rem 0.85rem 0.6rem; border-radius: 1.2rem; background: rgba(20, 18, 10, 0.46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+  color: #f7f0dc; font: 600 0.95rem/1.5 "Helvetica Neue", Arial, sans-serif; text-shadow: none; }
+.sf-ribbon .letters { display: grid; grid-template-columns: repeat(var(--cols), 1.18em); justify-content: center; text-align: center; }
+.sf-ribbon b { font-weight: inherit; opacity: 0.36; transition: opacity 0.5s ease, color 0.5s ease, text-shadow 0.5s ease, transform 0.5s ease; }
+.sf-ribbon b.met { opacity: 1; }
+.sf-ribbon b.sure { opacity: 1; color: #f6c20a; }
+.sf-ribbon b.now { opacity: 1; color: #fff; text-shadow: 0 0 0.7em rgba(246, 194, 10, 0.95); transform: scale(1.22); }
+.sf-ribbon b.lit { animation: sf-lit 0.9s ease-out; }
+.sf-ribbon .bar { position: absolute; left: 0.85rem; right: 0.85rem; bottom: 0.28rem; height: 2px; border-radius: 1px; background: rgba(247, 240, 220, 0.16); overflow: hidden; }
+.sf-ribbon .bar u { position: absolute; inset: 0; background: #f3ead2; transform-origin: left center; transform: scaleX(var(--p, 0)); transition: transform 0.25s linear; }
+@keyframes sf-lit { 0% { transform: scale(1); } 35% { transform: scale(1.6); text-shadow: 0 0 0.9em rgba(246, 194, 10, 1); } 100% { transform: scale(1); } }
+@media (max-width: 900px) { .sf-ribbon { --cols: 17; } }
+@media (pointer: coarse) { .sf-strip { top: calc(9.8rem + env(safe-area-inset-top, 0px)); } .sf-ribbon { --cols: 17; font-size: 0.9rem; } }
+@media (pointer: coarse) and (orientation: portrait) { .sf-abc { top: calc(13.9rem + env(safe-area-inset-top, 0px)); } }
+@media (pointer: coarse) and (orientation: landscape) { .sf-strip { top: auto; bottom: calc(0.7rem + env(safe-area-inset-bottom, 0px)); left: calc(9rem + env(safe-area-inset-left, 0px)); right: calc(5.4rem + env(safe-area-inset-right, 0px)); } .sf-ribbon { --cols: 33; font-size: 0.82rem; } }
+@media (pointer: coarse) and (orientation: landscape) and (max-width: 800px) { .sf-ribbon { --cols: 17; font-size: 0.9rem; } }
+body:has(.sf-book.on) .sf-strip { visibility: hidden; }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now, .sf-abc .steps i.now { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .sf-strip, .sf-ribbon b, .sf-ribbon .bar u { transition: none; } .sf-ribbon b.lit { animation: none; } .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now, .sf-abc .steps i.now { animation: none; } }
 `;
 
 // What is said goes round the master limiter (audio.js), so these are what is heard. SPEECH: the loudness every clip is
@@ -189,18 +203,19 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   card.setAttribute('lang', 'uk');
   card.setAttribute('aria-live', 'polite'); // (a card coming up is read out, where the screen is read and not seen)
   document.body.appendChild(card);
-  const slip = document.createElement('div');
-  slip.className = 'sf-next';
-  slip.setAttribute('aria-hidden', 'true');
-  slip.innerHTML = '<i></i>';
-  document.body.appendChild(slip);
-  let slipOn = false, slipAt = -1;
-  // (written to the page only when it changes: once a frame would be sixty style changes a second for a thing that moves a hundredth at a time)
-  const showSlip = (on, share = 0) => {
-    if (on !== slipOn) slip.classList.toggle('on', (slipOn = on));
-    const p = Math.round(Math.min(1, Math.max(0, share)) * 50) * 2;
-    if (on && p !== slipAt) slip.style.setProperty('--p', `${(slipAt = p)}%`);
+  // The letters, always up (see the styles above). `litId`: the letter on the card now. `dirty`: something known has changed since they were drawn.
+  const strip = document.createElement('div');
+  strip.className = 'sf-strip';
+  strip.innerHTML = '<div class="sf-ribbon" lang="uk" role="img"><div class="letters"></div><i class="bar"><u></u></i></div>';
+  document.body.appendChild(strip);
+  const ribbon = strip.firstChild, cells = ribbon.querySelector('.letters');
+  let litId = null, dirty = true, stripOn = false, barAt = -1;
+  // (the bar is written to the page only when it has moved a two-hundredth: it moves that much in a tenth of a second at a walking pace)
+  const fill = (share) => {
+    const p = Math.round(Math.min(1, Math.max(0, share)) * 200) / 200;
+    if (p !== barAt) ribbon.style.setProperty('--p', (barAt = p));
   };
+  const showStrip = (on) => { if (on !== stripOn) strip.classList.toggle('on', (stripOn = on)); };
 
   // what has been met, and how well each letter is known (0 new .. 4 sure)
   // (and `next`: how far along SEQUENCE the cards have come)
@@ -213,7 +228,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   delete known.next;
   delete known.words;
   delete known.days;
-  const save = () => store.set('sf-abc', JSON.stringify({ ...known, next, words: seenWords, days }));
+  const save = () => { dirty = true; store.set('sf-abc', JSON.stringify({ ...known, next, words: seenWords, days })); };
   const dayOf = (ms) => new Date(ms).toLocaleDateString('sv'); // (the local date, as 2026-07-20)
   const countDay = () => {
     const today = dayOf(Date.now());
@@ -469,12 +484,16 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
 
   // Once a frame. state: the tractor's. still: nothing is to be shown (paused, or not begun).
   function update(dt, state, still) {
-    if (still) { if (shown) show(false); showSlip(false); return; }
+    if (still) { if (shown) show(false); showStrip(false); return; }
+    showStrip(true);
     keepUnder(at ? ENGINE.card : ENGINE.driving);
     if (at && !shown) show(true); // back from a pause: the card that was up is up again
     gone += Math.abs(state.speed) * dt;
-    // (no slip while nothing can come: the next letter is one to be mown, and there are not yet three met to ask about)
-    showSlip(!at && !(pending() && met().length < 3), gone / GAP);
+    // the letter on the card is lit, and the letters are drawn again when one has been met or has grown surer
+    const lit = at && (at.kind === 'letter' ? at.letter : at.kind === 'ask' ? at.q.letter : null);
+    if (dirty || (lit ? lit.id : null) !== litId) { litId = lit ? lit.id : null; dirty = false; paintStrip(); }
+    // the bar: full while a card is up; empty while nothing can come (the next letter is one to be mown, and there are not yet three met to ask about)
+    fill(at ? 1 : pending() && met().length < 3 ? 0 : gone / GAP);
     if (!at) {
       if (gone >= GAP) { const item = following(); if (item) open(item); else gone = 0; }
       return;
@@ -518,8 +537,24 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   // ('' not yet met, 'met', 'sure': past the step at which it needs no Latin under it).
   const ORDER = 'АБВГҐДЕЄЖЗИІЇЙКЛМНОПРСТУФХЦЧШЩЬЮЯ';
   const overview = () => [...ORDER].map((ch) => { const l = byUpper.get(ch); return { uk: ch, small: l.uk[1], id: l.id, lat: l.lat, trap: l.group === 'false' ? l.trap : '', spoken: true, state: !known[l.id] ? '' : box(l) >= SURE ? 'sure' : 'met' }; });
+  // The letters as markup, for the strip and for the row on the title and pause screen alike (main.js): a letter's state is its class.
+  const markup = () => overview().map((l) => `<b class="${l.state}">${l.uk}</b>`).join('');
+  const RANK = { '': 0, met: 1, sure: 2 };
+  const paintStrip = () => {
+    const rows = overview();
+    if (!cells.children.length) cells.innerHTML = markup();
+    rows.forEach((l, i) => {
+      const b = cells.children[i], was = b.dataset.s;
+      const gained = was !== undefined && RANK[l.state] > RANK[was];
+      b.dataset.s = l.state;
+      b.className = `${l.state}${l.id === litId ? ' now' : ''}${gained ? ' lit' : ''}`.trim();
+    });
+    const met = rows.filter((l) => l.state).length;
+    ribbon.setAttribute('aria-label', `${met} of ${rows.length} letters met`);
+  };
   // (and for the notebook: the words read so far, each with its picture)
   const words = () => WORDS.filter((w) => seenWords.includes(w[1])).map(([, word, picture]) => ({ word, picture }));
   // (skip: for trying it out from the console, the next card at once)
-  return { overview, words, say, streak, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  paintStrip();
+  return { overview, markup, words, say, streak, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }

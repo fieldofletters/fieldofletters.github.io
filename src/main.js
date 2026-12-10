@@ -225,12 +225,12 @@ const labelGate = () => {
   enterText.textContent = afloat ? 'Click to bring the field back' : `${coarse ? 'Tap' : 'Click'} to ${started ? 'continue' : 'begin'}`;
   showHour(gateDial);
   gate.classList.toggle('resume', started);
-  // the alphabet so far (once there is any of it, or the drive has begun): what has been met, and what is sure
+  // the alphabet so far, from the first visit: what has been met, and what is sure (the same letters as the strip that stays up while driving)
   const letters = alphabet.overview(), met = letters.filter((l) => l.state).length;
-  abcRow.hidden = !started && !met;
+  abcRow.hidden = false;
   // (and before them the days in a row on which something was answered, once there are two)
   const run = alphabet.streak();
-  abcRow.innerHTML = `${run > 1 ? `<span class="run">🌻 ${run}</span>` : ''}${letters.map((l) => `<b class="${l.state}">${l.uk}</b>`).join('')}`;
+  abcRow.innerHTML = `${run > 1 ? `<span class="run">🌻 ${run}</span>` : ''}${alphabet.markup()}`;
   abcRow.setAttribute('aria-label', `${run > 1 ? `${run} days in a row. ` : ''}${met} of ${letters.length} letters met, ${letters.filter((l) => l.state === 'sure').length} of them sure`);
 };
 const abcRow = document.getElementById('abc');
