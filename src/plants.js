@@ -386,6 +386,7 @@ export const CHUNK = ROW_SPACING * 14; // 9.8 m
 const ROWS_PER = 14;
 const PER_ROW = Math.round(CHUNK / PLANT_SPACING); // 35
 const VARIANTS = 2;
+const MIRROR_MID = 18; // metres: the middle-distance plants of a chunk this far off are drawn in a mirror as far cards
 
 
 // Where the close-up plants give way to the middle-distance ones, each plant decides for itself:
@@ -485,6 +486,8 @@ export class SunflowerField {
     lodUniforms.uLod.value.set(...this.band);
     this.close = true; // false: no close-up plants at all, the middle-distance ones stand in for them
     this.stowed = [];
+    this.swapped = []; // (what plain() has put aside, and what it has put in its place)
+    this.carded = [];
     this.shadowRadius = 38;
     // paint > 0: real plants only out to that many metres, the rest of the field painted (farfield.js)
     this.paint = 0;
@@ -556,27 +559,32 @@ export class SunflowerField {
     return chunk;
   }
 
+  // The meshes of a chunk's plants at one tier, made if they are not yet (shown by whoever asks for them).
+  ensureMeshes(chunk, lod) {
+    if (chunk.meshes[lod].length) return;
+    for (let v = 0; v < VARIANTS; v++) {
+      const attr = chunk.attrs[v];
+      if (!attr) continue;
+      const mesh = new THREE.InstancedMesh(this.geoms[lod][v], lod === 1 ? this.midMaterial : this.farMaterials[v], attr.count);
+      mesh.instanceMatrix = attr;
+      mesh.instanceColor = chunk.tints[v];
+      mesh.receiveShadow = true;
+      mesh.customDepthMaterial = this.material.userData.depth;
+      mesh.boundingSphere = chunk.sphere;
+      mesh.matrixAutoUpdate = false;
+      mesh.visible = false;
+      this.group.add(mesh);
+      chunk.meshes[lod].push(mesh);
+    }
+  }
+
   // Beyond the close-up plants: lod 1 (middle distance) or 2 (far).
   setLod(chunk, lod) {
     if (chunk.lod === lod) return;
     if (chunk.lod >= 0) for (const mesh of chunk.meshes[chunk.lod]) mesh.visible = false;
     chunk.lod = lod;
     if (lod < 0) return;
-    if (!chunk.meshes[lod].length) {
-      for (let v = 0; v < VARIANTS; v++) {
-        const attr = chunk.attrs[v];
-        if (!attr) continue;
-        const mesh = new THREE.InstancedMesh(this.geoms[lod][v], lod === 1 ? this.midMaterial : this.farMaterials[v], attr.count);
-        mesh.instanceMatrix = attr;
-        mesh.instanceColor = chunk.tints[v];
-        mesh.receiveShadow = true;
-        mesh.customDepthMaterial = this.material.userData.depth;
-        mesh.boundingSphere = chunk.sphere;
-        mesh.matrixAutoUpdate = false;
-        this.group.add(mesh);
-        chunk.meshes[lod].push(mesh);
-      }
-    }
+    this.ensureMeshes(chunk, lod);
     for (const mesh of chunk.meshes[lod]) mesh.visible = true;
     this.applyShadow(chunk);
   }
@@ -653,14 +661,26 @@ export class SunflowerField {
 
   // For a small picture of the field (a wing mirror): middle-distance plants throughout.
   // plain(true) before it is drawn, plain(false) after.
+  // (And beyond MIRROR_MID metres the far cards stand in for the middle-distance plants: the picture is 176 by 288 pixels, and
+  // drew them all, some 400,000 triangles of the million it took.)
   plain(on) {
     if (on) {
-      for (const chunk of this.chunks.values())
+      for (const chunk of this.chunks.values()) {
         if (chunk.near) for (const q of chunk.near) if (q) for (const mesh of q) if (mesh.visible) this.stowed.push(mesh);
+        if (chunk.lod === 1 && chunk.far >= MIRROR_MID) {
+          this.ensureMeshes(chunk, 2);
+          for (const mesh of chunk.meshes[1]) if (mesh.visible) this.swapped.push(mesh);
+          for (const mesh of chunk.meshes[2]) if (!mesh.visible) this.carded.push(mesh);
+        }
+      }
       for (const mesh of this.stowed) mesh.visible = false;
+      for (const mesh of this.swapped) mesh.visible = false;
+      for (const mesh of this.carded) mesh.visible = true;
     } else {
       for (const mesh of this.stowed) mesh.visible = true;
-      this.stowed.length = 0;
+      for (const mesh of this.swapped) mesh.visible = true;
+      for (const mesh of this.carded) mesh.visible = false;
+      this.stowed.length = this.swapped.length = this.carded.length = 0;
     }
     lodUniforms.uLod.value.x = on || !this.close ? -1e3 : this.band[0];
   }
