@@ -1076,6 +1076,18 @@ export async function renderOffline({ seconds = 10, sampleRate = 44100, seed = 1
 // evaluated twice (hot reload): the handle lives on globalThis, not in module scope.
 const KEY = Symbol.for('sunflower.audio');
 
+// The first audio context of a page takes the browser some 200 ms to make, since it has to open the sound
+// device, and that stalled the picture at the tap that begins the drive; the next takes 3-5 ms. So one is
+// made and let go of as the page loads, and the real one at the tap finds the device open. (Browsers log a
+// note about a context made before a tap, since it cannot sound yet; this one is never to.)
+export function warmAudio() {
+  const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
+  if (!AC || globalThis[KEY]) return;
+  try {
+    new AC().close().catch(() => {});
+  } catch {}
+}
+
 // opts.sources: which synthesised voices to run (default all); main.js leaves out the ones
 // that have a field recording.
 export function startAudio(opts = {}) {

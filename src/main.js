@@ -9,7 +9,7 @@ import { buildTrees } from './trees.js';
 import { buildVerge } from './verge.js';
 import { buildTractor } from './tractor.js';
 import { makeTrample } from './trample.js';
-import { startAudio, SOURCES } from './audio.js';
+import { startAudio, warmAudio, SOURCES } from './audio.js';
 import { createFieldSound, REPLACED } from './fieldsound.js';
 import { createEngineSound } from './enginesound.js';
 import { createTouchControls } from './touch.js';
@@ -32,6 +32,7 @@ import { buildNightSky } from './nightsky.js';
 import { createAlphabet } from './alphabet.js';
 import { createTracing, STROKES } from './tracing.js';
 
+warmAudio(); // (the sound device is opened while the rest loads: see audio.js)
 const params = new URLSearchParams(location.search);
 // Phones get a lighter scene; desktops the full one. ?q= overrides.
 const coarse = matchMedia('(pointer: coarse)').matches;
