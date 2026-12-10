@@ -75,8 +75,9 @@ function cabLight(x, y, z, nx, ny, nz) {
   return 0.3 + 0.7 * Math.pow(open / CAB_RAYS.length, 0.8); // (never black: the cab's own surfaces light one another)
 }
 // A box's face is one flat quad, which can carry no more than a slope from corner to corner: so what stands in the cab is
-// cut finer first, and the shade can fall off across it.
-const finer = new TessellateModifier(0.15, 4);
+// cut finer first, and the shade can fall off across it. Cut at 0.4 m: at 0.15 it cost the tractor 21,000 triangles more and was not
+// to be told from this (43 dB or more between the two pictures, on the cab's own parts); with no cutting the dash is 34 dB off.
+const finer = new TessellateModifier(0.4, 4);
 
 // ---------------------------------------------------------------- noise
 
