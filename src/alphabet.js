@@ -190,6 +190,9 @@ const SPEECH = -21, UNDER = 0.5;
 // How much of the tractor is let through (1 is the engine as it was recorded). Driving, it took the whole of the hearing and a
 // letter could not be made out over it: so it is kept under the lesson always, lower while a card is up, and nearly gone while a voice speaks.
 const ENGINE = { driving: 0.5, card: 0.28, spoken: 0.08 };
+// ...and below 90 Hz (the engine's firing note and its body, which a voice does not need and a speaker can give), where it is turned down far less
+// (the tractor's bus is split there: audio.js). The same three states.
+const BASS = { driving: 1.4, card: 1.1, spoken: 0.8 };
 const pickFrom = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 
@@ -253,21 +256,24 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const wordId = (word) => `w-${word.toLowerCase()}`;
   // under: how much of the tractor is let through just now, a voice apart. Set once a frame (update); sent only when it changes.
   // (spokenUntil: a voice is speaking till then, and the change waits for it to finish)
-  let under = -1, spokenUntil = 0, speaking = null;
-  const keepUnder = (level) => {
+  let under = null, spokenUntil = 0, speaking = null;
+  // state: 'driving', 'card' or 'spoken': how far the tractor is turned down, in each of its two bands
+  const keepUnder = (state) => {
     const audio = getAudio();
-    if (!audio || level === under) return;
-    under = level;
-    const t = audio.ctx.currentTime, g = audio.soundscape.tractor.gain;
-    g.cancelScheduledValues(t);
-    if (t < spokenUntil) { g.setTargetAtTime(ENGINE.spoken, t, 0.03); g.setTargetAtTime(level, spokenUntil, 0.3); }
-    else g.setTargetAtTime(level, t, 0.25);
+    if (!audio || state === under) return;
+    under = state;
+    const t = audio.ctx.currentTime, { tractorMid, tractorBass } = audio.soundscape;
+    for (const [g, table] of [[tractorMid.gain, ENGINE], [tractorBass.gain, BASS]]) {
+      g.cancelScheduledValues(t);
+      if (t < spokenUntil) { g.setTargetAtTime(table.spoken, t, 0.03); g.setTargetAtTime(table[state], spokenUntil, 0.3); }
+      else g.setTargetAtTime(table[state], t, 0.25);
+    }
   };
   // (after: seconds to wait first, so that it does not speak over the pencil)
   function say(what, after = 0) {
     const audio = getAudio(), clip = clipOf.get(what), id = what;
     if (!audio || !clip) return;
-    const { ctx } = audio, { speech, under: rest, tractor } = audio.soundscape;
+    const { ctx } = audio, { speech, under: rest, tractorMid, tractorBass } = audio.soundscape;
     if (!buffers.has(id)) buffers.set(id, fetch(`${import.meta.env.BASE_URL}sounds/abc/${clip.file}`).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(`HTTP ${r.status}`)))).then((b) => ctx.decodeAudioData(b)));
     buffers.get(id).then((buffer) => {
       if (ctx.state !== 'running') return;
@@ -286,7 +292,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       src.onended = () => { if (speaking?.src === src) speaking = null; };
       // the engine all but goes while it is said, and comes back after to where the card has it; the rest steps back a little
       spokenUntil = t + buffer.duration + 0.1;
-      for (const [p, down, back] of [[tractor.gain, ENGINE.spoken, under < 0 ? ENGINE.card : under], [rest.gain, UNDER, 1]]) {
+      for (const [p, down, back] of [[tractorMid.gain, ENGINE.spoken, ENGINE[under || 'card']], [tractorBass.gain, BASS.spoken, BASS[under || 'card']], [rest.gain, UNDER, 1]]) {
         p.cancelScheduledValues(t);
         p.setTargetAtTime(down, t - 0.04, 0.03);
         p.setTargetAtTime(back, spokenUntil, 0.3);
@@ -486,7 +492,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   function update(dt, state, still) {
     if (still) { if (shown) show(false); showStrip(false); return; }
     showStrip(true);
-    keepUnder(at ? ENGINE.card : ENGINE.driving);
+    keepUnder(at ? 'card' : 'driving');
     if (at && !shown) show(true); // back from a pause: the card that was up is up again
     gone += Math.abs(state.speed) * dt;
     // the letter on the card is lit, and the letters are drawn again when one has been met or has grown surer

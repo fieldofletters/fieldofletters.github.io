@@ -639,7 +639,15 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   // is made louder than it was, so the limiter leans no harder on the birds than before.
   const NEAR = 9; // metres: the chase camera's own distance
   const hearLP = F('lowpass', 16000, 0.5), hearGain = G(1);
-  chain(duck, hearLP, hearGain, master);
+  // The bus is split at 90 Hz. Above it is what a lesson has to be heard over, and `mid` is what alphabet.js turns down. Below it are the engine's
+  // firing note and its deep body (it fires 27 to 40 times a second), which a voice does not need and a speaker can give: `bass` is turned down far less,
+  // so the tractor keeps its weight under a lesson. Turned down with the rest, it was 36 dB under full scale while the mids stood at 29. The bass goes
+  // round the limiter, as the voices do (through it, each firing was pressed flat and the birds pumped by it), after a high-pass at 25 Hz that takes off
+  // what no speaker plays. Two filters in a row at each side, each a second-order Butterworth (Q in dB for these types), so that the two sides meet flat.
+  const SPLIT = 90, BUTTER = -3.0103;
+  const mid = G(1), bass = G(1), hearBass = G(1), bassOut = G(1);
+  chain(duck, F('highpass', SPLIT, BUTTER), F('highpass', SPLIT, BUTTER), mid, hearLP, hearGain, master);
+  chain(duck, F('lowpass', SPLIT, BUTTER), F('lowpass', SPLIT, BUTTER), F('highpass', 25, BUTTER), bass, hearBass, bassOut, clip);
   // The small sounds (hot metal ticking as it cools, fuel going in) are what is listened for with
   // the engine off, as often as not from the seat: they fade with distance but keep their top in the cab.
   const fine = G(1);
@@ -650,7 +658,9 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     if (as === heardAs) return; // (asked every frame: sent only when the camera has moved)
     heardAs = as;
     const t = at ?? ctx.currentTime, k = NEAR / d;
-    hearGain.gain.setTargetAtTime(cab ? CAB.level : Math.max(0.22, Math.pow(k, 0.7)), t, 0.15);
+    const level = cab ? CAB.level : Math.max(0.22, Math.pow(k, 0.7));
+    hearGain.gain.setTargetAtTime(level, t, 0.15);
+    hearBass.gain.setTargetAtTime(level, t, 0.15); // (heard from as far off, and from the cab, alike)
     hearLP.frequency.setTargetAtTime(cab ? CAB.top : 16000 * Math.pow(k, 0.6), t, 0.15);
   };
   const CAB = { level: 0.85, top: 1400 }; // in the cab: how loud beside the chase view, and the lowpass in Hz
@@ -1052,7 +1062,7 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
   };
 
   return {
-    ctx, master, under, speech, tractor: duck, output: clip, limiter, voices, log, stats,
+    ctx, master, under, speech, tractor: duck, tractorMid: mid, tractorBass: bass, bassOut, output: clip, limiter, voices, log, stats,
     setWind, setEngine, setCrop, setTyres, setListener, setFuelling, thud, setTimeOfDay, chime, scheduleUntil, tick,
     get timeOfDay() { return tod; },
   };
@@ -1137,7 +1147,7 @@ export function startAudio(opts = {}) {
       paused = p;
       const t = ctx.currentTime;
       // (what is being said goes round the master, so it is faded with it)
-      const fade = (to, tc) => [s.master.gain, s.speech.gain].forEach((g) => { hold(g, t); g.setTargetAtTime(to, t, tc); });
+      const fade = (to, tc) => [s.master.gain, s.speech.gain, s.bassOut.gain].forEach((g) => { hold(g, t); g.setTargetAtTime(to, t, tc); });
       if (p) {
         fade(0, 0.06);
         setTimeout(() => {
