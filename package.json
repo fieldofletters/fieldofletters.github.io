@@ -13,16 +13,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/letterfarm/letterfarm.github.io.git"
+    "url": "git+https://github.com/fieldofletters/fieldofletters.github.io.git"
   },
   "keywords": ["ukrainian", "alphabet", "language-learning", "game", "three.js"],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/letterfarm/letterfarm.github.io/issues"
+    "url": "https://github.com/fieldofletters/fieldofletters.github.io/issues"
   },
-  "homepage": "https://letterfarm.github.io/",
+  "homepage": "https://fieldofletters.github.io/",
   "dependencies": {
     "three": "^0.187.0"
   },

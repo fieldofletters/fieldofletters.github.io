@@ -17,5 +17,5 @@ const fetchGroundEarly = () => ({
   },
 });
 
-// Relative asset paths, so the build works from any folder of a site (a project page such as user.github.io/letterfarm/, or the root of letterfarm.github.io).
+// Relative asset paths, so the build works from any folder of a site (a project page such as user.github.io/field-of-letters/, or the root of letterfarm.github.io).
 export default defineConfig({ base: './', plugins: [fetchGroundEarly()] });
