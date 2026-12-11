@@ -1,6 +1,6 @@
 # Field of Letters
 
-**Play: https://letterfarm.github.io/**
+**Play: https://fieldofletters.github.io/**
 
 Field of Letters teaches English speakers the Ukrainian alphabet, one letter at a time, from the seat of a slow tractor. You drive a sunflower field in Prykarpattia, Ivano-Frankivsk Oblast, western Ukraine, on a late-July morning; every so often a letter comes up, is said aloud, and comes back to be asked for at growing intervals. The strip of 33 letters stays up, and it lights as each becomes sure.
 
