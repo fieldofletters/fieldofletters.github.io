@@ -10,11 +10,11 @@
     <link rel="manifest" href="manifest.webmanifest" />
     <link rel="apple-touch-icon" href="icon-180.png" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Letterfarm" />
-    <title>Letterfarm · learn the Ukrainian alphabet</title>
+    <meta name="apple-mobile-web-app-title" content="Field of Letters" />
+    <title>Field of Letters · learn the Ukrainian alphabet</title>
     <meta name="description" content="Learn the Ukrainian alphabet on a slow tractor drive through a sunflower field. Each letter is shown, said aloud and asked for again at growing intervals." />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Letterfarm" />
+    <meta property="og:title" content="Field of Letters" />
     <meta property="og:description" content="Learn the Ukrainian alphabet on a slow tractor drive through a sunflower field. Each letter is shown, said aloud and asked for again at growing intervals." />
     <meta property="og:url" content="https://letterfarm.github.io/" />
     <style>
@@ -71,8 +71,12 @@
       #gate .tools .done .ok { display: inline; }
       #gate .place i { font-style: normal; }
       #gate .title { position: absolute; left: 0; right: 0; top: calc(var(--bar) + 13vh); padding: 0 1rem; text-shadow: 0 0 2.2rem rgba(5, 12, 30, 0.55), 0 1px 3px rgba(5, 12, 30, 0.35); }
-      #gate h1 { margin: 0; font-weight: normal; text-transform: uppercase; font-size: clamp(1.5rem, min(6.4vw, 13vh), 5.2rem); line-height: 1.1;
-        letter-spacing: 0.26em; padding-left: 0.26em; animation: title 4.5s cubic-bezier(0.2, 0.6, 0.2, 1) 1.4s both; }
+      /* the title is set as the poster of an old film is: capitals of a flared roman, warm white, a glow of low sun about them, the small "of" between */
+      #gate h1 { margin: 0; font: normal 400 clamp(1.4rem, min(4.9vw, 11vh), 4.6rem) / 1.1 Optima, Candara, "Palatino Linotype", Palatino, "URW Palladio L", Georgia, serif; text-transform: uppercase;
+        letter-spacing: 0.16em; padding-left: 0.16em; color: #fff3d4; white-space: nowrap;
+        text-shadow: 0 0 1.4rem rgba(255, 196, 84, 0.55), 0 0 0.35rem rgba(255, 214, 140, 0.45), 0 1px 3px rgba(40, 24, 4, 0.5);
+        animation: title 4.5s cubic-bezier(0.2, 0.6, 0.2, 1) 1.4s both; }
+      #gate h1 .of { font-size: 0.5em; font-style: italic; text-transform: lowercase; letter-spacing: 0.1em; margin: 0 0.15em; vertical-align: 0.38em; opacity: 0.9; }
       #gate .lede { margin: 0.9em 0 0; font-size: clamp(0.85rem, 2.3vmin, 1.15rem); font-style: italic; letter-spacing: 0.04em; opacity: 0.92; animation: fadein 3s ease 3.4s both; }
       /* how far the alphabet has come, under the title: every letter in its order, faint until it is met, sunflower yellow once it is sure
          (on a dark ground of its own, as the controls are: faint letters straight over the flowers could not be read) */
@@ -100,7 +104,7 @@
     <div id="gate">
       <div class="bar top"><span class="place">Carpathian foothills<i> · Ukraine</i></span><span class="clock"><span class="date">20 July</span><span id="when"></span></span></div>
       <div class="title">
-        <h1>Letterfarm</h1>
+        <h1>Field <span class="of">of</span> Letters</h1>
         <p class="lede">Learn the Ukrainian alphabet on a slow tractor drive through sunflower country.</p>
         <p class="abc" id="abc" lang="uk" role="img" hidden></p>
       </div>
