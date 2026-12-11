@@ -1,7 +1,7 @@
 {
-  "name": "Соняшники",
-  "short_name": "Соняшники",
-  "description": "A slow drive through sunflower country.",
+  "name": "Letterfarm",
+  "short_name": "Letterfarm",
+  "description": "Learn the Ukrainian alphabet on a slow tractor drive through sunflower country.",
   "lang": "en",
   "start_url": ".",
   "scope": ".",
