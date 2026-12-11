@@ -11,7 +11,9 @@ const browser = await chromium.launch({ channel: 'chrome', headless: true, args:
 const page = await browser.newPage({ viewport: { width: 960, height: 540 } });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
-page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+const said = []; // (kept for a failure's report only: a driver's warnings are not errors)
+page.on('console', (m) => (m.type() === 'error' ? errors : said).push(m.text()));
+page.on('requestfailed', (r) => errors.push(`request failed: ${r.url()}`));
 let failed = null;
 try {
   await page.goto(url);
@@ -29,7 +31,7 @@ try {
   if (state.lost) failed = 'the WebGL context was lost';
   else console.log(`ok: ${state.drawn - before} frames in ${((Date.now() - t0) / 1000).toFixed(1)} s, tractor at ${state.speed.toFixed(1)} m/s`);
 } catch (e) {
-  failed = String(e);
+  failed = String(e) + (errors.length || said.length ? `\n  what the page said:\n  ${[...errors, ...said].slice(0, 12).join('\n  ')}` : '');
 }
 if (!failed && errors.length) failed = `errors on the page:\n  ${errors.join('\n  ')}`;
 await Promise.race([browser.close(), new Promise((r) => setTimeout(r, 5000))]);
