@@ -204,7 +204,7 @@ const pickFrom = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((p) => p[1]);
 
 // traced(letter): true for a letter that is learnt by mowing it (tracing.js) and so is not brought by card.
-export function createAlphabet({ store, getAudio, traced = () => false }) {
+export function createAlphabet({ store, getAudio, traced = () => false, gated = false }) {
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -459,6 +459,10 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   // ---- the pages turning
   // at: the card now up. gone: metres driven since it came (or, with none up, since the last went).
   let gone = GAP - FIRST, held = 0, shown = false, lastAsked = null, lastPractice = false;
+  // With `gated`, a new letter is not brought by the road but gone to: places.js calls arrive(n) at a place, and n letters (and the words
+  // they make readable) follow one on another, a few metres apart; between places only what is known is asked.
+  let credit = 0, lesson = false;
+  const gap = () => (lesson ? 8 : GAP), stay = () => (lesson ? 8 : STAY);
   const show = (on) => { shown = on; card.classList.toggle('on', on); };
   const open = (item) => {
     at = item;
@@ -475,7 +479,21 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     show(false);
   };
   // What comes next: what is due; else something new, if there is room for it; else practice.
+  const bring = (item) => {
+    next++;
+    if (item.kind === 'letter') credit--;
+    else if (!seenWords.includes(item.word)) seenWords.push(item.word);
+    save();
+    // (the lesson ends with the last thing it brought: the letters it came for, and the words that follow them)
+    if (credit <= 0 && SEQUENCE[next]?.kind !== 'word') lesson = false;
+    return item;
+  };
   const following = () => {
+    if (lesson) {
+      const item = SEQUENCE[next];
+      if (item && (item.kind === 'word' || credit > 0)) return bring(item);
+      lesson = false;
+    }
     const d = due();
     // (not the letter just asked, if another is due: one that keeps being missed should not be all there is)
     if (d.length) { const q = askLetter((lastAsked = d.find((l) => l !== lastAsked) || d[0])); if (q) return { kind: 'ask', q }; }
@@ -485,7 +503,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     lastPractice = false;
     if (item && item.kind === 'letter' && traced(item.letter)) {
       // this one is waiting in the meadow to be mown: nothing new comes by card until it is, only practice
-    } else if (item && (item.kind === 'word' || learning() < LOAD || met().length < 3)) {
+    } else if (item && (item.kind === 'word' || (!gated && (learning() < LOAD || met().length < 3)))) {
       next++;
       if (item.kind === 'word' && !seenWords.includes(item.word)) seenWords.push(item.word);
       save();
@@ -510,9 +528,9 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     const lit = at && (at.kind === 'letter' ? at.letter : at.kind === 'ask' ? at.q.letter : null);
     if (dirty || (lit ? lit.id : null) !== litId) { litId = lit ? lit.id : null; dirty = false; paintStrip(); }
     // the bar: full while a card is up; empty while nothing can come (the next letter is one to be mown, and there are not yet three met to ask about)
-    fill(at ? 1 : pending() && met().length < 3 ? 0 : gone / GAP);
+    fill(at ? 1 : pending() && met().length < 3 ? 0 : gone / gap());
     if (!at) {
-      if (gone >= GAP) { const item = following(); if (item) open(item); else gone = 0; }
+      if (gone >= gap()) { const item = following(); if (item) open(item); else gone = 0; }
       return;
     }
     held += dt;
@@ -528,7 +546,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       return;
     }
     if (at.kind === 'word' && held >= UNVEIL) unveil();
-    if (gone >= STAY && held >= HOLD) close();
+    if (gone >= stay() && held >= HOLD) close();
   }
 
   // 1, 2, 3 answer a question; R says the letter again. Returns true if the key was taken.
@@ -573,5 +591,14 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   const words = () => WORDS.filter((w) => seenWords.includes(w[1])).map(([, word, picture]) => ({ word, picture }));
   // (skip: for trying it out from the console, the next card at once)
   paintStrip();
-  return { overview, markup, words, say, streak, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  // At a place: n new letters are earned, and the first is shown now, whatever was on the card.
+  const arrive = (n) => {
+    credit = n;
+    lesson = true;
+    at = question = null;
+    const item = following();
+    if (item) open(item); else show(false);
+  };
+  const taught = () => TAUGHT.filter((l) => known[l.id]).length;
+  return { arrive, taught, get lessoning() { return lesson; }, overview, markup, words, say, streak, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }
