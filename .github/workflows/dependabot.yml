@@ -1,9 +1,10 @@
-name: Merge minor and patch updates
+name: Merge dependency updates
 
 # A Dependabot pull request that only makes minor or patch updates is set to merge by itself.
 # GitHub then waits for the required check (Check) and merges, or leaves it open if that fails.
 # three.js is the exception: its every release is numbered as a minor one and may break things,
-# so only its patch updates go through unattended.
+# so only its patch updates go through unattended. A security fix (it carries an advisory) merges whatever its
+# size, as soon as the check passes: that is what keeps the site patched without anyone watching.
 on: pull_request
 
 permissions:
@@ -14,10 +15,14 @@ jobs:
   automerge:
     if: github.event.pull_request.user.login == 'dependabot[bot]'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
-      - uses: dependabot/fetch-metadata@v2
+      - uses: dependabot/fetch-metadata@21025c705c08248db411dc16f3619e6b5f9ea21a # v2
         id: meta
+        with:
+          alert-lookup: true
       - if: >-
+          steps.meta.outputs.ghsa-id != '' ||
           steps.meta.outputs.update-type == 'version-update:semver-patch' ||
           (steps.meta.outputs.update-type == 'version-update:semver-minor' &&
           !contains(steps.meta.outputs.dependency-names, 'three'))
