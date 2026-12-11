@@ -24,7 +24,7 @@
 //                            and once a letter is past its first step it is asked by its sound (hear
 //                            it, pick it) where there is a recording, and words are asked by their
 //                            picture: letter to sound and word to meaning, with no Latin in between.
-//   try first                a word comes up bare; its Latin letters and picture follow a few seconds
+//   try first                a word comes up bare; its Latin letters and its English follow a few seconds
 //                            later, so it is read before it is told.
 //   made, not only picked    a word already read is also asked for the other way: its picture is shown
 //                            and it is spelt from loose letters, one at a time. Making a word is
@@ -46,16 +46,16 @@ import clips from './data/letters.json';
 // as at the start of a word). trap: the Latin letter it is mistaken for.
 const L = (id, uk, lat, group, trap = '') => ({ id, uk, lat, group, trap });
 export const LETTERS = [
-  L('a', 'Аа', 'a', 'same'), L('o', 'Оо', 'o', 'same'), L('k', 'Кк', 'k', 'same'), L('m', 'Мм', 'm', 'same'), L('t', 'Тт', 't', 'same'),
-  L('e', 'Ее', 'e', 'same'), L('i', 'Іі', 'i', 'same'),
-  L('v', 'Вв', 'v', 'false', 'b'), L('n', 'Нн', 'n', 'false', 'h'), L('r', 'Рр', 'r', 'false', 'p'),
-  L('s', 'Сс', 's', 'false', 'c'), L('u', 'Уу', 'u', 'false', 'y'), L('kh', 'Хх', 'kh', 'false', 'x'),
+  L('kh', 'Хх', 'kh', 'false', 'x'), L('r', 'Рр', 'r', 'false', 'p'), L('s', 'Сс', 's', 'false', 'c'),
+  L('v', 'Вв', 'v', 'false', 'b'), L('n', 'Нн', 'n', 'false', 'h'), L('u', 'Уу', 'u', 'false', 'y'),
   L('b', 'Бб', 'b', 'shape'), L('d', 'Дд', 'd', 'shape'), L('h', 'Гг', 'h', 'shape', 'r'), L('g', 'Ґґ', 'g', 'shape', 'r'),
   L('z', 'Зз', 'z', 'shape', '3'), L('l', 'Лл', 'l', 'shape'), L('p', 'Пп', 'p', 'shape', 'n'), L('f', 'Фф', 'f', 'shape'),
   L('y', 'Ии', 'y', 'shape', 'n'), L('j', 'Йй', 'y', 'shape', 'n'),
   L('zh', 'Жж', 'zh', 'sound'), L('sh', 'Шш', 'sh', 'sound', 'w'), L('ch', 'Чч', 'ch', 'sound', '4'), L('shch', 'Щщ', 'shch', 'sound', 'w'), L('ts', 'Цц', 'ts', 'sound', 'u'),
   L('ya', 'Яя', 'ya', 'sound', 'r'), L('yu', 'Юю', 'yu', 'sound'), L('ye', 'Єє', 'ye', 'sound', 'e'), L('yi', 'Її', 'yi', 'sound', 'i'),
   L('soft', 'Ьь', 'ʼ', 'sound', 'b'), // the soft sign: no sound of its own, it softens the letter before it
+  L('a', 'Аа', 'a', 'same'), L('o', 'Оо', 'o', 'same'), L('k', 'Кк', 'k', 'same'), L('m', 'Мм', 'm', 'same'), L('t', 'Тт', 't', 'same'),
+  L('e', 'Ее', 'e', 'same'), L('i', 'Іі', 'i', 'same'),
 ];
 const byUpper = new Map(LETTERS.map((l) => [l.uk[0], l]));
 const bySmall = new Map(LETTERS.map((l) => [l.uk[1], l]));
@@ -64,24 +64,31 @@ const bySmall = new Map(LETTERS.map((l) => [l.uk[1], l]));
 // Where one can be, it is something that is in this field (the poppy in the verge, the tractor,
 // the stork, the hare), and the last of them is the name the game opens with.
 const WORDS = [
-  ['t', 'мак', '🌺'], ['t', 'так', '✅'], ['i', 'кіт', '🐈'],
-  ['r', 'вітер', '🌬️'], ['r', 'трактор', '🚜'], ['r', 'ранок', '🌅'],
-  ['kh', 'сова', '🦉'], ['kh', 'хмара', '☁️'], ['kh', 'трава', '🌿'],
-  ['g', 'небо', '🌤️'], ['g', 'дорога', '🛣️'], ['g', 'гора', '⛰️'],
-  ['f', 'поле', '🌾'], ['f', 'лелека', '🦢'],
-  ['j', 'коник', '🦗'], ['j', 'гай', '🌳'],
-  ['ts', 'жаба', '🐸'], ['ts', 'жайворонок', '🐦'], ['ts', 'сонце', '🌞'],
-  ['soft', 'заєць', '🐇'], ['soft', 'перепілка', '🐤'], ['soft', 'Україна', '🇺🇦'], ['soft', 'соняшник', '🌻'], ['soft', 'соняшники', '🌻'],
+  ['t', 'мак', 'poppy'], ['t', 'так', 'yes'], ['i', 'кіт', 'cat'],
+  ['r', 'вітер', 'wind'], ['r', 'трактор', 'tractor'], ['r', 'ранок', 'morning'],
+  ['kh', 'сова', 'owl'], ['kh', 'хмара', 'cloud'], ['kh', 'трава', 'grass'],
+  ['g', 'небо', 'sky'], ['g', 'дорога', 'road'], ['g', 'гора', 'mountain'],
+  ['f', 'поле', 'field'], ['f', 'лелека', 'stork'],
+  ['j', 'коник', 'grasshopper'], ['j', 'гай', 'grove'],
+  ['ts', 'жаба', 'frog'], ['ts', 'жайворонок', 'skylark'], ['ts', 'сонце', 'sun'],
+  ['soft', 'заєць', 'hare'], ['soft', 'перепілка', 'quail'], ['soft', 'Україна', 'Ukraine'], ['soft', 'соняшник', 'sunflower'], ['soft', 'соняшники', 'sunflowers'],
 ];
 
 // The order the cards come in: each letter, and after it the words it completes.
-const SEQUENCE = LETTERS.flatMap((letter) => [{ kind: 'letter', letter }, ...WORDS.filter((w) => w[0] === letter.id).map((w) => ({ kind: 'word', word: w[1], picture: w[2] }))]);
+// The cards, in order: a letter, then the words that letter has made readable. The letters that look and sound as in English
+// ('same') are not taught: a learner who reads English has them (they begin as met, and are asked for once a day). A word comes
+// as soon as the last of its letters has been taught; the few made only of letters already known are spread over the first cards.
+const TAUGHT = LETTERS.filter((l) => l.group !== 'same');
+const lastOf = (word) => Math.max(-1, ...[...word].map((ch) => TAUGHT.indexOf(byUpper.get(ch.toUpperCase()))));
+const FREE = WORDS.filter((w) => lastOf(w[1]) < 0);
+const placeOf = (w) => (lastOf(w[1]) < 0 ? 2 + FREE.indexOf(w) : lastOf(w[1]));
+const SEQUENCE = TAUGHT.flatMap((letter, at) => [{ kind: 'letter', letter }, ...WORDS.filter((w) => placeOf(w) === at).map((w) => ({ kind: 'word', word: w[1], picture: w[2] }))]);
 const FIRST = 25; // metres driven before the first card of a visit
 const GAP = 45; // metres driven between one card going and the next coming
 const STAY = 30; // metres a card stays up for, and never less than HOLD seconds
 const HOLD = 6;
 const SOON = 20; // metres to the next card after a question got right
-const UNVEIL = 3.5; // seconds a word stands bare before its Latin letters and picture
+const UNVEIL = 3.5; // seconds a word stands bare before its Latin letters and its English
 // Seconds until a letter is asked again, by how many times running it has been got right.
 const STEPS = [40, 180, 900, 86400, 3 * 86400, 7 * 86400, 16 * 86400, 35 * 86400];
 const LOAD = 4; // letters still at their first two steps, at which no new letter is brought
@@ -102,7 +109,7 @@ const CSS = `
 .sf-abc .trap { margin-top: 0.25rem; font: italic 1.7rem/1.1 Georgia, serif; color: #a2371f; }
 .sf-abc .trap s { text-decoration-thickness: 0.06em; text-decoration-color: rgba(162, 55, 31, 0.75); }
 .sf-abc .trap::before { content: '≠ '; font-style: normal; opacity: 0.6; }
-.sf-abc .picture { font-size: 2.6rem; line-height: 1.1; }
+.sf-abc .picture { font: italic 1.55rem/1.2 Georgia, 'Times New Roman', serif; letter-spacing: 0.02em; }
 .sf-abc table { margin: 0.3rem auto 0; border-collapse: collapse; }
 .sf-abc td { padding: 0 0.22rem; text-align: center; }
 .sf-abc tr.w td { font: 700 2rem/1.15 "Helvetica Neue", Arial, sans-serif; }
@@ -147,14 +154,14 @@ const CSS = `
 .sf-abc button.used { visibility: hidden; }
 .sf-abc .days { position: absolute; left: 0.6rem; top: 0.45rem; font: 600 0.8rem/1 ui-rounded, system-ui, sans-serif; opacity: 0.75; }
 .sf-abc .ask.word { font-size: 2.6rem; letter-spacing: 0.04em; }
-.sf-abc .pic { font-size: 1.9rem; line-height: 1; }
+.sf-abc .pic { font: italic 1.15rem/1.2 Georgia, 'Times New Roman', serif; }
 @media (pointer: coarse) { .sf-abc kbd { display: none; } .sf-abc { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); padding: 0.6rem 1rem; } .sf-abc .uk, .sf-abc .ask { font-size: 3.2rem; } }
 /* a phone held sideways: the left thumb is driving, so the card goes under the right one, in the sky beside the pause,
    clear of the tractor, the road and the part of the screen the stick answers to (touch.js: the left 45%)
    (and it is drawn smaller on a smaller phone, --card from main.js, so that the longest word and nine loose letters still fit beside the stick:
    its place and its greatest width are divided by that, to stay where they are on the glass) */
 @media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); max-width: calc((55vw - 6rem) / var(--card, 1)); }
-  .sf-abc .picture { font-size: 2rem; } .sf-abc .tiles { gap: 0.3rem; } }
+  .sf-abc .picture { font-size: 1.3rem; } .sf-abc .tiles { gap: 0.3rem; } }
 /* The letters, always up: every letter of the alphabet in its order, dim until it is met, lit once it is, yellow once it is sure, and the one on the
    card now brightest. A thin line along its foot fills from the left as the metres are driven toward the next card, so that it can be seen that it is
    the driving that brings it (full while a card is up; empty, and filling again, when it goes). It stands where each screen is free: at a desk,
@@ -224,8 +231,12 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   // (and `next`: how far along SEQUENCE the cards have come)
   let known = {};
   try { known = JSON.parse(store.get('sf-abc') || '{}') || {}; } catch { known = {}; }
-  let next = Math.min(SEQUENCE.length, Math.max(0, known.next | 0));
   const seenWords = Array.isArray(known.words) ? known.words.filter((w) => WORDS.some((x) => x[1] === w)) : [];
+  // the letters that are English already begin as known well, and come back for a day later, not a quarter of an hour
+  for (const l of LETTERS) if (l.group === 'same' && !known[l.id]) known[l.id] = { box: SURE, due: Date.now() / 1000 + STEPS[SURE] };
+  // (how far the cards have come is read from what is known, so that progress made in an older order is not lost)
+  let next = SEQUENCE.findIndex((item) => (item.kind === 'letter' ? !known[item.letter.id] : !seenWords.includes(item.word)));
+  if (next < 0) next = SEQUENCE.length;
   // the days in a row on which something was answered: { last: 'YYYY-MM-DD', run }
   const days = known.days && typeof known.days.run === 'number' ? known.days : { last: '', run: 0 };
   delete known.next;
@@ -305,7 +316,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   let at = null, question = null, answered = 0;
   const speakerButton = (id) => `<button class="say" data-say="${id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>`;
   const share = (n) => `${Math.round((n / LETTERS.length) * 100)}%`;
-  const progress = () => `${streak() > 1 ? `<div class="days" role="img" aria-label="${streak()} days in a row">🌻 ${streak()}</div>` : ''}<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
+  const progress = () => `${streak() > 1 ? `<div class="days" role="img" aria-label="${streak()} days in a row">${streak()} days</div>` : ''}<div class="count" role="img" aria-label="${met().length} of ${LETTERS.length} letters met, ${met().filter((l) => box(l) >= SURE).length} sure"><i style="--p:${share(met().length)}"></i><i class="sure" style="--p:${share(met().filter((l) => box(l) >= SURE).length)}"></i></div>`;
   const showLetter = (letter) => {
     const first = !known[letter.id];
     // (a letter that looks and sounds as in Latin starts a step on: there is less of it to learn)
@@ -319,7 +330,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
       const l = bySmall.get(ch) || byUpper.get(ch);
       return { ch, lat: l && box(l) < SURE ? l.lat : '', fresh: l && box(l) < 2 && l.group !== 'same' };
     });
-    card.innerHTML = `<div class="picture${bare ? ' veil' : ''}" aria-hidden="true">${item.picture}</div><table><tr class="w">${cells.map((c) => `<td class="${c.fresh ? 'new' : ''}">${c.ch}</td>`).join('')}</tr><tr class="l${bare ? ' veil' : ''}" lang="en">${cells.map((c) => `<td>${c.lat || '&nbsp;'}</td>`).join('')}</tr></table>${progress()}`;
+    card.innerHTML = `<div class="picture${bare ? ' veil' : ''}" lang="en">${item.picture}</div><table><tr class="w">${cells.map((c) => `<td class="${c.fresh ? 'new' : ''}">${c.ch}</td>`).join('')}</tr><tr class="l${bare ? ' veil' : ''}" lang="en">${cells.map((c) => `<td>${c.lat || '&nbsp;'}</td>`).join('')}</tr></table>${progress()}`;
   };
   // (and it is said as it is unveiled: read first, then heard)
   const unveil = () => {
@@ -348,15 +359,15 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
     }
     return { letter, hear, options };
   };
-  // About a word already read: which of three pictures is it? (Word to meaning, and no Latin anywhere.)
+  // About a word already read: which of three English words is it? (Word to meaning, and no Latin anywhere.)
   const askWord = () => {
     const seen = WORDS.filter((w) => seenWords.includes(w[1]));
     const [, word, picture] = pickFrom(seen);
     const others = [...new Set(shuffle(seen).map((w) => w[2]).filter((p) => p !== picture))].slice(0, 2);
     if (others.length < 2) return null;
-    return { word, picture, options: shuffle([{ text: `<span class="pic">${picture}</span>`, right: true }, ...others.map((p) => ({ text: `<span class="pic">${p}</span>`, right: false }))]) };
+    return { word, picture, options: shuffle([{ text: `<span class="pic" lang="en">${picture}</span>`, right: true }, ...others.map((p) => ({ text: `<span class="pic" lang="en">${p}</span>`, right: false }))]) };
   };
-  // About a word already read, the other way: here is its picture, spell it from these letters.
+  // About a word already read, the other way: here is its English, spell it from these letters.
   // (A couple of letters that do not belong are among them. Words of up to seven letters: there are nine keys.)
   const askSpell = () => {
     const seen = WORDS.filter((w) => seenWords.includes(w[1]) && [...w[1]].length <= 7);
@@ -368,7 +379,7 @@ export function createAlphabet({ store, getAudio, traced = () => false }) {
   };
   const showSpell = () => {
     const q = question;
-    card.innerHTML = `<div class="picture" aria-hidden="true">${q.picture}</div><div class="slots">${q.letters.map((ch, i) => `<b class="${i < q.filled ? 'in' : ''}${i === q.filled - 1 ? ' now' : ''}">${i < q.filled ? ch : '&nbsp;'}</b>`).join('')}</div><div class="opts tiles">${q.tiles.map((t, i) => `<button data-pick="${i}" class="${t.used ? 'used' : ''}"><kbd>${i + 1}</kbd><b>${t.ch}</b></button>`).join('')}</div>`;
+    card.innerHTML = `<div class="picture" lang="en">${q.picture}</div><div class="slots">${q.letters.map((ch, i) => `<b class="${i < q.filled ? 'in' : ''}${i === q.filled - 1 ? ' now' : ''}">${i < q.filled ? ch : '&nbsp;'}</b>`).join('')}</div><div class="opts tiles">${q.tiles.map((t, i) => `<button data-pick="${i}" class="${t.used ? 'used' : ''}"><kbd>${i + 1}</kbd><b>${t.ch}</b></button>`).join('')}</div>`;
   };
   const pickTile = (i) => {
     const q = question, tile = q.tiles[i];

@@ -230,7 +230,7 @@ const labelGate = () => {
   abcRow.hidden = false;
   // (and before them the days in a row on which something was answered, once there are two)
   const run = alphabet.streak();
-  abcRow.innerHTML = `${run > 1 ? `<span class="run">🌻 ${run}</span>` : ''}${alphabet.markup()}`;
+  abcRow.innerHTML = `${run > 1 ? `<span class="run">${run} days</span>` : ''}${alphabet.markup()}`;
   abcRow.setAttribute('aria-label', `${run > 1 ? `${run} days in a row. ` : ''}${met} of ${letters.length} letters met, ${letters.filter((l) => l.state === 'sure').length} of them sure`);
 };
 const abcRow = document.getElementById('abc');

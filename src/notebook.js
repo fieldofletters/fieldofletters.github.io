@@ -86,6 +86,7 @@ ${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 
 .sf-book .abc button.met:active { background: rgba(246, 194, 10, 0.4); }
 .sf-book .words { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0.7rem 0 0; font-size: 1.02rem; line-height: 1.5; }
 .sf-book .words span { white-space: nowrap; }
+.sf-book .words i { opacity: 0.65; margin-left: 0.2em; }
 .sf-book .paper.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 4.5rem), transparent); mask-image: linear-gradient(#000 calc(100% - 4.5rem), transparent); }
 .sf-book .shut { display: none; }
 body:has(.sf-book.on) .sf-touch { visibility: hidden; } /* the driving controls would show through the foot of the page */
@@ -131,7 +132,7 @@ export function createNotebook({ store, clockText, onWrite, letters = () => [], 
     const abc = letters(), read = words(), met = abc.filter((l) => l.state).length;
     paper.innerHTML = `<h2><span lang="uk">Абетка</span><small aria-label="${met} of ${abc.length} letters met">${met} / ${abc.length}</small><span class="shut" aria-hidden="true">×</span></h2>
       <div class="abc" lang="uk">${abc.map((l) => `<button class="${l.state ? 'met ' + l.state : ''}"${l.state && l.spoken ? ` data-say="${l.id}"` : ''}${l.state ? '' : ' disabled'}><b>${l.uk}${l.state ? ' ' + l.small : ''}</b><i lang="en">${l.state ? l.lat + (l.trap ? `<s>${l.trap}</s>` : '') : ''}</i></button>`).join('')}</div>
-      ${read.length ? `<div class="words" lang="uk">${read.map((w) => `<span data-say="w-${w.word.toLowerCase()}">${w.picture} ${w.word}</span>`).join('')}</div>` : ''}
+      ${read.length ? `<div class="words" lang="uk">${read.map((w) => `<span data-say="w-${w.word.toLowerCase()}">${w.word} <i lang="en">${w.picture}</i></span>`).join('')}</div>` : ''}
       <h3><span lang="uk">Польовий записник</span><small aria-label="${done} of ${total} written">${done} / ${total}</small></h3>
       <p class="lead">Field notebook. Switch the engine off, face a voice and keep still, and it is written here.</p>
       <ul>${PAGES.filter((p) => p.spots || bySound.has(p.sound)).map((p) => {
