@@ -13,16 +13,16 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/josephfusco/sunflower.git"
+    "url": "git+https://github.com/letterfarm/letterfarm.github.io.git"
   },
-  "keywords": [],
+  "keywords": ["ukrainian", "alphabet", "language-learning", "game", "three.js"],
   "author": "",
   "license": "ISC",
   "type": "module",
   "bugs": {
-    "url": "https://github.com/josephfusco/sunflower/issues"
+    "url": "https://github.com/letterfarm/letterfarm.github.io/issues"
   },
-  "homepage": "https://github.com/josephfusco/sunflower#readme",
+  "homepage": "https://letterfarm.github.io/",
   "dependencies": {
     "three": "^0.187.0"
   },
