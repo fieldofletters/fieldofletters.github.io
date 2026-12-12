@@ -13,15 +13,15 @@ const CSS = `
 .sf-dial svg { height: var(--dial, 2.2rem); width: calc(var(--dial, 2.2rem) * 3); overflow: visible; flex: none; }
 .sf-dial .ground { stroke: currentColor; stroke-width: 1; opacity: 0.45; }
 .sf-dial .way { fill: none; stroke: currentColor; stroke-width: 1.2; stroke-dasharray: 1.5 3.5; stroke-linecap: round; opacity: 0.5; }
-.sf-dial .gone { fill: none; stroke: #f6c20a; stroke-width: 1.6; stroke-linecap: round; opacity: 0.9; }
-.sf-dial .sun { fill: #f6c20a; filter: drop-shadow(0 0 3px rgba(246, 194, 10, 0.75)); transition: r 0.2s; }
+.sf-dial .gone { fill: none; stroke: #c9a65c; stroke-width: 1.6; stroke-linecap: round; opacity: 0.9; }
+.sf-dial .sun { fill: #c9a65c; filter: drop-shadow(0 0 3px rgba(201, 166, 92, 0.75)); transition: r 0.2s; }
 .sf-dial.live { cursor: grab; touch-action: none; }
 .sf-dial.live:hover .sun, .sf-dial.live:focus-visible .sun, .sf-dial.held .sun { r: 6; }
 .sf-dial.held { cursor: grabbing; }
-.sf-dial.live:focus-visible { outline: 1px solid rgba(246, 194, 10, 0.7); outline-offset: 0.4em; border-radius: 0.4em; }
+.sf-dial.live:focus-visible { outline: 1px solid rgba(201, 166, 92, 0.7); outline-offset: 0.4em; border-radius: 0.4em; }
 /* on its own over the picture, top right where the title screen has it, while the hour is being wound with the keys */
 .sf-dial.afloat { zoom: var(--hud, 1); position: fixed; right: calc(1.2rem + env(safe-area-inset-right, 0px)); top: calc(1.1rem + env(safe-area-inset-top, 0px)); z-index: 1; padding: 0.5rem 1rem 0.45rem 0.9rem; border-radius: 999px;
-  background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #f5ecd2; font: 600 0.8rem/1 ui-rounded, system-ui, sans-serif; letter-spacing: 0.06em;
+  background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #f5ecd2; font: 600 0.875rem/1 var(--sans); letter-spacing: 0.06em;
   opacity: 0; transition: opacity 0.6s ease; pointer-events: none; --dial: 1.7rem; }
 .sf-dial.afloat.on { opacity: 1; transition-duration: 0.15s; }
 `;

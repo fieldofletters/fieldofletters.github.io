@@ -15,7 +15,13 @@
     "type": "git",
     "url": "git+https://github.com/fieldofletters/fieldofletters.github.io.git"
   },
-  "keywords": ["ukrainian", "alphabet", "language-learning", "game", "three.js"],
+  "keywords": [
+    "ukrainian",
+    "alphabet",
+    "language-learning",
+    "game",
+    "three.js"
+  ],
   "author": "",
   "license": "ISC",
   "type": "module",
@@ -24,6 +30,8 @@
   },
   "homepage": "https://fieldofletters.github.io/",
   "dependencies": {
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "@fontsource-variable/source-serif-4": "^5.3.2",
     "three": "^0.187.0"
   },
   "devDependencies": {

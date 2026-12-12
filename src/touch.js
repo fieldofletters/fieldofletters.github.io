@@ -10,17 +10,17 @@ const CSS = `
   left: calc(env(safe-area-inset-left, 0px) + clamp(18px, 6vmin, 44px)); bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 6vmin, 44px));
   background: rgba(245, 236, 210, 0.13); border: 1.5px solid rgba(245, 236, 210, 0.4); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: opacity 0.3s; }
 .sf-knob { position: absolute; left: 50%; top: 50%; width: 44%; aspect-ratio: 1; border-radius: 50%; margin: -22% 0 0 -22%;
-  background: rgba(246, 194, 10, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
+  background: rgba(201, 166, 92, 0.85); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35); }
 .sf-buttons { position: absolute; right: calc(env(safe-area-inset-right, 0px) + clamp(14px, 4vmin, 30px)); bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 6vmin, 44px));
   display: flex; flex-direction: column; gap: 12px; pointer-events: auto; }
 .sf-btn { width: clamp(52px, 14vmin, 64px); aspect-ratio: 1; border-radius: 50%; border: 1.5px solid rgba(245, 236, 210, 0.42); background: rgba(30, 28, 18, 0.32); padding: 0;
   color: #f5ecd2; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: background 0.25s, border-color 0.25s, box-shadow 0.6s;
   display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; }
 .sf-btn svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.sf-btn:active { background: rgba(246, 194, 10, 0.55); }
+.sf-btn:active { background: rgba(201, 166, 92, 0.55); }
 /* the engine is off: this is the one to press to go on, so it glows, slowly */
-.sf-btn.waiting { border-color: rgba(246, 194, 10, 0.95); color: #f6c20a; animation: sf-wait 3.2s ease-in-out infinite; }
-@keyframes sf-wait { 50% { box-shadow: 0 0 0 7px rgba(246, 194, 10, 0.16); } }
+.sf-btn.waiting { border-color: rgba(201, 166, 92, 0.95); color: #c9a65c; animation: sf-wait 3.2s ease-in-out infinite; }
+@keyframes sf-wait { 50% { box-shadow: 0 0 0 7px rgba(201, 166, 92, 0.16); } }
 /* pause sits apart, small to the eye and full-sized to the thumb */
 .sf-pause { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 6px); right: calc(env(safe-area-inset-right, 0px) + 6px); width: 48px; height: 48px; padding: 0; border: 0; background: none;
   color: rgba(245, 236, 210, 0.8); pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; display: grid; place-items: center; filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.6)); }

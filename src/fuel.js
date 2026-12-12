@@ -32,7 +32,7 @@ export const PUMP = { ...TANKER, reach: 9, seconds: 9 }; // reach: how near is n
 const LOW = 0.2;
 const TOP_UP = 0.9; // fuller than this, the tank is left alone
 const HOSE = 0.8; // seconds at a stand before the fuel runs
-const FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif';
+const FONT = '"Arial Narrow", "Helvetica Neue", Arial, sans-serif'; // (stencilled on the tank: lettering on a thing, as on a real one, not the game's own type)
 
 const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d')]; };
 const textureOf = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
@@ -191,19 +191,19 @@ function buildTanker(heightAt, lite) {
 const CSS = `
 .sf-fuel { zoom: var(--hud, 1); position: fixed; right: calc(1.2rem + env(safe-area-inset-right, 0px)); bottom: calc(1.3rem + env(safe-area-inset-bottom, 0px)); z-index: 1; pointer-events: none;
   display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.8rem 0.3rem 0.6rem; border-radius: 999px; background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  color: #f5ecd2; font: 600 0.74rem/1 ui-rounded, system-ui, sans-serif; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.6s ease; }
+  color: #f5ecd2; font: 600 0.74rem/1 var(--sans); font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.6s ease; }
 .sf-fuel.on { opacity: 1; }
-.sf-fuel .sf-gear { box-sizing: border-box; min-width: 1.7rem; height: 1.7rem; padding: 0 0.3rem; display: inline-grid; place-items: center; border: 1.5px solid rgba(245, 236, 210, 0.6); border-radius: 50%; font: 700 0.8rem/1 ui-rounded, system-ui, sans-serif; color: #f6c20a; }
+.sf-fuel .sf-gear { box-sizing: border-box; min-width: 1.7rem; height: 1.7rem; padding: 0 0.3rem; display: inline-grid; place-items: center; border: 1.5px solid rgba(245, 236, 210, 0.6); border-radius: 50%; font: 700 0.8rem/1 var(--sans); color: #c9a65c; }
 .sf-fuel .sf-gear[hidden] { display: none; }
 .sf-fuel svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-fuel .dial { width: 3.3rem; height: 1.9rem; overflow: visible; }
 .sf-fuel .arc { opacity: 0.55; }
 .sf-fuel .red { stroke: #e2522f; stroke-width: 2.4; }
-.sf-fuel .needle { stroke: #f6c20a; stroke-width: 2; transition: transform 0.4s ease; transform-origin: 30px 30px; }
-.sf-fuel .hub { fill: #f6c20a; stroke: none; }
+.sf-fuel .needle { stroke: #c9a65c; stroke-width: 2; transition: transform 0.4s ease; transform-origin: 30px 30px; }
+.sf-fuel .hub { fill: #c9a65c; stroke: none; }
 .sf-fuel .pump { width: 1.3rem; height: 1.3rem; transition: color 0.4s; }
 .sf-fuel .way { display: none; align-items: center; gap: 0.3rem; }
-.sf-fuel .way svg { width: 1.1rem; height: 1.1rem; stroke: #f6c20a; stroke-width: 2; }
+.sf-fuel .way svg { width: 1.1rem; height: 1.1rem; stroke: #c9a65c; stroke-width: 2; }
 .sf-fuel.low .pump { color: #f6a20a; animation: sf-low 1.6s ease-in-out infinite; }
 .sf-fuel.low .way { display: inline-flex; }
 .sf-fuel.filling .pump { color: #8fd66a; animation: none; }

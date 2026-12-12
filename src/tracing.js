@@ -67,14 +67,14 @@ function buildMower() {
 
 const CSS = `
 .sf-plan { position: fixed; right: calc(1.2rem + env(safe-area-inset-right, 0px)); top: calc(1.2rem + env(safe-area-inset-top, 0px)); z-index: 1; pointer-events: none; padding: 0.5rem 0.55rem 0.4rem; border-radius: 0.6rem;
-  background: rgba(20, 18, 10, 0.42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #f5ecd2; font: 600 0.74rem/1 ui-rounded, system-ui, sans-serif; opacity: 0; transition: opacity 0.6s ease; text-align: center; }
+  background: rgba(20, 18, 10, 0.42); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); color: #f5ecd2; font: 600 0.875rem/1 var(--sans); opacity: 0; transition: opacity 0.6s ease; text-align: center; }
 .sf-plan.on { opacity: 1; }
 .sf-plan canvas { display: block; width: 9.5rem; height: 13rem; }
 .sf-plan .foot { display: flex; align-items: center; justify-content: space-between; gap: 0.4rem; margin-top: 0.3rem; min-height: 1.5rem; }
 .sf-plan .foot .sf-sign { padding: 0.2rem 0.5rem; background: none; backdrop-filter: none; }
 .sf-plan .foot .sf-sign svg { width: 1.2rem; height: 1.2rem; }
 .sf-plan .way { display: inline-flex; align-items: center; gap: 0.25rem; font-variant-numeric: tabular-nums; }
-.sf-plan .way svg { width: 1rem; height: 1rem; fill: none; stroke: #f6c20a; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sf-plan .way svg { width: 1rem; height: 1rem; fill: none; stroke: #c9a65c; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .sf-plan .down { color: #8fd66a; }
 body:has(.sf-book.on) .sf-plan { visibility: hidden; }
 `;
@@ -132,7 +132,7 @@ export function createTracing(scene, { alphabet, trample, tractor, heightAt }) {
     if (pts) {
       // the one in hand: where it starts, and which way it goes
       const [sx, sz] = pts[Math.min(job.at, pts.length - 1)], [nx, nz] = pts[Math.min(job.at + 4, pts.length - 1)];
-      c.strokeStyle = c.fillStyle = '#f6c20a';
+      c.strokeStyle = c.fillStyle = '#c9a65c';
       c.lineWidth = 2.5;
       c.setLineDash([5, 6]);
       line(pts, Math.min(job.at, pts.length - 1), pts.length - 1);
