@@ -17,7 +17,7 @@ page.on('requestfailed', (r) => errors.push(`request failed: ${r.url()}`));
 let failed = null;
 try {
   await page.goto(url);
-  await page.waitForFunction(() => window.sunflower?.stats, null, { timeout: 120000 });
+  await page.waitForFunction(() => window.sunflower?.stats, null, { timeout: 240000 }); // (a shared runner drawing in software has taken over two minutes to start, now and then)
   await page.waitForTimeout(3000);
   await page.mouse.click(480, 270);
   await page.waitForTimeout(1000);
