@@ -46,27 +46,27 @@ const ink = (kind) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor
 
 const CSS = `
 .sf-ear { zoom: var(--hud, 1); position: fixed; left: 0; right: 0; bottom: calc(3.4rem + env(safe-area-inset-bottom, 0px)); text-align: center; pointer-events: none; z-index: 1;
-  color: #f7f0dc; font: italic 1rem/1.4 Georgia, 'Times New Roman', serif; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75); opacity: 0; transition: opacity 0.8s ease; padding: 0 1rem; }
+  color: #f7f0dc; font: italic 1rem/1.4 var(--serif); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.75); opacity: 0; transition: opacity 0.8s ease; padding: 0 1rem; }
 .sf-ear.on { opacity: 1; }
 .sf-ear .sf-sign { margin-right: 0.5rem; }
 ${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 0.02em; }
 .sf-ear i { display: block; width: 7rem; height: 1px; margin: 0.45rem auto 0; background: rgba(247, 240, 220, 0.25); }
-.sf-ear i::after { content: ''; display: block; height: 1px; width: var(--p, 0%); background: #f6c20a; }
+.sf-ear i::after { content: ''; display: block; height: 1px; width: var(--p, 0%); background: #c9a65c; }
 @media (pointer: coarse) { .sf-ear { bottom: auto; top: calc(3.9rem + env(safe-area-inset-top, 0px)); } } /* (clear of the controls hint above it, which ends at 3.5rem) */
 .sf-book { position: fixed; inset: 0; display: grid; place-items: center; z-index: 3; background: rgba(5, 7, 12, 0.45); opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
 .sf-book.on { opacity: 1; pointer-events: auto; }
 .sf-book .paper { box-sizing: border-box; width: min(64rem, 94vw); max-height: 92dvh; overflow: auto; padding: clamp(1rem, 3vh, 2rem) clamp(1rem, 3vw, 2.4rem);
   background: #f3ead2 linear-gradient(rgba(120, 100, 60, 0.07) 1px, transparent 1px) 0 2.1rem / 100% 1.55rem; color: #2c2a22; border-radius: 3px;
-  box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.5), inset 0 0 4rem rgba(140, 110, 50, 0.16); font-family: Georgia, 'Times New Roman', serif; transform: rotate(-0.4deg); }
+  box-shadow: 0 1.2rem 3rem rgba(0, 0, 0, 0.5), inset 0 0 4rem rgba(140, 110, 50, 0.16); font-family: var(--serif); transform: rotate(-0.4deg); }
 .sf-book h2 { margin: 0; font-weight: normal; font-size: 1.25rem; letter-spacing: 0.04em; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.sf-book h2 small { font: 0.72rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+.sf-book h2 small { font: 0.72rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
 .sf-book .lead { margin: 0.2rem 0 0.9rem; font-size: 0.86rem; font-style: italic; opacity: 0.75; }
 .sf-book ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 0.15rem 1.6rem; }
 .sf-book li { display: grid; grid-template-columns: 2.1rem 1fr; gap: 0.6rem; align-items: start; min-height: 3.1rem; }
 .sf-book li svg { width: 2rem; height: 2rem; color: #4a4332; margin-top: 0.1rem; }
 .sf-book li .uk { font-size: 1.02rem; line-height: 1.25; }
-.sf-book li .en { font: 0.72rem/1.3 ui-rounded, system-ui, sans-serif; opacity: 0.7; }
-.sf-book li .en em { font-family: Georgia, serif; }
+.sf-book li .en { font: 0.72rem/1.3 var(--sans); opacity: 0.7; }
+.sf-book li .en em { font-family: var(--serif); }
 .sf-book li .note { font-size: 0.78rem; line-height: 1.3; font-style: italic; color: #5b4a22; }
 .sf-book li.blank { opacity: 0.32; }
 .sf-book li.blank .uk { letter-spacing: 0.3em; }
@@ -75,15 +75,15 @@ ${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 
 /* the alphabet's own pages come first: every letter in its order with its Latin under it once met (and what it is not, for the look-alikes),
    then the words read so far. On a phone a letter that is met, or a word, says itself when touched. */
 .sf-book h3 { margin: 1.1rem 0 0; font-weight: normal; font-size: 1.25rem; letter-spacing: 0.04em; display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
-.sf-book h3 small { font: 0.72rem ui-rounded, system-ui, sans-serif; letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
+.sf-book h3 small { font: 0.72rem var(--sans); letter-spacing: 0.12em; text-transform: uppercase; opacity: 0.6; }
 .sf-book .abc { display: grid; grid-template-columns: repeat(auto-fill, minmax(3.1rem, 1fr)); gap: 0.3rem; margin: 0.6rem 0 0; }
 .sf-book .abc button { font: inherit; color: inherit; background: none; border: 1px solid rgba(60, 50, 30, 0.16); border-radius: 0.4rem; padding: 0.25rem 0.1rem 0.2rem; min-height: 3.1rem; display: grid; align-content: center; justify-items: center; gap: 0.05rem; -webkit-tap-highlight-color: transparent; }
-.sf-book .abc b { font: 700 1.25rem/1.1 "Helvetica Neue", Arial, sans-serif; }
-.sf-book .abc i { font: italic 0.86rem/1.1 Georgia, serif; color: #8a5d00; min-height: 0.95rem; }
+.sf-book .abc b { font: 700 1.25rem/1.1 var(--sans); }
+.sf-book .abc i { font: italic 0.86rem/1.1 var(--serif); color: #8a5d00; min-height: 0.95rem; }
 .sf-book .abc i s { color: #a2371f; margin-left: 0.3em; text-decoration-thickness: 0.06em; }
 .sf-book .abc button:not(.met) { opacity: 0.32; border-style: dashed; }
-.sf-book .abc button.sure { background: rgba(246, 194, 10, 0.2); border-color: rgba(176, 125, 0, 0.5); }
-.sf-book .abc button.met:active { background: rgba(246, 194, 10, 0.4); }
+.sf-book .abc button.sure { background: rgba(201, 166, 92, 0.2); border-color: rgba(176, 125, 0, 0.5); }
+.sf-book .abc button.met:active { background: rgba(201, 166, 92, 0.4); }
 .sf-book .words { display: flex; flex-wrap: wrap; gap: 0.25rem 1.1rem; margin: 0.7rem 0 0; font-size: 1.02rem; line-height: 1.5; }
 .sf-book .words span { white-space: nowrap; }
 .sf-book .words i { opacity: 0.65; margin-left: 0.2em; }
@@ -92,9 +92,9 @@ ${SIGN_CSS}.sf-ear b { font-style: normal; font-weight: normal; letter-spacing: 
 body:has(.sf-book.on) .sf-touch { visibility: hidden; } /* the driving controls would show through the foot of the page */
 @media (pointer: coarse) {
   .sf-book h2 { position: sticky; top: calc(-1 * clamp(1rem, 3vh, 2rem)); margin: calc(-1 * clamp(1rem, 3vh, 2rem)) 0 0; padding: clamp(1rem, 3vh, 2rem) 2.6rem 0.3rem 0; background: #f3ead2; z-index: 1; }
-  .sf-book .shut { display: grid; place-items: center; position: absolute; right: -0.7rem; top: 50%; width: 2.75rem; height: 2.75rem; margin-top: -1rem; font: 1.5rem/1 Georgia, serif; opacity: 0.6; }
+  .sf-book .shut { display: grid; place-items: center; position: absolute; right: -0.7rem; top: 50%; width: 2.75rem; height: 2.75rem; margin-top: -1rem; font: 1.5rem/1 var(--serif); opacity: 0.6; }
 }
-.sf-book .close { margin: 0.9rem 0 0; font: 600 0.8rem/1 ui-rounded, system-ui, sans-serif; opacity: 0.6; text-align: right; }
+.sf-book .close { margin: 0.9rem 0 0; font: 600 0.875rem/1 var(--sans); opacity: 0.6; text-align: right; }
 .sf-book .close kbd { box-sizing: border-box; min-width: 1.75em; height: 1.75em; padding: 0 0.42em; display: inline-grid; place-items: center; font: inherit; border: 1px solid rgba(60, 50, 30, 0.5); border-bottom-width: 2px; border-radius: 0.36em; margin-right: 0.3em; }
 .sf-book li.blank { min-height: 2.2rem; }
 `;

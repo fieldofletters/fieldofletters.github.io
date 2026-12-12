@@ -16,8 +16,8 @@ export const ICON = {
 export const sign = (label, ...parts) => `<span class="sf-sign" role="img" aria-label="${label}">${parts.map((p) => (p.startsWith('<') ? p : `<kbd>${p}</kbd>`)).join('')}</span>`;
 export const SIGN_CSS = `
 .sf-sign { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.4rem 0.85rem; border-radius: 999px; background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  color: #f5ecd2; font: 600 0.78rem/1 ui-rounded, system-ui, sans-serif; font-style: normal; vertical-align: middle; }
-.sf-sign svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: #f6c20a; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  color: #f5ecd2; font: 600 0.875rem/1 var(--sans); font-style: normal; vertical-align: middle; }
+.sf-sign svg { width: 1.5rem; height: 1.5rem; fill: none; stroke: #c9a65c; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-sign kbd { box-sizing: border-box; min-width: 1.75em; height: 1.75em; padding: 0 0.42em; display: inline-grid; place-items: center; font: inherit;
   border: 1px solid rgba(245, 236, 210, 0.6); border-bottom-width: 2px; border-radius: 0.36em; background: rgba(245, 236, 210, 0.08); }
 `;

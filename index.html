@@ -18,20 +18,25 @@
     <meta property="og:description" content="Learn the Ukrainian alphabet on a slow tractor drive through a sunflower field. Each letter is shown, said aloud and asked for again at growing intervals." />
     <meta property="og:url" content="https://fieldofletters.github.io/" />
     <style>
+      /* Two families, both open (SIL OFL), of one design lineage, both with the whole Ukrainian alphabet (Ґ Є І Ї too), served from the game itself (main.js):
+         the sans for every Cyrillic letter and every label, the serif for the title, the English glosses and the notebook's prose. Italic is for Latin words only:
+         an italic Cyrillic is a cursive, whose letters (т, д, г) are not the printed ones a beginner is learning. Nothing is synthesised: a face not loaded is not faked. */
+      :root { --sans: "Source Sans 3 Variable", system-ui, sans-serif; --serif: "Source Serif 4 Variable", Georgia, serif; font-synthesis: none; }
+      [lang="uk"], [lang="uk"] * { font-style: normal; }
       html, body { margin: 0; height: 100%; background: #0c0f0a; overflow: hidden; overscroll-behavior: none; touch-action: none; -webkit-user-select: none; user-select: none; }
       #view { display: block; position: fixed; inset: 0; width: 100vw; height: 100dvh; }
       #fade { position: fixed; inset: 0; background: #05070c; opacity: 0; transition: opacity 0.9s ease; pointer-events: none; z-index: 1; }
       /* The controls, shown for a few seconds when the drive begins: a key (or a gesture) and a picture of what it does. No words. */
       #hint { zoom: var(--hud, 1); position: fixed; left: 0; right: 0; bottom: calc(1.6rem + env(safe-area-inset-bottom, 0px)); padding: 0 1.5rem;
         display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 0.55rem 0.8rem;
-        color: #f5ecd2; font: 600 0.78rem/1 ui-rounded, system-ui, sans-serif;         opacity: 0; transition: opacity 1.5s ease; pointer-events: none; z-index: 1; }
+        color: #f5ecd2; font: 600 0.875rem/1 var(--sans);         opacity: 0; transition: opacity 1.5s ease; pointer-events: none; z-index: 1; }
       /* what belongs together shares a dark lozenge (driving; the view; the day; pause), so it reads over sky and over flowers alike */
       #hint i { display: inline-flex; align-items: center; gap: 0.32rem; font-style: normal; }
       #hint span { display: inline-flex; align-items: center; gap: 1.15rem; padding: 0.42rem 0.9rem; border-radius: 999px; background: rgba(20, 18, 10, 0.4); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
       #hint kbd { box-sizing: border-box; min-width: 1.75em; height: 1.75em; padding: 0 0.42em; display: inline-grid; place-items: center; font: inherit;
         border: 1px solid rgba(245, 236, 210, 0.6); border-bottom-width: 2px; border-radius: 0.36em; background: rgba(245, 236, 210, 0.08); }
       #hint svg { width: 1.55rem; height: 1.55rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-      #hint svg.does { margin-left: 0.25rem; color: #f6c20a; }
+      #hint svg.does { margin-left: 0.25rem; color: #c9a65c; }
       #hint .dot { fill: currentColor; stroke: none; }
       /* setting off, only what is needed to set off: driving, looking, stopping. The rest (.more) is kept for the pause screen,
          where all of it stands for as long as the pause lasts (.all), above the bottom bar */
@@ -46,13 +51,13 @@
         --bar: calc(clamp(2.4rem, 9.5vh, 5.6rem));
         position: fixed; inset: 0; overflow: hidden; cursor: pointer; z-index: 2;
         background: radial-gradient(ellipse at 50% 45%, rgba(5, 7, 12, 0.06) 40%, rgba(5, 7, 12, 0.42) 100%);
-        color: #f7f0dc; font-family: Georgia, 'Times New Roman', serif; text-align: center;
+        color: #f7f0dc; font-family: var(--serif); text-align: center;
         transition: opacity 1.6s ease;
       }
       #gate.hidden { opacity: 0; pointer-events: none; }
       #gate .bar { position: absolute; left: 0; right: 0; box-sizing: border-box; background: #05070c; display: flex; align-items: center; justify-content: space-between;
         padding: 0 calc(clamp(1rem, 3.5vw, 2.6rem) + env(safe-area-inset-right, 0px)) 0 calc(clamp(1rem, 3.5vw, 2.6rem) + env(safe-area-inset-left, 0px));
-        font: 600 clamp(0.6rem, 1.5vmin, 0.74rem) ui-rounded, system-ui, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: rgba(247, 240, 220, 0.62);
+        font: 600 clamp(0.7rem, 1.7vmin, 0.875rem) var(--sans); letter-spacing: 0.24em; text-transform: uppercase; color: rgba(247, 240, 220, 0.62);
         transition: transform 1.3s cubic-bezier(0.6, 0, 0.3, 1); }
       #gate .bar.top { top: 0; height: calc(var(--bar) + env(safe-area-inset-top, 0px)); padding-top: env(safe-area-inset-top, 0px); }
       #gate .bar.bottom { bottom: 0; height: calc(var(--bar) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px); justify-content: center; }
@@ -65,7 +70,7 @@
       /* small things to do from here, bottom right: send this place to someone; keep the field in a window of its own */
       #gate .tools { position: absolute; right: calc(clamp(0.4rem, 2.5vw, 2rem) + env(safe-area-inset-right, 0px)); top: 0; height: var(--bar); display: flex; align-items: center; gap: 0.2rem; }
       #gate .tools button { width: 2.75rem; height: 2.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; transition: color 0.2s; }
-      #gate .tools button:hover, #gate .tools button:active, #gate .tools button.done { color: #f6c20a; }
+      #gate .tools button:hover, #gate .tools button:active, #gate .tools button.done { color: #c9a65c; }
       #gate .tools svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
       #gate .tools .ok, #gate .tools .done .go, #gate .tools button[hidden], #gate.out .tools, #gate.out .clock { display: none; }
       #gate .tools .done .ok { display: inline; }
@@ -74,7 +79,7 @@
       /* while learning, only the card, the way to the next letter and the pause are on the glass */
       body.learn .sf-fuel, body.learn .sf-ear, body.learn .sf-buttons { display: none !important; }
       /* the title is set as the poster of an old film is: capitals of a flared roman, warm white, a glow of low sun about them, the small "of" between */
-      #gate h1 { margin: 0; font: normal 400 clamp(1.4rem, min(4.9vw, 11vh), 4.6rem) / 1.1 Optima, Candara, "Palatino Linotype", Palatino, "URW Palladio L", Georgia, serif; text-transform: uppercase;
+      #gate h1 { margin: 0; font: normal 500 clamp(1.4rem, min(4.9vw, 11vh), 4.6rem) / 1.1 var(--serif); text-transform: uppercase;
         letter-spacing: 0.16em; padding-left: 0.16em; color: #fff3d4; white-space: nowrap;
         text-shadow: 0 0 1.4rem rgba(255, 196, 84, 0.55), 0 0 0.35rem rgba(255, 214, 140, 0.45), 0 1px 3px rgba(40, 24, 4, 0.5);
         animation: title 4.5s cubic-bezier(0.2, 0.6, 0.2, 1) 1.4s both; }
@@ -82,13 +87,13 @@
       #gate .lede { margin: 0.9em 0 0; font-size: clamp(0.85rem, 2.3vmin, 1.15rem); font-style: italic; letter-spacing: 0.04em; opacity: 0.92; animation: fadein 3s ease 3.4s both; }
       /* how far the alphabet has come, under the title: every letter in its order, faint until it is met, sunflower yellow once it is sure
          (on a dark ground of its own, as the controls are: faint letters straight over the flowers could not be read) */
-      #gate .abc { margin: 1.1em auto 0; width: fit-content; max-width: min(50em, 100%); box-sizing: border-box; padding: 0.35em 1.1em; border-radius: 1.4em; background: rgba(20, 18, 10, 0.46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15em min(0.62em, 1.1vw); font: 600 clamp(0.8rem, 2.6vmin, 1.7rem)/1.5 "Helvetica Neue", Arial, sans-serif; animation: fadein 3s ease 3.4s both; }
+      #gate .abc { margin: 1.1em auto 0; width: fit-content; max-width: min(50em, 100%); box-sizing: border-box; padding: 0.35em 1.1em; border-radius: 1.4em; background: rgba(20, 18, 10, 0.46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15em min(0.62em, 1.1vw); font: 600 clamp(0.8rem, 2.6vmin, 1.7rem)/1.5 var(--sans); animation: fadein 3s ease 3.4s both; }
       #gate .abc[hidden] { display: none; }
       /* (set apart by a rule: a 3 hard against the alphabet read as the letter З) */
       #gate .abc .run { margin-right: 0.35em; padding-right: 0.95em; border-right: 1px solid rgba(247, 240, 220, 0.35); white-space: nowrap; font-variant-numeric: tabular-nums; }
       #gate .abc b { font-weight: inherit; opacity: 0.36; }
       #gate .abc b.met { opacity: 1; }
-      #gate .abc b.sure { opacity: 1; color: #f6c20a; }
+      #gate .abc b.sure { opacity: 1; color: #c9a65c; }
       #gate.resume .abc { animation: none; }
       @keyframes title { from { opacity: 0; letter-spacing: 0.42em; padding-left: 0.42em; } }
       @keyframes fadein { from { opacity: 0; } }

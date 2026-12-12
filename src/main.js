@@ -1,3 +1,6 @@
+import '@fontsource-variable/source-sans-3/index.css';
+import '@fontsource-variable/source-serif-4/index.css';
+import '@fontsource-variable/source-serif-4/wght-italic.css';
 import * as THREE from 'three';
 import { buildAtlas } from './atlas.js';
 import { makeVegetationMaterial, windUniforms, gustAt } from './vegetation.js';
