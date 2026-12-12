@@ -607,7 +607,8 @@ postfx.params.grain = 0; // animated grain reads as flicker
 if (params.get('fx') === '0') postfx.enabled = false;
 const clock = new THREE.Timer();
 const sunView = windUniforms.uSunView.value;
-const meetPos = new THREE.Vector3();
+const meetPos = new THREE.Vector3(), meetCam = new THREE.Vector3();
+let meetYaw = 0, meetPitch = -0.1;
 const focus = new THREE.Vector3();
 let frames = 0;
 let frameNo = 0;
@@ -738,6 +739,7 @@ function frame() {
   // a block being met: the camera eases round to a place beside it and looks straight at it (and the tractor stands still: blocks.docking brakes it)
   const meeting = started && !paused && !state.cab ? blocks.engagement() : null;
   if (meeting) { meetAt = meeting; state.idle = 0; }
+  if (meetAt && Math.hypot(ts.x - meetAt.x, ts.z - meetAt.z) > 30) { engageLevel = 0; meetAt = null; } // (far from where it was: the ordinary view, always)
   engageLevel += ((meeting ? 1 : 0) - engageLevel) * (1 - Math.exp(-dt * 2.4));
   let yaw = state.yaw, pitch = state.pitch;
   if (state.cab) {
@@ -767,14 +769,25 @@ function frame() {
     }
     pushOut(camera.position, 0.7, true); // the camera goes round a trunk or a low crown, not through it
     camera.position.y = Math.max(camera.position.y, heightAt(camera.position.x, camera.position.z) + 0.5);
-    if (engageLevel > 0.002 && meetAt) {
+    if (meeting && meetAt) {
       // beside the block, a little above the flowers, the block in the middle of the picture; the tractor to one side of it, not in front
       const ang = Math.atan2(ts.z - meetAt.z, ts.x - meetAt.x) + 1.05, mx = meetAt.x + Math.cos(ang) * 9.5, mz = meetAt.z + Math.sin(ang) * 9.5;
       meetPos.set(mx, heightAt(mx, mz) + 3, mz);
+      meetCam.copy(camera.position).lerp(meetPos, engageLevel);
+      const ex = meetAt.x - meetCam.x, ez = meetAt.z - meetCam.z, hd = Math.max(4, Math.hypot(ex, ez));
+      // (the aim is taken from where the camera is going to, and kept: it is not worked out again as the camera eases out, when it could pass close by the block and swing down)
+      meetYaw = yaw + wrap(Math.atan2(-ex, -ez) - yaw) * engageLevel;
+      meetPitch = pitch + (Math.max(-0.45, Math.min(0.3, Math.atan2(meetAt.y - meetCam.y, hd))) - pitch) * engageLevel;
+      camera.position.copy(meetCam);
+      yaw = meetYaw;
+      pitch = meetPitch;
+    } else if (engageLevel > 0.002 && meetAt) {
+      // let go of: the position eases back to the chase view, and the aim with it, from where it was
+      const ang = Math.atan2(ts.z - meetAt.z, ts.x - meetAt.x) + 1.05, mx = meetAt.x + Math.cos(ang) * 9.5, mz = meetAt.z + Math.sin(ang) * 9.5;
+      meetPos.set(mx, heightAt(mx, mz) + 3, mz);
       camera.position.lerp(meetPos, engageLevel);
-      const ex = meetAt.x - camera.position.x, ez = meetAt.z - camera.position.z;
-      yaw += wrap(Math.atan2(-ex, -ez) - yaw) * engageLevel;
-      pitch += (Math.atan2(meetAt.y - camera.position.y, Math.hypot(ex, ez)) - pitch) * engageLevel;
+      yaw += wrap(meetYaw - yaw) * engageLevel;
+      pitch += (meetPitch - pitch) * engageLevel;
     }
   }
   camera.rotation.set(pitch, yaw, 0);
