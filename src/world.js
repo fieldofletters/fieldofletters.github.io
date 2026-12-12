@@ -76,8 +76,8 @@ export const taken = (x, z) => (Math.abs(x - TANKER.x + 0.3) < 4.3 && Math.abs(z
 // field itself, each in a clearing of its own (nothing grows within CLEAR of its middle, and the ground there is bare), so that a block in the
 // crop stands where it was put, and is seen.
 export const BLOCK_SPOTS = [
-  [24, -3.5], [-34, 3.5], [74, 3.5], [-112, -3.5], [134, 3.5], [-186, 3.5], [206, -3.5], [-262, -3.5], [-332, 3.5], // the verge of the track
-  [322, 4], [372, -3.5], // by the cross, and the tanker
+  [24, -6.5], [-34, 6.5], [74, 6.5], [-112, -6.5], [134, 6.5], [-186, 6.5], [206, -6.5], [-262, -6.5], [-332, 6.5], // beside the track, far enough from it for the clearing to be a whole circle
+  [322, 8], [372, -7], // by the cross, and the tanker
   [368, 40], [420, -42], [432, 26], [384, -34], // the hay meadow
   [-398, 8], [-406, -16], [-392, -62], // the west headland
   [60, -112], [-90, 104], [200, 142], [-200, -122], [262, -172], [-292, 182], [120, -206], [10, 216], // in the field
