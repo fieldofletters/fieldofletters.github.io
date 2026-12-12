@@ -72,7 +72,8 @@ export function createCompass({ camera }) {
   // still: nothing is drawn (paused, or not begun).
   // target: { dx, dz, dist, letter }, from the camera to what is pointed at (the bearing is the camera's, so that it is on the middle of the bar
   //   when the picture is turned to face it), dist the tractor's; or null. found: [{ dx, dz, letter }], the letters already found, kept on the bar.
-  function update(still, target, found = []) {
+  //   hints: [{ dx, dz }], letters not yet found that are near: a faint hollow mark on the bar at the bearing, with no letter and no distance.
+  function update(still, target, found = [], hints = []) {
     if (still) return shown(false);
     shown(true);
     fit();
@@ -82,7 +83,7 @@ export function createCompass({ camera }) {
     const bearing = (o) => wrap((Math.atan2(o.dx, -o.dz) * 180) / Math.PI - heading);
     const rel = target ? bearing(target) : null;
     const m = target ? (target.dist < 100 ? Math.round(target.dist / 5) * 5 : Math.round(target.dist / 10) * 10) : 0;
-    const key = `${heading.toFixed(2)}|${rel === null ? '' : rel.toFixed(2)}|${m}|${target ? target.letter : ''}|${found.length}|${found.length ? bearing(found[found.length - 1]).toFixed(1) : ''}`;
+    const key = `${heading.toFixed(2)}|${rel === null ? '' : rel.toFixed(2)}|${m}|${target ? target.letter : ''}|${found.length}|${found.length ? bearing(found[found.length - 1]).toFixed(1) : ''}|${hints.map((q) => bearing(q).toFixed(1)).join(',')}`;
     if (key === last) return;
     last = key;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -120,6 +121,18 @@ export function createCompass({ camera }) {
     g.lineTo(mid + 4.5, 0);
     g.lineTo(mid, 6);
     g.fill();
+    // letters not yet found, near: a hollow mark where each lies, and nothing more (to be found, they have to be looked for)
+    g.strokeStyle = 'rgba(243, 234, 210, 0.7)';
+    g.lineWidth = 1.3;
+    for (const q of hints) {
+      const r = bearing(q);
+      if (Math.abs(r) > SPAN / 2 - 6) continue;
+      const hx = mid + r * per;
+      g.beginPath();
+      g.moveTo(hx, ty + 12); g.lineTo(hx + 4, ty + 16); g.lineTo(hx, ty + 20); g.lineTo(hx - 4, ty + 16);
+      g.closePath();
+      g.stroke();
+    }
     // the letters already found stay where they lie, small and dim: the bar is a record of the ground that has been covered
     for (const f of found) {
       const r = bearing(f);

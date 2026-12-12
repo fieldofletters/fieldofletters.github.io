@@ -29,6 +29,8 @@ import { createPowerLine } from './powerline.js';
 import { createCross } from './cross.js';
 import { createBeacons } from './beacons.js';
 import { createFieldMap } from './fieldmap.js';
+import { createBlocks } from './blocks.js';
+import { createCompass } from './compass.js';
 import { pushOut, addObstacle } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
@@ -546,10 +548,14 @@ const MOW = params.get('mow') === '1' && !coarse;
 // notebook's captions and the phone's three extra buttons are put away, and the keys for the cab, the engine, the notebook and the gears are let alone (?learn=0 brings
 // them all back); the machine is not let run dry, and its gears change themselves. What is learnt is brought by the beacons and by nothing else.
 document.body.classList.toggle('learn', LEARN);
-const STOPS = params.get('stops') !== '0'; // (the letters are beacons driven into, one by one; ?stops=0 brings them along the road as before)
+const STOPS = params.get('stops') !== '0'; // (the letters are found, as blocks in the field; ?stops=0 brings them along the road as before)
+const MISSIONS = params.get('missions') === '1'; // (beacons are for missions, not for everyday play)
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id], gated: STOPS });
-const beacons = createBeacons({ scene, alphabet, tractor, camera, heightAt, enabled: STOPS, onCollect: () => { audio?.chime('beacon'); navigator.vibrate?.(35); } });
-const fieldMap = createFieldMap({ canvas: document.getElementById('fieldmap'), store, tractor, beacons });
+const found = () => { audio?.chime('beacon'); navigator.vibrate?.(35); };
+const beacons = createBeacons({ scene, alphabet, tractor, camera, heightAt, enabled: STOPS && MISSIONS, onCollect: found });
+const blocks = createBlocks({ scene, alphabet, tractor, heightAt, enabled: STOPS, onCollect: found });
+const compass = createCompass({ camera });
+const fieldMap = createFieldMap({ canvas: document.getElementById('fieldmap'), store, tractor, markers: () => ({ found: [...blocks.markers().found, ...beacons.found(0, 0).map((f, i) => ({ x: beacons.PATH[i].x, z: beacons.PATH[i].z, letter: f.letter }))], next: beacons.live ? { x: beacons.live.at.x, z: beacons.live.at.z, letter: beacons.live.letter.uk[0] } : null }) });
 const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
 labelGate();
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => { pausedByTap = true; setPaused(true); }, onEngine: toggleEngine, onNotebook: toggleNotebook });
@@ -715,7 +721,14 @@ function frame() {
   const calm = Math.min(1, Math.max(0, (quietFor - 6) / 50)); // a minute of stillness is full quiet
 
   alphabet.update(dt, ts, paused || !started || !!afloat);
-  beacons.update(dt, paused || !started || !!afloat);
+  {
+    const still = paused || !started || !!afloat;
+    const mission = beacons.update(dt, still);
+    blocks.update(dt, still);
+    // the compass: the nearest letter that can be seen (or the mission's beacon), the ones found, and hollow marks for those near that have not been seen
+    const cx = camera.position.x, cz = camera.position.z;
+    compass.update(still, mission || blocks.target(cx, cz), [...beacons.found(cx, cz), ...blocks.found(cx, cz)], blocks.hints(cx, cz));
+  }
   if (started && !paused) fieldMap.reveal(performance.now());
   tracing?.update(dt, ts, camera, { on: started && !paused && !afloat, running: engineOn });
   tracks.update(ts.x, ts.z);
@@ -861,4 +874,4 @@ function frame() {
 nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { tracing, trample, alphabet, beacons, fieldMap, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { tracing, trample, alphabet, beacons, blocks, compass, fieldMap, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

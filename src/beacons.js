@@ -11,7 +11,6 @@
 // the beacon, outlined and kept one size, so that it can be read from anywhere, inside the light too. When the beacon is out of the
 // picture the marker is held at its edge, with an arrow and the distance, as a driving game's waypoint is.
 import * as THREE from 'three';
-import { createCompass } from './compass.js';
 
 // Where they are, in the order of the letters: west along the track, the way the tractor is standing, a turn at the end of the field,
 // and back east. The first is a few seconds away and each after it a little further than the one before, so that the beginning is quick
@@ -93,9 +92,8 @@ export function createBeacons({ scene, alphabet, tractor, camera, heightAt, enab
   const letters = alphabet.SEQUENCE.filter((x) => x.kind === 'letter').map((x) => x.letter);
   let done = Math.min(alphabet.taught(), PATH.length, letters.length); // a visit that comes with letters learnt carries on after them
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const compass = createCompass({ camera });
-  // the letters already found, with where each lies from a point
-  const found = (cx, cz) => { const out = []; for (let i = 0; i < done && i < PATH.length; i++) out.push({ dx: PATH[i].x - cx, dz: PATH[i].z - cz, letter: letters[i].uk[0] }); return out; };
+  // the letters already found, with where each lies from a point (only when the beacons are in use: a mission)
+  const found = (cx, cz) => { const out = []; if (!enabled) return out; for (let i = 0; i < done && i < PATH.length; i++) out.push({ dx: PATH[i].x - cx, dz: PATH[i].z - cz, letter: letters[i].uk[0] }); return out; };
 
   const gold = new THREE.Color(1.0, 0.74, 0.42).multiplyScalar(1.7);
   const hot = new THREE.Color(1.0, 0.92, 0.74).multiplyScalar(2.3);
@@ -147,22 +145,22 @@ export function createBeacons({ scene, alphabet, tractor, camera, heightAt, enab
       paint(fading, (1 - k) * (1 - k), time + fading.gone * 2.5);
       if (k >= 1) { dispose(fading); fading = null; }
     }
-    if (!live) return compass.update(still, null, found(camera.position.x, camera.position.z));
+    if (!live) return null;
     live.t += dt;
     const s = tractor.state, dx = live.at.x - s.x, dz = live.at.z - s.z, dist = Math.hypot(dx, dz);
     const fade = Math.min(1, live.t / 1.6); // (it rises into view)
     paint(live, fade, time, 0.2 + 0.8 * THREE.MathUtils.smoothstep(dist, 5, 34)); // (inside it, the way ahead is still seen)
-    if (still) return compass.update(true, null, []);
+    if (still) return null;
     if (dist < REACH) {
       fading = live;
       live = ++done < PATH.length ? make(done) : (alphabet.release(), null);
       alphabet.arrive(1);
       onCollect();
-      return compass.update(false, null, found(camera.position.x, camera.position.z));
+      return null;
     }
-    // (the bearing is from the camera, which stands behind the tractor: so the letter is on the middle of the bar exactly when the picture faces it)
-    const cx = camera.position.x, cz = camera.position.z;
-    compass.update(false, { dx: live.at.x - cx, dz: live.at.z - cz, dist, letter: live.letter.uk[0] }, found(cx, cz));
+    // what the compass is to point at. (The bearing is from the camera, which stands behind the tractor: so the letter is on the middle of the bar
+    // exactly when the picture faces it.)
+    return { dx: live.at.x - camera.position.x, dz: live.at.z - camera.position.z, dist, letter: live.letter.uk[0] };
   }
-  return { update, get done() { return done; }, get live() { return live; }, PATH, compass, letterAt: (i) => letters[i].uk[0] };
+  return { update, found, get enabled() { return enabled; }, get done() { return done; }, get live() { return live; }, PATH, letterAt: (i) => letters[i].uk[0] };
 }
