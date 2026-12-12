@@ -35,6 +35,8 @@ import { createTracing, STROKES } from './tracing.js';
 
 warmAudio(); // (the sound device is opened while the rest loads: see audio.js)
 const params = new URLSearchParams(location.search);
+// (the screen is kept to what the learning needs: see LEARN below, which is read this early because the gears are chosen from it)
+const LEARN = params.get('learn') !== '0';
 // Phones get a lighter scene; desktops the full one. ?q= overrides.
 const coarse = matchMedia('(pointer: coarse)').matches;
 const small = Math.min(screen.width, screen.height) < 820;
@@ -465,7 +467,7 @@ let engineOn = true;
 // they are from memory and may be a little out. Ninth is the road gear, and the gap below it
 // is real. G goes back to the gearless driving there was before (and a phone keeps to that).
 const GEARS = [['R2', -8.97], ['R1', -5.26], ['N', 0], ['1', 2.5], ['2', 4.26], ['3', 7.24], ['4', 8.9], ['5', 10.54], ['6', 12.33], ['7', 15.15], ['8', 17.95], ['9', 33.38]].map(([name, kmh]) => ({ name, speed: kmh / 3.6 }));
-let manual = !coarse && store.get('sf-gears') !== 'auto';
+let manual = !coarse && !LEARN && store.get('sf-gears') !== 'auto';
 let gear = GEARS.findIndex((g) => g.name === '8'), changing = 0; // changing: seconds of the clutch still out
 const gearEl = document.createElement('b');
 gearEl.className = 'sf-gear';
@@ -533,9 +535,12 @@ const toggleNotebook = () => !paused && notebook.toggle();
 // the alphabet: cards laid over the picture, turned by the driving (nothing of it stands in the field)
 // A trial, ?mow=1 (and not on a phone, which has no key for the mower): a new letter is learnt by mowing its shape into the hay meadow.
 const MOW = params.get('mow') === '1' && !coarse;
+// The screen is kept to what the learning needs: the card, the way to the next letter, and the pause. The fuel, the gear and the speed, the
+// notebook's captions and the phone's three extra buttons are put away (?learn=0 brings them back); the machine is not let run dry, and its gears change themselves.
+document.body.classList.toggle('learn', LEARN);
 const STOPS = params.get('stops') !== '0'; // (the letters are beacons driven into, one by one; ?stops=0 brings them along the road as before)
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id], gated: STOPS });
-const beacons = createBeacons({ scene, alphabet, tractor, camera, heightAt, enabled: STOPS });
+const beacons = createBeacons({ scene, alphabet, tractor, camera, heightAt, enabled: STOPS, onCollect: () => { audio?.chime('beacon'); navigator.vibrate?.(35); } });
 const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
 labelGate();
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => { pausedByTap = true; setPaused(true); }, onEngine: toggleEngine, onNotebook: toggleNotebook });
@@ -680,6 +685,7 @@ function frame() {
     // the road range: Shift, or the stick pushed right out
     fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2) }, t);
   // fuel: the gauge, filling up beside the tanker, and the engine dying when there is none
+  if (LEARN) ts.fuel = 1;
   const tank = fuel.update(dt, ts, camera, started && !paused && !afloat);
   if (!gearEl.parentNode) { fuel.el.prepend(gearEl); showGear(); } // the gear in hand is shown with the fuel: what the machine is telling you
   if (tank.filling) notebook.say(sign('Filling up', ICON.pump), ts.fuel, 0.4);

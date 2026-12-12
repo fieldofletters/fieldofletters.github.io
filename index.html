@@ -71,6 +71,8 @@
       #gate .tools .done .ok { display: inline; }
       #gate .place i { font-style: normal; }
       #gate .title { position: absolute; left: 0; right: 0; top: calc(var(--bar) + 13vh); padding: 0 1rem; text-shadow: 0 0 2.2rem rgba(5, 12, 30, 0.55), 0 1px 3px rgba(5, 12, 30, 0.35); }
+      /* while learning, only the card, the way to the next letter and the pause are on the glass */
+      body.learn .sf-fuel, body.learn .sf-ear, body.learn .sf-buttons { display: none !important; }
       /* the title is set as the poster of an old film is: capitals of a flared roman, warm white, a glow of low sun about them, the small "of" between */
       #gate h1 { margin: 0; font: normal 400 clamp(1.4rem, min(4.9vw, 11vh), 4.6rem) / 1.1 Optima, Candara, "Palatino Linotype", Palatino, "URW Palladio L", Georgia, serif; text-transform: uppercase;
         letter-spacing: 0.16em; padding-left: 0.16em; color: #fff3d4; white-space: nowrap;

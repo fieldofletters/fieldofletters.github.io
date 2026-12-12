@@ -1024,6 +1024,22 @@ export function createSoundscape(ctx, dest = ctx.destination, opts = {}) {
     const t = (at ?? ctx.currentTime) + 0.01;
     // Two sounds, always the same two: 'pencil', a couple of strokes on paper, for a thing right or written down;
     // 'rub', the rubber, for a thing got wrong: lower, duller, and no louder. Nothing in this field rings like a bell.
+    // ('beacon': a letter driven into: two soft notes a fifth apart, rising, as a plucked thing sounds, and gone in a moment)
+    if (kind === 'beacon') {
+      [[523.25, 0], [783.99, 0.1]].forEach(([f, d]) => {
+        const o = ctx.createOscillator();
+        o.type = 'triangle';
+        o.frequency.value = f;
+        const g = G(0);
+        g.gain.setValueAtTime(0, t + d);
+        g.gain.linearRampToValueAtTime(0.045, t + d + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0006, t + d + 0.8);
+        chain(o, F('lowpass', 2200, 0.7), g, uiBus);
+        o.start(t + d);
+        o.stop(t + d + 0.9);
+      });
+      return;
+    }
     const rub = kind === 'rub';
     const strokes = { pencil: 2, rub: 2 }[kind] || 0;
     let c = t;
