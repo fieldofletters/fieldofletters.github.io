@@ -28,11 +28,11 @@ const CSS = `
 .sf-goal { position: fixed; left: 0; top: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; will-change: transform;
   font-family: ui-rounded, system-ui, sans-serif; }
 .sf-goal.on { opacity: 1; }
-.sf-goal .l { position: relative; font: 700 clamp(3.6rem, 11.5vmin, 7rem)/1 "Helvetica Neue", Arial, sans-serif; color: #fff4d2; padding: 0 0.12em;
-  -webkit-text-stroke: 0.07em rgba(58, 28, 0, 0.92); paint-order: stroke fill;
-  text-shadow: 0 0 0.35em rgba(255, 176, 40, 0.95), 0 0.04em 0.2em rgba(40, 18, 0, 0.9); }
-.sf-goal .l::before { content: ''; position: absolute; inset: -0.35em -0.5em; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 20, 0, 0.5), rgba(40, 20, 0, 0)); }
-.sf-goal .m { margin-top: 0.1rem; padding: 0.22rem 0.6rem; border-radius: 99px; background: rgba(30, 16, 0, 0.55); color: #ffeab8; font: 600 0.95rem/1 ui-rounded, system-ui, sans-serif; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.sf-goal .l { position: relative; font: 600 clamp(2.4rem, 7vmin, 4.2rem)/1 "Helvetica Neue", Arial, sans-serif; color: #fff6dc; padding: 0 0.1em;
+  -webkit-text-stroke: 0.05em rgba(58, 28, 0, 0.82); paint-order: stroke fill;
+  text-shadow: 0 0 0.3em rgba(255, 176, 40, 0.55), 0 0.03em 0.14em rgba(40, 18, 0, 0.75); }
+.sf-goal .l::before { content: ''; position: absolute; inset: -0.3em -0.4em; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 20, 0, 0.32), rgba(40, 20, 0, 0)); }
+.sf-goal .m { margin-top: 0.05rem; padding: 0.18rem 0.5rem; border-radius: 99px; background: rgba(30, 16, 0, 0.42); color: #ffeab8; font: 600 0.78rem/1 ui-rounded, system-ui, sans-serif; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
 .sf-goal svg { position: absolute; width: 1.7rem; height: 1.7rem; fill: #ffc233; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)); display: none; }
 .sf-goal.edge svg { display: block; }
 @media (prefers-reduced-motion: reduce) { .sf-goal { transition: none; } }`;
