@@ -76,7 +76,7 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 // hold the horizontal view steady so a portrait phone sees as much field as a wide monitor does sky
 // (the picture is usually in this window. It can be put in a small one of its own: see "A window onto the field")
 let host = window;
-let baseFov = 62, boostLevel = 0, engageLevel = 0; // (the boost opens the view out a little: the ground rushes)
+let baseFov = 62, boostLevel = 0, engageLevel = 0, meetAt = null; // (the boost opens the view out a little: the ground rushes)
 function fitCamera() {
   const aspect = host.innerWidth / host.innerHeight;
   camera.aspect = aspect;
@@ -607,6 +607,7 @@ postfx.params.grain = 0; // animated grain reads as flicker
 if (params.get('fx') === '0') postfx.enabled = false;
 const clock = new THREE.Timer();
 const sunView = windUniforms.uSunView.value;
+const meetPos = new THREE.Vector3();
 const focus = new THREE.Vector3();
 let frames = 0;
 let frameNo = 0;
@@ -734,14 +735,10 @@ function frame() {
   tracks.update(ts.x, ts.z);
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
-  // a block being met: the picture eases round to it, closes in a little, and the tractor stands still (blocks.docking brakes it)
+  // a block being met: the camera eases round to a place beside it and looks straight at it (and the tractor stands still: blocks.docking brakes it)
   const meeting = started && !paused && !state.cab ? blocks.engagement() : null;
-  engageLevel += ((meeting ? 1 : 0) - engageLevel) * (1 - Math.exp(-dt * 2.2));
-  if (meeting) {
-    state.idle = 0;
-    state.yaw += wrap(Math.atan2(-(meeting.x - focus.x), -(meeting.z - focus.z)) + 0.6 - state.yaw) * Math.min(1, dt * 2.2); // (a little to one side of it: the tractor is not in front of it, and the card is on the other)
-  }
-  if (engageLevel > 0.01) state.pitch += ((meeting ? -0.13 : -0.3) - state.pitch) * Math.min(1, dt * 1.6);
+  if (meeting) { meetAt = meeting; state.idle = 0; }
+  engageLevel += ((meeting ? 1 : 0) - engageLevel) * (1 - Math.exp(-dt * 2.4));
   let yaw = state.yaw, pitch = state.pitch;
   if (state.cab) {
     // driver's seat: the view turns with the tractor
@@ -770,6 +767,15 @@ function frame() {
     }
     pushOut(camera.position, 0.7, true); // the camera goes round a trunk or a low crown, not through it
     camera.position.y = Math.max(camera.position.y, heightAt(camera.position.x, camera.position.z) + 0.5);
+    if (engageLevel > 0.002 && meetAt) {
+      // beside the block, a little above the flowers, the block in the middle of the picture; the tractor to one side of it, not in front
+      const ang = Math.atan2(ts.z - meetAt.z, ts.x - meetAt.x) + 1.05, mx = meetAt.x + Math.cos(ang) * 9.5, mz = meetAt.z + Math.sin(ang) * 9.5;
+      meetPos.set(mx, heightAt(mx, mz) + 3, mz);
+      camera.position.lerp(meetPos, engageLevel);
+      const ex = meetAt.x - camera.position.x, ez = meetAt.z - camera.position.z;
+      yaw += wrap(Math.atan2(-ex, -ez) - yaw) * engageLevel;
+      pitch += (Math.atan2(meetAt.y - camera.position.y, Math.hypot(ex, ez)) - pitch) * engageLevel;
+    }
   }
   camera.rotation.set(pitch, yaw, 0);
   // (also at a standstill, so no flower stands up through the bonnet or the cab floor)
