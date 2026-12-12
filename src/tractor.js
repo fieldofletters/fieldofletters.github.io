@@ -1554,6 +1554,7 @@ export function buildTractor(renderer) {
     // it up into the road range, 12.5. (Drag holds it well short of either: measured, 6.6 on the
     // track and 5.7 in the crop, and 8.9 and 7.9 in the road range.)
     const fast = clamp(input.fast || 0, 0, 1);
+    const boost = clamp(input.boost || 0, 0, 1); // beyond the road range: for crossing the ground (Shift, or the boost button), 30 m/s flat out
     // In gear by hand (input.gear: the speed that gear gives at the engine's governed speed, in
     // m/s, negative in reverse, 0 in neutral), the diesel's all-speed governor does what it does
     // on the real tractor: it pulls as hard as that gear lets it until the engine is up to
@@ -1561,14 +1562,14 @@ export function buildTractor(renderer) {
     // and in the crop or on a rise it will not come up to speed at all: change down.
     const geared = typeof input.gear === 'number';
     const gTop = geared ? Math.abs(input.gear) : 0, gDir = geared ? Math.sign(input.gear) : 0;
-    const maxF = geared ? (gDir > 0 ? gTop * 1.03 : 12.5) : 8.5 + 4 * fast, maxR = geared ? (gDir < 0 ? gTop * 1.03 : 12.5) : 3.2;
+    const maxF = geared ? (gDir > 0 ? gTop * 1.03 : 12.5) : 8.5 + 4 * fast + 17.5 * boost, maxR = geared ? (gDir < 0 ? gTop * 1.03 : 12.5) : 3.2;
     const [cx, cz] = toWorld(0, -WHEELBASE / 2);
     s.inCrop = inField(cx, cz);
     const v0 = s.speed;
     let acc = 0;
     if (geared) {
       if (thr > 0 && gDir) acc = gDir * thr * Math.min(3, 11 / gTop) * clamp((gTop - s.speed * gDir) / (0.12 * gTop), -1, 1);
-    } else if (thr > 0) acc = s.speed < -0.05 ? 5 * thr : 2.4 * thr * (1 - Math.max(0, s.speed) / maxF);
+    } else if (thr > 0) acc = s.speed < -0.05 ? 5 * thr : (2.4 + 5 * boost) * thr * (1 - Math.max(0, s.speed) / maxF);
     else if (thr < 0) acc = s.speed > 0.05 ? 5 * thr : 1.8 * thr * (1 - Math.max(0, -s.speed) / maxR);
     // What the engine is doing, for everything that has to agree about it (the sound, the
     // exhaust, the fuel): revs 0..1 idle to flat out, torque 0..1 how hard it is pulling, and

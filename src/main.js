@@ -74,10 +74,12 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 // hold the horizontal view steady so a portrait phone sees as much field as a wide monitor does sky
 // (the picture is usually in this window. It can be put in a small one of its own: see "A window onto the field")
 let host = window;
+let baseFov = 62, boostLevel = 0; // (the boost opens the view out a little: the ground rushes)
 function fitCamera() {
   const aspect = host.innerWidth / host.innerHeight;
   camera.aspect = aspect;
-  camera.fov = aspect >= 1.2 ? 62 : Math.min(92, (2 * Math.atan(Math.tan((62 * Math.PI) / 360) * (1.2 / aspect)) * 180) / Math.PI);
+  baseFov = aspect >= 1.2 ? 62 : Math.min(92, (2 * Math.atan(Math.tan((62 * Math.PI) / 360) * (1.2 / aspect)) * 180) / Math.PI);
+  camera.fov = baseFov + 9 * boostLevel;
   camera.updateProjectionMatrix();
 }
 fitCamera();
@@ -660,6 +662,10 @@ function frame() {
     : (coarse ? sign('The engine is off. The glowing button starts it', ICON.power) : sign('The engine is off. E starts it', 'E', ICON.power)), null, 2.5);
   const r = paused ? 0 : Math.max(-1, Math.min(1, (down('KeyD', 'ArrowRight') ? 1 : 0) - (down('KeyA', 'ArrowLeft') ? 1 : 0) - ti.steer));
   const ts = tractor.state;
+  // the boost: Shift, or the button under the right thumb, held. It comes on and goes off gradually, and the view opens out as it does.
+  const wantBoost = !paused && (down('ShiftLeft', 'ShiftRight') || ti.boost) ? 1 : 0;
+  boostLevel += (wantBoost - boostLevel) * (1 - Math.exp(-dt * (wantBoost ? 2.2 : 1.6)));
+  if (Math.abs(camera.fov - (baseFov + 9 * boostLevel)) > 0.05) { camera.fov = baseFov + 9 * boostLevel; camera.updateProjectionMatrix(); }
 
   // the day moves on; [ and ] wind the clock back and forward
   // (the winding gathers way and loses it again, and a dragged sun is followed, not jumped to)
@@ -690,7 +696,7 @@ function frame() {
   tractor.update(dt, { gear: manual ? GEARS[gear].speed : null, throttle: manual && changing > 0 ? Math.min(0, f) : f, steer: -r, brake: keys.has('Space'), running: engineOn, burning: started && !paused,
     wind: [windUniforms.uWind.value.x * (0.3 + 0.6 * rhythm.wind), windUniforms.uWind.value.y * (0.3 + 0.6 * rhythm.wind)], // what carries the exhaust off, m/s
     // the road range: Shift, or the stick pushed right out
-    fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2) }, t);
+    fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2), boost: boostLevel }, t);
   // fuel: the gauge, filling up beside the tanker, and the engine dying when there is none
   if (LEARN) ts.fuel = 1;
   const tank = fuel.update(dt, ts, camera, started && !paused && !afloat);

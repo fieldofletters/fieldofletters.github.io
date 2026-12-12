@@ -16,6 +16,11 @@ const CSS = `
 .sf-btn { width: clamp(52px, 14vmin, 64px); aspect-ratio: 1; border-radius: 50%; border: 1.5px solid rgba(245, 236, 210, 0.42); background: rgba(30, 28, 18, 0.32); padding: 0;
   color: #f5ecd2; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); transition: background 0.25s, border-color 0.25s, box-shadow 0.6s;
   display: grid; place-items: center; touch-action: none; -webkit-tap-highlight-color: transparent; }
+.sf-boost { position: absolute; right: calc(env(safe-area-inset-right, 0px) + clamp(14px, 4vmin, 30px)); bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(18px, 6vmin, 44px)); width: clamp(58px, 15vmin, 72px); aspect-ratio: 1; border-radius: 50%;
+  border: 1.5px solid rgba(245, 236, 210, 0.45); background: rgba(30, 28, 18, 0.34); padding: 0; color: #f5ecd2; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); display: grid; place-items: center;
+  pointer-events: auto; touch-action: none; -webkit-tap-highlight-color: transparent; transition: background 0.2s, border-color 0.2s; }
+.sf-boost svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.sf-boost.held { background: rgba(201, 166, 92, 0.5); border-color: rgba(245, 236, 210, 0.85); }
 .sf-btn svg { width: 46%; height: 46%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .sf-btn:active { background: rgba(201, 166, 92, 0.55); }
 /* the engine is off: this is the one to press to go on, so it glows, slowly */
@@ -29,7 +34,7 @@ const CSS = `
 `;
 
 export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, onEngine, onNotebook }) {
-  const input = { throttle: 0, steer: 0, active: false };
+  const input = { throttle: 0, steer: 0, active: false, boost: false };
   const style = document.createElement('style');
   style.textContent = CSS;
   document.head.appendChild(style);
@@ -38,6 +43,7 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, on
   root.style.display = 'none';
   root.innerHTML = `<div class="sf-stick-zone"><div class="sf-stick"><div class="sf-knob"></div></div></div>
     <button class="sf-pause" data-a="pause" aria-label="Pause"><svg viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="3" width="3.6" height="14" rx="1.2"/><rect x="11.9" y="3" width="3.6" height="14" rx="1.2"/></svg></button>
+    <button class="sf-boost" data-a="boost" aria-label="Boost: hold"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l6 6-6 6M12 6l6 6-6 6"/></svg></button>
     <div class="sf-buttons">
       <button class="sf-btn" data-a="cab" aria-label="Cab view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6z"/><circle cx="12" cy="12" r="2.6"/></svg></button>
       <button class="sf-btn" data-a="book" aria-label="Field notebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7 4.6 3.5 5v13c3.5-.4 6.500 0 8.500 1.500 2-1.500 5-1.900 8.500-1.500V5C17 4.600 14 5 12 6.500zM12 6.500V19.500"/></svg></button>
@@ -106,10 +112,18 @@ export function createTouchControls({ canvas, onLook, onZoom, onCab, onPause, on
       e.stopPropagation();
       if (a === 'cab') onCab();
       if (a === 'pause') onPause();
+      if (a === 'boost') { input.boost = true; b.classList.add('held'); b.setPointerCapture?.(e.pointerId); }
       if (a === 'engine') onEngine?.();
       if (a === 'book') onNotebook?.();
     });
   });
+
+  // the boost is held: it goes off when the finger lifts
+  const boostButton = root.querySelector('.sf-boost');
+  const boostOff = () => { input.boost = false; boostButton.classList.remove('held'); };
+  boostButton.addEventListener('pointerup', boostOff);
+  boostButton.addEventListener('pointercancel', boostOff);
+  boostButton.addEventListener('lostpointercapture', boostOff);
 
   // look and pinch on the canvas itself
   const pts = new Map();
