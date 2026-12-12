@@ -24,7 +24,7 @@ import { ICON, sign } from './icons.js';
 import { createFuel, PUMP } from './fuel.js';
 import { createPowerLine } from './powerline.js';
 import { createCross } from './cross.js';
-import { createPlaces } from './places.js';
+import { createBeacons } from './beacons.js';
 import { pushOut, addObstacle } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
@@ -533,9 +533,9 @@ const toggleNotebook = () => !paused && notebook.toggle();
 // the alphabet: cards laid over the picture, turned by the driving (nothing of it stands in the field)
 // A trial, ?mow=1 (and not on a phone, which has no key for the mower): a new letter is learnt by mowing its shape into the hay meadow.
 const MOW = params.get('mow') === '1' && !coarse;
-const STOPS = params.get('stops') !== '0'; // (the letters are gone to, place by place; ?stops=0 brings them along the road as before)
+const STOPS = params.get('stops') !== '0'; // (the letters are beacons driven into, one by one; ?stops=0 brings them along the road as before)
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id], gated: STOPS });
-const places = createPlaces({ alphabet, tractor, camera, store, enabled: STOPS });
+const beacons = createBeacons({ scene, alphabet, tractor, camera, heightAt, enabled: STOPS });
 const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
 labelGate();
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => { pausedByTap = true; setPaused(true); }, onEngine: toggleEngine, onNotebook: toggleNotebook });
@@ -696,7 +696,7 @@ function frame() {
   const calm = Math.min(1, Math.max(0, (quietFor - 6) / 50)); // a minute of stillness is full quiet
 
   alphabet.update(dt, ts, paused || !started || !!afloat);
-  places.update(dt, paused || !started || !!afloat);
+  beacons.update(dt, paused || !started || !!afloat);
   tracing?.update(dt, ts, camera, { on: started && !paused && !afloat, running: engineOn });
   tracks.update(ts.x, ts.z);
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
@@ -841,4 +841,4 @@ function frame() {
 nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { tracing, trample, alphabet, places, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { tracing, trample, alphabet, beacons, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
