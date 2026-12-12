@@ -94,6 +94,8 @@ export function createBeacons({ scene, alphabet, tractor, camera, heightAt, enab
   let done = Math.min(alphabet.taught(), PATH.length, letters.length); // a visit that comes with letters learnt carries on after them
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const compass = createCompass({ camera });
+  // the letters already found, with where each lies from a point
+  const found = (cx, cz) => { const out = []; for (let i = 0; i < done && i < PATH.length; i++) out.push({ dx: PATH[i].x - cx, dz: PATH[i].z - cz, letter: letters[i].uk[0] }); return out; };
 
   const gold = new THREE.Color(1.0, 0.74, 0.42).multiplyScalar(1.7);
   const hot = new THREE.Color(1.0, 0.92, 0.74).multiplyScalar(2.3);
@@ -145,20 +147,22 @@ export function createBeacons({ scene, alphabet, tractor, camera, heightAt, enab
       paint(fading, (1 - k) * (1 - k), time + fading.gone * 2.5);
       if (k >= 1) { dispose(fading); fading = null; }
     }
-    if (!live) return compass.update(still, null);
+    if (!live) return compass.update(still, null, found(camera.position.x, camera.position.z));
     live.t += dt;
     const s = tractor.state, dx = live.at.x - s.x, dz = live.at.z - s.z, dist = Math.hypot(dx, dz);
     const fade = Math.min(1, live.t / 1.6); // (it rises into view)
     paint(live, fade, time, 0.2 + 0.8 * THREE.MathUtils.smoothstep(dist, 5, 34)); // (inside it, the way ahead is still seen)
-    if (still) return compass.update(true, null);
+    if (still) return compass.update(true, null, []);
     if (dist < REACH) {
       fading = live;
       live = ++done < PATH.length ? make(done) : (alphabet.release(), null);
       alphabet.arrive(1);
       onCollect();
-      return compass.update(false, null);
+      return compass.update(false, null, found(camera.position.x, camera.position.z));
     }
-    compass.update(false, { dx, dz, dist, letter: live.letter.uk[0] });
+    // (the bearing is from the camera, which stands behind the tractor: so the letter is on the middle of the bar exactly when the picture faces it)
+    const cx = camera.position.x, cz = camera.position.z;
+    compass.update(false, { dx: live.at.x - cx, dz: live.at.z - cz, dist, letter: live.letter.uk[0] }, found(cx, cz));
   }
-  return { update, get done() { return done; }, get live() { return live; }, PATH, compass };
+  return { update, get done() { return done; }, get live() { return live; }, PATH, compass, letterAt: (i) => letters[i].uk[0] };
 }
