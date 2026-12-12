@@ -95,7 +95,16 @@ export function createFieldMap({ canvas, store, tractor, markers }) {
 
     const text = (s, x, y, font, fill, align = 'center') => { g.font = font; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = fill; g.fillText(s, x, y); };
     // the letters found, written where they were found; the next, where it stands
-    for (const f of mk.found) text(f.letter, X(f.x), Z(f.z) - 9, `700 16px ${SANS}`, INK);
+    // each letter found sits in a small block, centred on the place the block stood
+    for (const f of mk.found) {
+      const x = X(f.x), z = Z(f.z);
+      g.fillStyle = 'rgba(214, 186, 120, 0.55)';
+      g.fillRect(x - 9, z - 9, 18, 18);
+      g.strokeStyle = 'rgba(44, 42, 34, 0.7)';
+      g.lineWidth = 1;
+      g.strokeRect(x - 9, z - 9, 18, 18);
+      text(f.letter, x, z + 0.5, `700 14px ${SANS}`, INK);
+    }
     if (mk.next) {
       const x = X(mk.next.x), z = Z(mk.next.z);
       g.strokeStyle = BRASS;
