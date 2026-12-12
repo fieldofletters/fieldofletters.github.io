@@ -772,7 +772,7 @@ function frame() {
     if (meeting && meetAt) {
       // beside the block, a little above the flowers, the block in the middle of the picture; the tractor to one side of it, not in front
       const ang = Math.atan2(ts.z - meetAt.z, ts.x - meetAt.x) + 1.05, mx = meetAt.x + Math.cos(ang) * 9.5, mz = meetAt.z + Math.sin(ang) * 9.5;
-      meetPos.set(mx, heightAt(mx, mz) + 3, mz);
+      meetPos.set(mx, heightAt(mx, mz) + 3.6, mz);
       meetCam.copy(camera.position).lerp(meetPos, engageLevel);
       const ex = meetAt.x - meetCam.x, ez = meetAt.z - meetCam.z, hd = Math.max(4, Math.hypot(ex, ez));
       // (the aim is taken from where the camera is going to, and kept: it is not worked out again as the camera eases out, when it could pass close by the block and swing down)
@@ -784,7 +784,7 @@ function frame() {
     } else if (engageLevel > 0.002 && meetAt) {
       // let go of: the position eases back to the chase view, and the aim with it, from where it was
       const ang = Math.atan2(ts.z - meetAt.z, ts.x - meetAt.x) + 1.05, mx = meetAt.x + Math.cos(ang) * 9.5, mz = meetAt.z + Math.sin(ang) * 9.5;
-      meetPos.set(mx, heightAt(mx, mz) + 3, mz);
+      meetPos.set(mx, heightAt(mx, mz) + 3.6, mz);
       camera.position.lerp(meetPos, engageLevel);
       yaw += wrap(meetYaw - yaw) * engageLevel;
       pitch += (meetPitch - pitch) * engageLevel;
