@@ -11,31 +11,19 @@
 // the beacon, outlined and kept one size, so that it can be read from anywhere, inside the light too. When the beacon is out of the
 // picture the marker is held at its edge, with an arrow and the distance, as a driving game's waypoint is.
 import * as THREE from 'three';
+import { createCompass } from './compass.js';
 
 // Where they are, in the order of the letters: west along the track, the way the tractor is standing, a turn at the end of
 // the field, and back east. Each is a little to one side or the other of the track's middle, so that it is steered into.
 const PATH = [];
-for (let i = 0; i < 11; i++) PATH.push({ x: -i * 35, z: i % 2 ? 2.5 : -2.5 });
-PATH.push({ x: -385, z: 22 }, { x: -405, z: 0 }, { x: -385, z: -22 });
-for (let i = 0; i < 12; i++) PATH.push({ x: -340 + i * 35, z: i % 2 ? -2.5 : 2.5 });
+for (let i = 0; i < 8; i++) PATH.push({ x: -i * 55, z: i % 2 ? 2.5 : -2.5 });
+PATH.push({ x: -400, z: 16 }, { x: -412, z: 0 }, { x: -400, z: -16 });
+for (let i = 0; i < 15; i++) PATH.push({ x: -350 + i * 45, z: i % 2 ? -2.5 : 2.5 });
 
 const REACH = 3.2; // metres from the middle at which it is driven into
 const HEIGHT = 70; // the shaft
 const RING = 4.2; // the pool of light on the ground
 const EMBERS = 140;
-
-const CSS = `
-.sf-goal { position: fixed; left: 0; top: 0; z-index: 1; display: flex; flex-direction: column; align-items: center; pointer-events: none; opacity: 0; transition: opacity 0.4s ease; will-change: transform;
-  font-family: ui-rounded, system-ui, sans-serif; }
-.sf-goal.on { opacity: 1; }
-.sf-goal .l { position: relative; font: 600 clamp(2.4rem, 7vmin, 4.2rem)/1 "Helvetica Neue", Arial, sans-serif; color: #fff6dc; padding: 0 0.1em;
-  -webkit-text-stroke: 0.05em rgba(58, 28, 0, 0.82); paint-order: stroke fill;
-  text-shadow: 0 0 0.3em rgba(255, 176, 40, 0.55), 0 0.03em 0.14em rgba(40, 18, 0, 0.75); }
-.sf-goal .l::before { content: ''; position: absolute; inset: -0.3em -0.4em; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(40, 20, 0, 0.32), rgba(40, 20, 0, 0)); }
-.sf-goal .m { margin-top: 0.05rem; padding: 0.18rem 0.5rem; border-radius: 99px; background: rgba(30, 16, 0, 0.42); color: #ffeab8; font: 600 0.78rem/1 ui-rounded, system-ui, sans-serif; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-.sf-goal svg { position: absolute; width: 1.7rem; height: 1.7rem; fill: #ffc233; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.7)); display: none; }
-.sf-goal.edge svg { display: block; }
-@media (prefers-reduced-motion: reduce) { .sf-goal { transition: none; } }`;
 
 const NOISE = `
   float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -81,7 +69,7 @@ const EMBER_VERT = `
   }`;
 const EMBER_FRAG = `
   varying float vA;
-  void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a *= a; gl_FragColor = vec4(vec3(1.0, 0.72, 0.28) * 2.4, a * vA); }`;
+  void main() { float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a *= a; gl_FragColor = vec4(vec3(1.0, 0.84, 0.58) * 2.0, a * vA); }`;
 
 // the ground: a pool of light, a ring of dashes turning slowly, and a ripple going out from the middle
 const GROUND_VERT = 'varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -102,20 +90,10 @@ export function createBeacons({ scene, alphabet, tractor, camera, heightAt, enab
   const letters = alphabet.SEQUENCE.filter((x) => x.kind === 'letter').map((x) => x.letter);
   let done = Math.min(alphabet.taught(), PATH.length, letters.length); // a visit that comes with letters learnt carries on after them
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const style = document.createElement('style');
-  style.textContent = CSS;
-  document.head.append(style);
-  const goal = document.createElement('div');
-  goal.className = 'sf-goal';
-  goal.setAttribute('role', 'img');
-  goal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.500 19 20 12 16 5 20Z"/></svg><span class="l" lang="uk" aria-hidden="true"></span><span class="m"></span>';
-  document.body.append(goal);
-  const arrow = goal.querySelector('svg'), mark = goal.querySelector('.l'), meters = goal.querySelector('.m');
-  let goalOn = false, goalEdge = false, lastM = -1, markId = null;
-  const showGoal = (on) => { if (on !== goalOn) goal.classList.toggle('on', (goalOn = on)); };
+  const compass = createCompass({ camera });
 
-  const gold = new THREE.Color(1.0, 0.5, 0.06).multiplyScalar(2.0);
-  const hot = new THREE.Color(1.0, 0.82, 0.45).multiplyScalar(2.6);
+  const gold = new THREE.Color(1.0, 0.74, 0.42).multiplyScalar(1.7);
+  const hot = new THREE.Color(1.0, 0.92, 0.74).multiplyScalar(2.3);
   const uni = (extra = {}) => ({ uTime: { value: 0 }, uFade: { value: 0 }, uGain: { value: 1 }, uColor: { value: gold }, uCore: { value: hot }, ...extra });
   const additive = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
 
@@ -164,41 +142,20 @@ export function createBeacons({ scene, alphabet, tractor, camera, heightAt, enab
       paint(fading, (1 - k) * (1 - k), time + fading.gone * 2.5);
       if (k >= 1) { dispose(fading); fading = null; }
     }
-    if (!live) return showGoal(false);
+    if (!live) return compass.update(still, null);
     live.t += dt;
     const s = tractor.state, dx = live.at.x - s.x, dz = live.at.z - s.z, dist = Math.hypot(dx, dz);
     const fade = Math.min(1, live.t / 1.6); // (it rises into view)
     paint(live, fade, time, 0.2 + 0.8 * THREE.MathUtils.smoothstep(dist, 5, 34)); // (inside it, the way ahead is still seen)
-    if (still) return showGoal(false);
+    if (still) return compass.update(true, null);
     if (dist < REACH) {
       fading = live;
       live = ++done < PATH.length ? make(done) : (alphabet.release(), null);
       alphabet.arrive(1);
       onCollect();
-      return showGoal(false);
+      return compass.update(false, null);
     }
-    if (alphabet.lessoning) return showGoal(false); // (its card is up: the letter is on that)
-    // the marker: over the beacon when that is in the picture, else held at the edge of the picture on the side it lies, with an arrow
-    if (markId !== live.letter.id) { markId = live.letter.id; mark.textContent = live.letter.uk[0]; }
-    v.set(live.at.x, heightAt(live.at.x, live.at.z) + 11, live.at.z).project(camera);
-    const behind = v.z > 1;
-    const nx = behind ? -v.x : v.x, ny = behind ? -v.y : v.y;
-    const W = innerWidth, H = innerHeight, mx = Math.max(64, W * 0.06), top = Math.min(150, H * 0.2), bottom = Math.min(210, H * 0.3);
-    let px = (nx * 0.5 + 0.5) * W, py = (-ny * 0.5 + 0.5) * H;
-    const out = behind || px < mx || px > W - mx || py < top || py > H - bottom;
-    if (out) {
-      const cx = W / 2, cy = (top + H - bottom) / 2, ddx = px - cx || 0.001, ddy = py - cy || 0.001;
-      const k = Math.min((W / 2 - mx) / Math.abs(ddx), ((H - bottom - top) / 2) / Math.abs(ddy));
-      px = cx + ddx * k;
-      py = cy + ddy * k;
-      arrow.style.transform = `rotate(${(Math.atan2(ddy, ddx) + Math.PI / 2).toFixed(3)}rad) translateY(-3.4rem)`;
-    }
-    if (out !== goalEdge) goal.classList.toggle('edge', (goalEdge = out));
-    goal.style.transform = `translate(${(px - goal.offsetWidth / 2).toFixed(1)}px, ${(py - goal.offsetHeight / 2).toFixed(1)}px)`;
-    const m = dist < 100 ? Math.round(dist / 5) * 5 : Math.round(dist / 10) * 10;
-    if (m !== lastM) { meters.textContent = `${m} m`; lastM = m; }
-    goal.setAttribute('aria-label', `next letter ${m} metres away`);
-    showGoal(true);
+    compass.update(false, { dx, dz, dist, letter: live.letter.uk[0] });
   }
-  return { update, get done() { return done; }, get live() { return live; }, PATH, goal };
+  return { update, get done() { return done; }, get live() { return live; }, PATH, compass };
 }
