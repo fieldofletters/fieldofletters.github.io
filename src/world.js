@@ -72,9 +72,22 @@ export const TANKER = { x: 392, z: 6.6 }; // the fuel tanker (fuel.js), parked a
 export const CROSS = { x: FIELD.x1 + 7, z: -7.5 }; // the wayside cross (cross.js)
 export const taken = (x, z) => (Math.abs(x - TANKER.x + 0.3) < 4.3 && Math.abs(z - TANKER.z) < 1.5) || (Math.abs(x - CROSS.x) < 1.5 && Math.abs(z - CROSS.z) < 1.5);
 
-// Where sunflowers stand: the field, less the track with its verges and a bare patch round each pole.
+// The places the letters are found at (blocks.js): the verge of the track, the landmarks, the hay meadow, the west headland, and eight in the
+// field itself, each in a clearing of its own (nothing grows within CLEAR of its middle, and the ground there is bare), so that a block in the
+// crop stands where it was put, and is seen.
+export const BLOCK_SPOTS = [
+  [24, -3.5], [-34, 3.5], [74, 3.5], [-112, -3.5], [134, 3.5], [-186, 3.5], [206, -3.5], [-262, -3.5], [-332, 3.5], // the verge of the track
+  [322, 4], [372, -3.5], // by the cross, and the tanker
+  [368, 40], [420, -42], [432, 26], [384, -34], // the hay meadow
+  [-398, 8], [-406, -16], [-392, -62], // the west headland
+  [60, -112], [-90, 104], [200, 142], [-200, -122], [262, -172], [-292, 182], [120, -206], [10, 216], // in the field
+];
+export const CLEAR = 4.4;
+const byBlock = (x, z) => { for (const [bx, bz] of BLOCK_SPOTS) { const dx = x - bx; if (dx > -CLEAR && dx < CLEAR && (dx * dx + (z - bz) * (z - bz)) < CLEAR * CLEAR) return true; } return false; };
+
+// Where sunflowers stand: the field, less the track with its verges, a bare patch round each pole, and a clearing round each block.
 export function inField(x, z) {
-  return x > FIELD.x0 && x < FIELD.x1 && z > FIELD.z0 && z < FIELD.z1 && Math.abs(z) > VERGE_HALF && !byPole(x, z, 0.75);
+  return x > FIELD.x0 && x < FIELD.x1 && z > FIELD.z0 && z < FIELD.z1 && Math.abs(z) > VERGE_HALF && !byPole(x, z, 0.75) && !byBlock(x, z);
 }
 
 function smooth(a, b, v) {

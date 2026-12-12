@@ -11,7 +11,7 @@ const CELL = 40, NX = Math.ceil((B.x1 - B.x0) / CELL), NZ = Math.ceil((B.z1 - B.
 const PAPER = '#efe6cc', INK = '#2c2a22', BRASS = '#a07c2e';
 const SANS = '"Source Sans 3 Variable", system-ui, sans-serif', SERIF = '"Source Serif 4 Variable", Georgia, serif';
 
-export function createFieldMap({ canvas, store, tractor, beacons }) {
+export function createFieldMap({ canvas, store, tractor, markers }) {
   let seen = new Set();
   try { seen = new Set(JSON.parse(store.get('sf-map') || '[]')); } catch { seen = new Set(); }
   let cell = -1, dirty = false, savedAt = 0;
@@ -39,9 +39,8 @@ export function createFieldMap({ canvas, store, tractor, beacons }) {
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     // the page is the ground that has been covered (the letters found, the next one, the tractor) and a margin, no more: so the letters are spread
     // across it, and it grows as the ground is
-    const pts = [{ x: tractor.state.x, z: tractor.state.z }];
-    for (let i = 0; i < beacons.done && i < beacons.PATH.length; i++) pts.push(beacons.PATH[i]);
-    if (beacons.live) pts.push(beacons.live.at);
+    const mk = markers(), pts = [{ x: tractor.state.x, z: tractor.state.z }, ...mk.found];
+    if (mk.next) pts.push(mk.next);
     let vx0 = Math.min(...pts.map((q) => q.x)) - 40, vx1 = Math.max(...pts.map((q) => q.x)) + 40, vz0 = Math.min(...pts.map((q) => q.z)) - 30, vz1 = Math.max(...pts.map((q) => q.z)) + 30;
     const aspect = (W - 24) / (H - 24);
     const wide = Math.max(vx1 - vx0, (vz1 - vz0) * aspect, 170), cxm = (vx0 + vx1) / 2, czm = (vz0 + vz1) / 2, tall = wide / aspect;
@@ -96,17 +95,16 @@ export function createFieldMap({ canvas, store, tractor, beacons }) {
 
     const text = (s, x, y, font, fill, align = 'center') => { g.font = font; g.textAlign = align; g.textBaseline = 'middle'; g.fillStyle = fill; g.fillText(s, x, y); };
     // the letters found, written where they were found; the next, where it stands
-    const { PATH, done, live } = beacons;
-    for (let i = 0; i < done && i < PATH.length; i++) text(beacons.letterAt(i), X(PATH[i].x), Z(PATH[i].z) - 9, `700 16px ${SANS}`, INK);
-    if (live) {
-      const x = X(live.at.x), z = Z(live.at.z);
+    for (const f of mk.found) text(f.letter, X(f.x), Z(f.z) - 9, `700 16px ${SANS}`, INK);
+    if (mk.next) {
+      const x = X(mk.next.x), z = Z(mk.next.z);
       g.strokeStyle = BRASS;
       g.lineWidth = 1.5;
       g.beginPath();
       g.moveTo(x, z - 5); g.lineTo(x + 5, z); g.lineTo(x, z + 5); g.lineTo(x - 5, z);
       g.closePath();
       g.stroke();
-      text(live.letter.uk[0], x, z - 15, `700 18px ${SANS}`, BRASS);
+      text(mk.next.letter, x, z - 15, `700 18px ${SANS}`, BRASS);
     }
     // the tractor, an arrow turned the way it faces
     const s = tractor.state, fx = -Math.sin(s.heading), fz = -Math.cos(s.heading), tx = X(s.x), tz = Z(s.z);

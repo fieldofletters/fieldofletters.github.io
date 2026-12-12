@@ -424,7 +424,7 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
   let gone = GAP - FIRST, held = 0, shown = false, lastAsked = null, lastPractice = false;
   // With `gated`, a new letter is not brought by the road but gone to: places.js calls arrive(n) at a place, and n letters (and the words
   // they make readable) follow one on another, a few metres apart; between places only what is known is asked.
-  let credit = 0, lesson = false, roadCards = !gated, queue = [];
+  let credit = 0, lesson = false, roadCards = !gated, queue = [], found = false; // found: the lesson is for a letter that was found, whichever it was, and not the next in the order
   const gap = () => (lesson ? 8 : GAP), stay = () => (lesson ? 8 : STAY);
   const show = (on) => { shown = on; card.classList.toggle('on', on); };
   const open = (item) => {
@@ -453,7 +453,8 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
   };
   const following = () => {
     if (lesson) {
-      if (queue.length) return queue.shift(); // (what is due is asked first, at the beacon: not on the road)
+      if (queue.length) { const it = queue.shift(); if (found && !queue.length) lesson = false; return it; } // (what is due is asked first, where the letter is: not on the road)
+      if (found) { lesson = false; found = false; return null; }
       if (credit > 0) {
         // the letter that has been gone to comes first: words left over from the one before wait behind it, so that each beacon shows its own letter
         let j = next;
@@ -558,8 +559,30 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     const item = following();
     if (item) open(item); else show(false);
   };
+  // A letter found, in the field: that letter, whichever it is, and a word it has made readable. What has fallen due is asked first (two at most).
+  const teach = (letter) => {
+    found = true;
+    lesson = true;
+    credit = 0;
+    const holding = !!(at && question && !question.done);
+    queue = [];
+    if (gated) for (const l of due().filter((x) => x !== letter && !(holding && question.letter === x)).slice(0, 2)) { const q = askLetter(l); if (q) queue.push({ kind: 'ask', q }); }
+    queue.push({ kind: 'letter', letter });
+    // one word, if the letter has made one readable: every letter of it known
+    const knownAfter = (l) => l && (known[l.id] || l === letter);
+    // (one with the new letter in it, if there is one: the word is for the letter)
+    const readable = WORDS.filter((x) => !seenWords.includes(x[1]) && [...x[1]].every((ch) => knownAfter(byUpper.get(ch.toUpperCase()))));
+    const w = readable.find((x) => x[1].toLowerCase().includes(letter.uk[1])) || readable[0];
+    if (w) { queue.push({ kind: 'word', word: w[1], picture: w[2] }); seenWords.push(w[1]); save(); }
+    if (holding) return;
+    at = question = null;
+    const item = queue.shift();
+    if (!queue.length) lesson = false;
+    open(item);
+  };
+  const knows = (id) => !!known[id];
   const taught = () => TAUGHT.filter((l) => known[l.id]).length;
   // (when the beacons are all driven into, the road brings the questions again)
   const release = () => { roadCards = true; };
-  return { arrive, release, taught, get lessoning() { return lesson; }, overview, markup, words, say, streak, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
+  return { arrive, teach, knows, release, taught, get lessoning() { return lesson; }, overview, markup, words, say, streak, pending, learn, update, key, close, skip: () => { close(); gone = GAP; }, SEQUENCE, STEPS, due, get open() { return !!at; }, get next() { return next; }, known: () => known };
 }
