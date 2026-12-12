@@ -13,12 +13,21 @@
 import * as THREE from 'three';
 import { createCompass } from './compass.js';
 
-// Where they are, in the order of the letters: west along the track, the way the tractor is standing, a turn at the end of
-// the field, and back east. Each is a little to one side or the other of the track's middle, so that it is steered into.
+// Where they are, in the order of the letters: west along the track, the way the tractor is standing, a turn at the end of the field,
+// and back east. The first is a few seconds away and each after it a little further than the one before, so that the beginning is quick
+// and the driving settles to a pace. Each is a little to one side or the other of the track's middle, so that it is steered into.
 const PATH = [];
-for (let i = 0; i < 8; i++) PATH.push({ x: -i * 55, z: i % 2 ? 2.5 : -2.5 });
-PATH.push({ x: -400, z: 16 }, { x: -412, z: 0 }, { x: -400, z: -16 });
-for (let i = 0; i < 15; i++) PATH.push({ x: -350 + i * 45, z: i % 2 ? -2.5 : 2.5 });
+{
+  let x = 46, i = 0;
+  for (;;) {
+    x -= Math.min(46, 18 + 2.6 * i);
+    if (x < -388) break;
+    PATH.push({ x, z: i % 2 ? 2.5 : -2.5 });
+    i++;
+  }
+  PATH.push({ x: -400, z: 16 }, { x: -412, z: 0 }, { x: -400, z: -16 });
+  for (let k = 0; PATH.length < 26; k++) PATH.push({ x: -350 + k * 46, z: k % 2 ? -2.5 : 2.5 });
+}
 
 const REACH = 3.2; // metres from the middle at which it is driven into
 const HEIGHT = 70; // the shaft
