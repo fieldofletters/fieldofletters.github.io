@@ -60,17 +60,29 @@ export function createCompass({ camera }) {
     g.fillText(s, x, y);
   };
 
-  // still: nothing is drawn (paused, or not begun). target: { dx, dz, dist, letter } from the tractor to what is pointed at, or null.
-  function update(still, target) {
+  // How far along the bar something lies: its bearing against where the camera looks, in step with the ticks near the middle, and eased into the edge
+  // beyond four fifths of the way, so that a letter slides to the edge and stays there, and never jumps. 1 at the edge.
+  const place = (rel, per, lim) => {
+    const raw = rel * per, a = lim * 0.8, ab = Math.abs(raw);
+    if (ab <= a) return { x: raw, edge: 0 };
+    const x = a + (lim - a) * Math.tanh((ab - a) / (lim - a));
+    return { x: Math.sign(raw) * x, edge: Math.min(1, (ab - a) / (lim - a)) };
+  };
+
+  // still: nothing is drawn (paused, or not begun).
+  // target: { dx, dz, dist, letter }, from the camera to what is pointed at (the bearing is the camera's, so that it is on the middle of the bar
+  //   when the picture is turned to face it), dist the tractor's; or null. found: [{ dx, dz, letter }], the letters already found, kept on the bar.
+  function update(still, target, found = []) {
     if (still) return shown(false);
     shown(true);
     fit();
     camera.getWorldDirection(dir);
     let heading = (Math.atan2(dir.x, -dir.z) * 180) / Math.PI; // north is -z, east is +x
     heading = (heading + 360) % 360;
-    const rel = target ? wrap((Math.atan2(target.dx, -target.dz) * 180) / Math.PI - heading) : null;
+    const bearing = (o) => wrap((Math.atan2(o.dx, -o.dz) * 180) / Math.PI - heading);
+    const rel = target ? bearing(target) : null;
     const m = target ? (target.dist < 100 ? Math.round(target.dist / 5) * 5 : Math.round(target.dist / 10) * 10) : 0;
-    const key = `${heading.toFixed(1)}|${rel === null ? '' : rel.toFixed(1)}|${m}|${target ? target.letter : ''}`;
+    const key = `${heading.toFixed(2)}|${rel === null ? '' : rel.toFixed(2)}|${m}|${target ? target.letter : ''}|${found.length}|${found.length ? bearing(found[found.length - 1]).toFixed(1) : ''}`;
     if (key === last) return;
     last = key;
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -108,10 +120,24 @@ export function createCompass({ camera }) {
     g.lineTo(mid + 4.5, 0);
     g.lineTo(mid, 6);
     g.fill();
+    // the letters already found stay where they lie, small and dim: the bar is a record of the ground that has been covered
+    for (const f of found) {
+      const r = bearing(f);
+      if (Math.abs(r) > SPAN / 2 - 6) continue;
+      const fx = mid + r * per;
+      g.globalAlpha = 0.78;
+      g.fillStyle = 'rgba(243, 234, 210, 0.9)';
+      g.beginPath();
+      g.moveTo(fx, ty + 12); g.lineTo(fx + 3, ty + 16); g.lineTo(fx, ty + 20); g.lineTo(fx - 3, ty + 16);
+      g.closePath();
+      g.fill();
+      text(f.letter, fx, 50, 19, 600, 'rgba(246, 239, 222, 0.92)', 'center', 'middle', 'rgba(10, 12, 16, 0.7)', 3.5);
+      g.globalAlpha = 1;
+    }
     // the next letter, on the bar at its bearing, and how far
     if (target) {
-      const lim = (w / 2) * 0.74, raw = rel * per, edge = Math.abs(raw) > lim, x = mid + Math.max(-lim, Math.min(lim, raw)), sg = Math.sign(raw);
-      g.globalAlpha = edge ? 0.72 : 1;
+      const lim = (w / 2) * 0.74, pl = place(rel, per, lim), x = mid + pl.x, edge = pl.edge, sg = Math.sign(pl.x);
+      g.globalAlpha = 1 - 0.28 * edge;
       // a small diamond on the ticks, at the exact bearing; the letter hangs under it, outlined, and how far is written beneath
       g.shadowColor = 'rgba(0, 0, 0, 0.5)';
       g.shadowBlur = 4;
@@ -123,8 +149,8 @@ export function createCompass({ camera }) {
       g.shadowBlur = 0;
       text(target.letter, x, 56, 30, 600, '#f6efde', 'center', 'middle', 'rgba(10, 12, 16, 0.78)', 4.5);
       text(`${m} m`, x, 79, 13, 600, 'rgba(246, 239, 222, 0.92)', 'center', 'middle', 'rgba(10, 12, 16, 0.75)', 3);
-      if (edge) {
-        g.fillStyle = '#f6efde';
+      if (edge > 0.05) {
+        g.fillStyle = 'rgba(246, 239, 222, ' + edge.toFixed(2) + ')';
         const ax = x + sg * 26;
         g.beginPath();
         g.moveTo(ax, 56 - 6);

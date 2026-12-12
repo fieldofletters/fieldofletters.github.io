@@ -28,6 +28,7 @@ import { createFuel, PUMP } from './fuel.js';
 import { createPowerLine } from './powerline.js';
 import { createCross } from './cross.js';
 import { createBeacons } from './beacons.js';
+import { createFieldMap } from './fieldmap.js';
 import { pushOut, addObstacle } from './obstacles.js';
 import { createNotebook } from './notebook.js';
 import { createTracks } from './tracks.js';
@@ -294,6 +295,7 @@ function setPaused(p) {
   }
   gate.classList.toggle('hidden', !p);
   gate.inert = !p; // (hidden, its buttons are not to be reached with Tab either)
+  if (p) fieldMap.draw(); // (once the screen is up: a canvas has no size before)
   audio?.setPaused(p);
   touchUI.setVisible(!p);
   showHint(p);
@@ -545,6 +547,7 @@ document.body.classList.toggle('learn', LEARN);
 const STOPS = params.get('stops') !== '0'; // (the letters are beacons driven into, one by one; ?stops=0 brings them along the road as before)
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id], gated: STOPS });
 const beacons = createBeacons({ scene, alphabet, tractor, camera, heightAt, enabled: STOPS, onCollect: () => { audio?.chime('beacon'); navigator.vibrate?.(35); } });
+const fieldMap = createFieldMap({ canvas: document.getElementById('fieldmap'), store, tractor, beacons });
 const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
 labelGate();
 const touchUI = createTouchControls({ canvas: renderer.domElement, onLook: look, onZoom: zoom, onCab: toggleCab, onPause: () => { pausedByTap = true; setPaused(true); }, onEngine: toggleEngine, onNotebook: toggleNotebook });
@@ -707,6 +710,7 @@ function frame() {
 
   alphabet.update(dt, ts, paused || !started || !!afloat);
   beacons.update(dt, paused || !started || !!afloat);
+  if (started && !paused) fieldMap.reveal(performance.now());
   tracing?.update(dt, ts, camera, { on: started && !paused && !afloat, running: engineOn });
   tracks.update(ts.x, ts.z);
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
@@ -851,4 +855,4 @@ function frame() {
 nextFrame();
 
 // handy when tuning from the console
-window.sunflower = { tracing, trample, alphabet, beacons, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };
+window.sunflower = { tracing, trample, alphabet, beacons, fieldMap, fuel, PUMP, powerLine, postcard, bench: probe, setCut, cutUniforms, windUniforms, farField, mirrors, get fieldSound() { return fieldSound; }, get engineSound() { return engineSound; }, notebook, get engineOn() { return engineOn; }, get quietFor() { return quietFor; }, set quietFor(v) { quietFor = v; }, set drove(v) { drove = v; }, quality, phone, postfx, wildlife, state, camera, renderer, field, stats, scene, get hour() { return hour; }, set hour(h) { hour = h; }, tractor, treeCounts };

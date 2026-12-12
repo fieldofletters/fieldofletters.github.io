@@ -89,6 +89,10 @@
          (on a dark ground of its own, as the controls are: faint letters straight over the flowers could not be read) */
       #gate .abc { margin: 1.1em auto 0; width: fit-content; max-width: min(50em, 100%); box-sizing: border-box; padding: 0.35em 1.1em; border-radius: 1.4em; background: rgba(20, 18, 10, 0.46); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); text-shadow: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.15em min(0.62em, 1.1vw); font: 600 clamp(0.8rem, 2.6vmin, 1.7rem)/1.5 var(--sans); animation: fadein 3s ease 3.4s both; }
       #gate .abc[hidden] { display: none; }
+      /* the map of the field: a page of paper, shown on the pause screen once something has been driven */
+      #fieldmap { display: block; margin: 1rem auto 0; width: min(34rem, 86vw); height: clamp(7rem, 17vh, 10rem); border-radius: 2px; box-shadow: 0 0.5rem 1.4rem rgba(0, 0, 0, 0.35); opacity: 0.94; }
+      #gate:not(.resume) #fieldmap { display: none; }
+      @media (max-height: 460px) { #fieldmap { display: none; } }
       /* (set apart by a rule: a 3 hard against the alphabet read as the letter З) */
       #gate .abc .run { margin-right: 0.35em; padding-right: 0.95em; border-right: 1px solid rgba(247, 240, 220, 0.35); white-space: nowrap; font-variant-numeric: tabular-nums; }
       #gate .abc b { font-weight: inherit; opacity: 0.36; }
@@ -114,6 +118,7 @@
         <h1>Field <span class="of">of</span> Letters</h1>
         <p class="lede">Learn the Ukrainian alphabet on a slow tractor drive through sunflower country.</p>
         <p class="abc" id="abc" lang="uk" role="img" hidden></p>
+        <canvas id="fieldmap" role="img" aria-label="A map of the field, filled in where the tractor has been, with the letters found written on it"></canvas>
       </div>
       <div class="bar bottom">
         <span class="enter" id="enter">Click to begin</span>
