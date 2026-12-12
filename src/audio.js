@@ -1104,6 +1104,8 @@ export function startAudio(opts = {}) {
   if (globalThis[KEY]) return globalThis[KEY];
   const AC = globalThis.AudioContext || globalThis.webkitAudioContext;
   if (!AC) return null;
+  // On an iPhone the ring/silent switch mutes web audio unless the page says it is playing media, as a game or a video is (iOS 16.4+).
+  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
   const ctx = new AC();
   const s = createSoundscape(ctx, ctx.destination, { live: true, fadeIn: 4, sources: opts.sources, sampledEngine: opts.sampledEngine });
   const timer = setInterval(s.tick, 150);
@@ -1165,6 +1167,12 @@ export function startAudio(opts = {}) {
       if (globalThis[KEY] === instance) globalThis[KEY] = null;
     },
   };
+  // A call, another app or a locked screen takes the speaker from the page, and iOS leaves the audio clock 'interrupted' (or 'suspended')
+  // and does not start it again: so the next touch, click or key, which is a gesture it will allow it on, starts it, unless it is paused on purpose.
+  const wake = () => {
+    if (!paused && (ctx.state === 'interrupted' || ctx.state === 'suspended')) ctx.resume().catch(() => {});
+  };
+  for (const type of ['touchend', 'click', 'keydown']) addEventListener(type, wake, { capture: true, passive: true });
   globalThis[KEY] = instance;
   return instance;
 }
