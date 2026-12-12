@@ -1,6 +1,6 @@
 // The letters, found.
 //
-// Each stands in a clearing of its own (world.js: BLOCK_SPOTS, in which nothing grows), on a patch of bare earth, and sits on a round hay bale, so
+// Each stands in a clearing of its own (world.js: BLOCK_SPOTS: nothing grows near the bale, and the flowers thin out towards it, as where something has been standing a long time), and sits on a round hay bale, so
 // that it is seen over the flowers and looks put there: a bale left in the field, and a child's block left on it.
 //
 // A letter is a wooden block, such as a child's alphabet is made of, left out in the field and made a little large: a plain wood cube, the capital burned
@@ -12,7 +12,7 @@
 // word it has made readable; and when the sound is found, the block lifts and is taken. Driving past it at speed finds nothing. Found, it is kept on the
 // compass and written on the map. Beacons (beacons.js) are not for this: they are for missions.
 import * as THREE from 'three';
-import { BLOCK_SPOTS, CLEAR } from './world.js';
+import { BLOCK_SPOTS } from './world.js';
 
 const START = { x: 46, z: 0 };
 const SIZE = 1.4; // a child's block, made a little large: seen over the verge, and standing in a clearing of its own where there is crop
@@ -61,28 +61,20 @@ export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = (
     if (!made.has(letter.id)) made.set(letter.id, [new THREE.MeshLambertMaterial({ map: face(letter.uk[0], letter.uk[0].length > 1 ? 56 : 78) }), new THREE.MeshLambertMaterial({ map: face(letter.uk[1], 78) })]);
     return made.get(letter.id);
   };
-  // the patch of ground: bare earth, trodden, soft at its edge
-  const patchTex = (() => {
+  // a soft shadow under the bale, to set it in the ground (no painted patch: the ground is the ground)
+  const shadowTex = (() => {
     const c = document.createElement('canvas');
-    c.width = c.height = 256;
+    c.width = c.height = 128;
     const g = c.getContext('2d');
-    const k = g.createRadialGradient(128, 128, 10, 128, 128, 126);
-    k.addColorStop(0, 'rgba(150, 122, 78, 0.97)');
-    k.addColorStop(0.55, 'rgba(146, 120, 76, 0.92)');
-    k.addColorStop(0.85, 'rgba(140, 118, 70, 0.55)');
-    k.addColorStop(1, 'rgba(140, 118, 70, 0)');
+    const k = g.createRadialGradient(64, 64, 6, 64, 64, 62);
+    k.addColorStop(0, 'rgba(20, 14, 6, 0.55)');
+    k.addColorStop(0.6, 'rgba(20, 14, 6, 0.22)');
+    k.addColorStop(1, 'rgba(20, 14, 6, 0)');
     g.fillStyle = k;
-    g.fillRect(0, 0, 256, 256);
-    for (let i = 0; i < 700; i++) {
-      const a = hash(i) * Math.PI * 2, r = Math.sqrt(hash(i + 400)) * 120;
-      g.fillStyle = hash(i + 900) > 0.5 ? 'rgba(60, 44, 26, 0.35)' : 'rgba(150, 126, 84, 0.3)';
-      g.fillRect(128 + Math.cos(a) * r, 128 + Math.sin(a) * r, 1.5 + hash(i + 2) * 2.5, 1.5 + hash(i + 3) * 2);
-    }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(g.canvas);
   })();
-  const patchMat = new THREE.MeshLambertMaterial({ map: patchTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const patchMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   // a round bale lying on its side: twine about its straw, and the rings of the roll on its ends
   const baleSide = (() => {
     const c = document.createElement('canvas');
@@ -113,11 +105,10 @@ export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = (
   const baleMats = [new THREE.MeshLambertMaterial({ map: baleSide }), new THREE.MeshLambertMaterial({ map: baleEnd }), new THREE.MeshLambertMaterial({ map: baleEnd })];
   const BALE_R = 0.85, BALE_L = 1.3;
   const baleGeo = new THREE.CylinderGeometry(BALE_R, BALE_R, BALE_L, 28);
-  const patchGeo = new THREE.CircleGeometry(CLEAR + 1.0, 48).rotateX(-Math.PI / 2);
+  const patchGeo = new THREE.CircleGeometry(2.3, 36).rotateX(-Math.PI / 2);
   const build = (b, i) => {
     const patch = new THREE.Mesh(patchGeo, patchMat);
     patch.position.set(b.x, heightAt(b.x, b.z) + 0.05, b.z);
-    patch.receiveShadow = true;
     scene.add(patch);
     b.patch = patch;
     // the bale (it stays where the block was taken from, with the clearing)
