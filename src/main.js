@@ -76,12 +76,12 @@ const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerH
 // hold the horizontal view steady so a portrait phone sees as much field as a wide monitor does sky
 // (the picture is usually in this window. It can be put in a small one of its own: see "A window onto the field")
 let host = window;
-let baseFov = 62, boostLevel = 0; // (the boost opens the view out a little: the ground rushes)
+let baseFov = 62, boostLevel = 0, engageLevel = 0; // (the boost opens the view out a little: the ground rushes)
 function fitCamera() {
   const aspect = host.innerWidth / host.innerHeight;
   camera.aspect = aspect;
   baseFov = aspect >= 1.2 ? 62 : Math.min(92, (2 * Math.atan(Math.tan((62 * Math.PI) / 360) * (1.2 / aspect)) * 180) / Math.PI);
-  camera.fov = baseFov + 9 * boostLevel;
+  camera.fov = baseFov + 9 * boostLevel - 7 * engageLevel;
   camera.updateProjectionMatrix();
 }
 fitCamera();
@@ -553,7 +553,7 @@ const MISSIONS = params.get('missions') === '1'; // (beacons are for missions, n
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id], gated: STOPS });
 const found = () => { audio?.chime('beacon'); navigator.vibrate?.(35); };
 const beacons = createBeacons({ scene, alphabet, tractor, camera, heightAt, enabled: STOPS && MISSIONS, onCollect: found });
-const blocks = createBlocks({ scene, alphabet, tractor, heightAt, enabled: STOPS, onCollect: found });
+const blocks = createBlocks({ scene, alphabet, tractor, heightAt, enabled: STOPS, onCollect: found, onNear: (letter) => alphabet.say(letter.id) });
 const compass = createCompass({ camera });
 const fieldMap = createFieldMap({ canvas: document.getElementById('fieldmap'), store, tractor, markers: () => ({ found: [...blocks.markers().found, ...beacons.found(0, 0).map((f, i) => ({ x: beacons.PATH[i].x, z: beacons.PATH[i].z, letter: f.letter }))], next: beacons.live ? { x: beacons.live.at.x, z: beacons.live.at.z, letter: beacons.live.letter.uk[0] } : null }) });
 const tracing = MOW ? createTracing(scene, { alphabet, trample, tractor, heightAt }) : null;
@@ -671,7 +671,7 @@ function frame() {
   // the boost: Shift, or the button under the right thumb, held. It comes on and goes off gradually, and the view opens out as it does.
   const wantBoost = !paused && (down('ShiftLeft', 'ShiftRight') || ti.boost) ? 1 : 0;
   boostLevel += (wantBoost - boostLevel) * (1 - Math.exp(-dt * (wantBoost ? 2.2 : 1.6)));
-  if (Math.abs(camera.fov - (baseFov + 9 * boostLevel)) > 0.05) { camera.fov = baseFov + 9 * boostLevel; camera.updateProjectionMatrix(); }
+  if (Math.abs(camera.fov - (baseFov + 9 * boostLevel - 7 * engageLevel)) > 0.05) { camera.fov = baseFov + 9 * boostLevel - 7 * engageLevel; camera.updateProjectionMatrix(); }
 
   // the day moves on; [ and ] wind the clock back and forward
   // (the winding gathers way and loses it again, and a dragged sun is followed, not jumped to)
@@ -699,7 +699,7 @@ function frame() {
   tractor.setLights?.(light.night > 0.15);
 
   changing = Math.max(0, changing - dt);
-  tractor.update(dt, { gear: manual ? GEARS[gear].speed : null, throttle: manual && changing > 0 ? Math.min(0, f) : f, steer: -r, brake: keys.has('Space'), running: engineOn, burning: started && !paused,
+  tractor.update(dt, { gear: manual ? GEARS[gear].speed : null, throttle: manual && changing > 0 ? Math.min(0, f) : f, steer: -r, brake: keys.has('Space') || blocks.docking, running: engineOn, burning: started && !paused,
     wind: [windUniforms.uWind.value.x * (0.3 + 0.6 * rhythm.wind), windUniforms.uWind.value.y * (0.3 + 0.6 * rhythm.wind)], // what carries the exhaust off, m/s
     // the road range: Shift, or the stick pushed right out
     fast: Math.max(down('ShiftLeft', 'ShiftRight') ? 1 : 0, (Math.abs(ti.throttle) - 0.8) / 0.2), boost: boostLevel }, t);
@@ -734,6 +734,14 @@ function frame() {
   tracks.update(ts.x, ts.z);
   const [tx, tz] = tractor.toWorld(0, -tractor.WHEELBASE / 2);
   focus.set(tx, ts.y + 1.9, tz);
+  // a block being met: the picture eases round to it, closes in a little, and the tractor stands still (blocks.docking brakes it)
+  const meeting = started && !paused && !state.cab ? blocks.engagement() : null;
+  engageLevel += ((meeting ? 1 : 0) - engageLevel) * (1 - Math.exp(-dt * 2.2));
+  if (meeting) {
+    state.idle = 0;
+    state.yaw += wrap(Math.atan2(-(meeting.x - focus.x), -(meeting.z - focus.z)) + 0.6 - state.yaw) * Math.min(1, dt * 2.2); // (a little to one side of it: the tractor is not in front of it, and the card is on the other)
+  }
+  if (engageLevel > 0.01) state.pitch += ((meeting ? -0.13 : -0.3) - state.pitch) * Math.min(1, dt * 1.6);
   let yaw = state.yaw, pitch = state.pitch;
   if (state.cab) {
     // driver's seat: the view turns with the tractor

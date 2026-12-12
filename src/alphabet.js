@@ -370,9 +370,9 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     const q = question;
     if (q.spell) return showSpell();
     // (a letter asked by its sound: the speaker is the question, so it is the thing to press to hear it again, and the only one)
-    const prompt = q.word ? `<div class="ask word">${q.word}</div>` : q.hear ? `<button class="ask hear" data-say="${q.letter.id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>` : `<div class="ask">${q.letter.uk[0]}</div>`;
+    const prompt = q.meet ? `${speakerButton(q.letter.id)}<div class="ask">${q.letter.uk[0]} ${q.letter.uk[1]}</div>` : q.word ? `<div class="ask word">${q.word}</div>` : q.hear ? `<button class="ask hear" data-say="${q.letter.id}" aria-label="Hear it again">${SPEAKER}<kbd>R</kbd></button>` : `<div class="ask">${q.letter.uk[0]}</div>`;
     card.innerHTML = `${prompt}<div class="opts">${q.options.map((o, i) => `<button data-pick="${i}"><kbd>${i + 1}</kbd>${o.text}</button>`).join('')}</div>${q.letter ? `<div class="steps veil" aria-hidden="true">${'<i></i>'.repeat(STEPS.length - 1)}</div>` : ''}`;
-    if (q.hear) say(q.letter.id);
+    if (q.hear || q.meet) say(q.letter.id);
   };
   let again = 0;
   const pick = (i) => {
@@ -381,7 +381,7 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     if (q.spell) return pickTile(i);
     if (!q.options[i]) return;
     const right = q.options[i].right;
-    if (q.letter && !q.tried) {
+    if (q.letter && !q.tried && !q.meet) {
       // right the first time: a step on, and a longer wait. Wrong: back to the first step, and soon.
       const k = known[q.letter.id];
       k.box = right ? Math.min(STEPS.length - 1, (k.box || 0) + 1) : 0;
@@ -394,14 +394,14 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     if (!right) {
       getAudio()?.chime('rub');
       // (asked by its sound and missed: it is said again after the rubber, for the next try is a guess without it)
-      if (q.hear) { clearTimeout(again); again = setTimeout(() => question === q && !q.done && say(q.letter.id), 450); }
+      if (q.hear || q.meet) { clearTimeout(again); again = setTimeout(() => question === q && !q.done && say(q.letter.id), 450); }
       return;
     }
     q.done = true;
     answered = 1.2; // seconds the answer stays up
     countDay();
     save();
-    if (q.letter && !q.missed) {
+    if (q.letter && !q.missed && !q.meet) {
       const row = card.querySelector('.steps'), n = known[q.letter.id].box;
       [...row.children].forEach((dot, i) => { dot.classList.toggle('on', i < n); dot.classList.toggle('now', i === n - 1); });
       row.classList.remove('veil');
@@ -509,7 +509,7 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
       gone = held = 0;
       if (q.missed) { at = { kind: 'letter', letter: q.letter }; showLetter(q.letter); } // missed: it is shown again, as at first
       else if (q.word) { at = { kind: 'word', word: q.word, picture: q.picture }; showWord(at, false); }
-      else close(SOON);
+      else { close(q.meet ? 0 : SOON); if (q.meet) gone = gap() - 1; } // (a meeting is followed at once by the letter told)
       return;
     }
     if (at.kind === 'word' && held >= UNVEIL) unveil();
@@ -559,6 +559,13 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     const item = following();
     if (item) open(item); else show(false);
   };
+  // The meeting: the shape is shown, its name is said, and the sound it makes is to be found among three Latin ones (one of them the letter it is
+  // mistaken for). Nothing is lost by a wrong choice: the name is said again. It is asked before the letter is told, for what is tried first is kept better.
+  const meetQuestion = (letter) => {
+    const wrong = new Set(letter.trap && letter.trap !== letter.lat ? [letter.trap] : []);
+    for (const l of shuffle(LETTERS)) if (wrong.size < 2 && l.lat !== letter.lat && l.lat !== 'ʼ') wrong.add(l.lat);
+    return { letter, meet: true, hear: false, options: shuffle([{ text: `<i lang="en">${letter.lat}</i>`, right: true }, ...[...wrong].slice(0, 2).map((w) => ({ text: `<i lang="en">${w}</i>`, right: false }))]) };
+  };
   // A letter found, in the field: that letter, whichever it is, and a word it has made readable. What has fallen due is asked first (two at most).
   const teach = (letter) => {
     found = true;
@@ -567,6 +574,7 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     const holding = !!(at && question && !question.done);
     queue = [];
     if (gated) for (const l of due().filter((x) => x !== letter && !(holding && question.letter === x)).slice(0, 2)) { const q = askLetter(l); if (q) queue.push({ kind: 'ask', q }); }
+    if (!known[letter.id]) queue.push({ kind: 'ask', q: meetQuestion(letter) }); // (the first time: it is met before it is told)
     queue.push({ kind: 'letter', letter });
     // one word, if the letter has made one readable: every letter of it known
     const knownAfter = (l) => l && (known[l.id] || l === letter);

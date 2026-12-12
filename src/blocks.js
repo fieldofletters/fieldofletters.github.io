@@ -7,15 +7,18 @@
 // into two faces and the small letter into two more. There are twenty-six, spread about the ground, the trickiest letters nearest
 // the start and the rest further off (so that the ground is explored, and the nearest are met first). None of them is pointed at:
 // within a hundred and eighty metres a hollow mark comes up on the compass at the bearing it lies on, and nothing more; within
-// seventy metres the letter is seen, and the compass names it, with how far. Driven into, the block is picked up, and the lesson for
-// that letter begins (alphabet.teach): the letter, a word it has made readable, and what has fallen due. Found, it is kept on the
+// seventy metres the letter is seen, and the compass names it, with how far. Coming slowly near, within fifteen metres it says its name; slowed
+// to a stop beside it, it is met (alphabet.teach): what has fallen due, then the shape and the name with the sound to be found, then the letter told, then a
+// word it has made readable; and when the sound is found, the block lifts and is taken. Driving past it at speed finds nothing. Found, it is kept on the
 // compass and written on the map. Beacons (beacons.js) are not for this: they are for missions.
 import * as THREE from 'three';
 import { woodAt, BLOCK_SPOTS, CLEAR } from './world.js';
 
 const START = { x: 46, z: 0 };
 const SIZE = 1.4; // a child's block, made a little large: seen over the verge, and standing in a clearing of its own where there is crop
-const REACH = 4.2; // metres from the middle at which it is driven into (the tractor is wide, and a block passed close is a block found)
+const ENGAGE = 6.5; // metres from it, and slowed (below SLOW m/s), at which it is met: a block is not found by driving past it
+const SLOW = 3.4;
+const NEAR = 15; // metres within which it says its name, once in a while, to whoever comes slowly
 const SEE = 70, HINT = 180;
 const SANS = '"Source Sans 3 Variable", system-ui, sans-serif';
 
@@ -46,11 +49,11 @@ function face(ch, size) {
   return t;
 }
 
-export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = () => {}, enabled = true }) {
+export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = () => {}, onNear = () => {}, enabled = true }) {
   const letters = alphabet.SEQUENCE.filter((x) => x.kind === 'letter').map((x) => x.letter);
   // the nearest places to the start get the letters taught first
   const spots = BLOCK_SPOTS.map(([x, z]) => ({ x: woodAt(x, z) ? x + 6 : x, z })).sort((a, b) => Math.hypot(a.x - START.x, a.z - START.z) - Math.hypot(b.x - START.x, b.z - START.z));
-  const blocks = letters.map((letter, i) => ({ letter, ...spots[i % spots.length], mesh: null, found: alphabet.knows(letter.id), dist: Infinity, pop: -1 }));
+  const blocks = letters.map((letter, i) => ({ letter, ...spots[i % spots.length], mesh: null, found: alphabet.knows(letter.id), dist: Infinity, pop: -1, held: false, said: -99, glow: 0 }));
   const geo = new THREE.BoxGeometry(SIZE, SIZE, SIZE);
   const plain = new THREE.MeshLambertMaterial({ map: face('', 0) });
   const made = new Map(); // letter id: [capital face, small face] materials
@@ -139,26 +142,42 @@ export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = (
   Promise.race([document.fonts?.load(`700 78px ${SANS}`).catch(() => {}), new Promise((r) => setTimeout(r, 1500))]).then(make);
 
   const pops = [];
+  let clock = 0;
   function update(dt, still) {
-    const s = tractor.state;
+    clock += dt;
+    const s = tractor.state, speed = Math.abs(s.speed);
     for (const b of blocks) {
       if (b.found) continue;
       b.dist = Math.hypot(b.x - s.x, b.z - s.z);
-      // (learnt some other way, a mission say: the block is of no more use)
-      if (alphabet.knows(b.letter.id)) { b.found = true; if (b.mesh) pops.push(b); continue; }
-      if (!still && b.dist < REACH && b.mesh) {
+      // (learnt some other way, or by the meeting that has just ended: the block is taken)
+      if (alphabet.knows(b.letter.id)) {
         b.found = true;
-        pops.push(b);
-        alphabet.teach(b.letter);
-        onCollect();
+        if (b.mesh) pops.push(b);
+        if (b.held) { b.held = false; onCollect(); }
+        continue;
       }
+      if (!b.mesh) continue;
+      // it wakes as the tractor comes slowly near: its face warms
+      const want = still ? 0 : Math.max(0, Math.min(1, (NEAR + 2 - b.dist) / (NEAR - 5))) * (speed < 7 ? 1 : 0.3);
+      b.glow += (want - b.glow) * Math.min(1, dt * 2.5);
+      const pulse = 0.65 + 0.35 * Math.sin(clock * 3.2);
+      for (const m of faces(b.letter)) m.emissive.setRGB(0.95 * b.glow * pulse, 0.62 * b.glow * pulse, 0.26 * b.glow * pulse).multiplyScalar(0.38);
+      // it says its name, now and then, to whoever comes slowly: the sound is the first thing, before the shape is looked at
+      if (!still && !b.held && b.dist < NEAR && speed < 7 && clock - b.said > 14) { b.said = clock; onNear(b.letter); }
+      // slowed and near: it is met. (A block is not found by driving past it at speed.)
+      if (!still && !b.held && b.dist < ENGAGE && speed < SLOW && !blocks.some((o) => o.held)) {
+        b.held = true;
+        alphabet.teach(b.letter);
+      }
+      // driven away from, with the meeting left unfinished: it can be met again
+      if (b.held && b.dist > NEAR + 4) b.held = false;
     }
-    // a block picked up rises, turns and is gone
+    // a block taken rises, turns and is gone
     for (let i = pops.length - 1; i >= 0; i--) {
       const b = pops[i];
       b.pop = b.pop < 0 ? 0 : b.pop + dt;
-      const k = Math.min(1, b.pop / 0.45);
-      if (b.mesh) { b.mesh.position.y += dt * 3.2; b.mesh.rotation.y += dt * 7; b.mesh.scale.setScalar(1 - k * k); }
+      const k = Math.min(1, b.pop / 0.55);
+      if (b.mesh) { b.mesh.position.y += dt * 3.6; b.mesh.rotation.y += dt * 6; b.mesh.scale.setScalar(1 - k * k); }
       if (k >= 1) { if (b.mesh) { scene.remove(b.mesh); b.mesh = null; } pops.splice(i, 1); }
     }
   }
@@ -174,5 +193,7 @@ export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = (
   // the letters already found, with where each lies
   const found = (cx, cz) => blocks.filter((b) => b.found && alphabet.knows(b.letter.id)).map((b) => ({ ...rel(b, cx, cz), letter: b.letter.uk[0] }));
   const markers = () => ({ found: blocks.filter((b) => b.found && alphabet.knows(b.letter.id)).map((b) => ({ x: b.x, z: b.z, letter: b.letter.uk[0] })) });
-  return { update, target, hints, found, markers, blocks };
+  // while a block is being met the tractor is held still, and the picture is turned to it
+  const engaged = () => blocks.find((b) => b.held && !b.found && b.mesh) || null;
+  return { update, target, hints, found, markers, blocks, get docking() { return !!engaged(); }, engagement: () => { const b = engaged(); return b ? { x: b.x, z: b.z, y: b.mesh.position.y } : null; } };
 }
