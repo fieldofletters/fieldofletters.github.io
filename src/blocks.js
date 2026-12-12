@@ -12,11 +12,11 @@
 // word it has made readable; and when the sound is found, the block lifts and is taken. Driving past it at speed finds nothing. Found, it is kept on the
 // compass and written on the map. Beacons (beacons.js) are not for this: they are for missions.
 import * as THREE from 'three';
-import { woodAt, BLOCK_SPOTS, CLEAR } from './world.js';
+import { BLOCK_SPOTS, CLEAR } from './world.js';
 
 const START = { x: 46, z: 0 };
 const SIZE = 1.4; // a child's block, made a little large: seen over the verge, and standing in a clearing of its own where there is crop
-const ENGAGE = 6.5; // metres from it, and slowed (below SLOW m/s), at which it is met: a block is not found by driving past it
+const ENGAGE = 9.5; // metres from it, and slowed (below SLOW m/s), at which it is met: a block is not found by driving past it
 const SLOW = 3.4;
 const NEAR = 15; // metres within which it says its name, once in a while, to whoever comes slowly
 const SEE = 70, HINT = 180;
@@ -52,7 +52,7 @@ function face(ch, size) {
 export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = () => {}, onNear = () => {}, enabled = true }) {
   const letters = alphabet.SEQUENCE.filter((x) => x.kind === 'letter').map((x) => x.letter);
   // the nearest places to the start get the letters taught first
-  const spots = BLOCK_SPOTS.map(([x, z]) => ({ x: woodAt(x, z) ? x + 6 : x, z })).sort((a, b) => Math.hypot(a.x - START.x, a.z - START.z) - Math.hypot(b.x - START.x, b.z - START.z));
+  const spots = BLOCK_SPOTS.map(([x, z]) => ({ x, z })).sort((a, b) => Math.hypot(a.x - START.x, a.z - START.z) - Math.hypot(b.x - START.x, b.z - START.z));
   const blocks = letters.map((letter, i) => ({ letter, ...spots[i % spots.length], mesh: null, found: alphabet.knows(letter.id), dist: Infinity, pop: -1, held: false, said: -99, glow: 0 }));
   const geo = new THREE.BoxGeometry(SIZE, SIZE, SIZE);
   const plain = new THREE.MeshLambertMaterial({ map: face('', 0) });
