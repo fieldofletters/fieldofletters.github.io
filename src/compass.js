@@ -1,0 +1,139 @@
+// The compass: a bar along the top of the picture that says which way the tractor faces, as a strip of ticks, and carries what there is
+// to point at (the next letter, with how far) along it at the bearing it lies on. It holds that mark at the edge of the bar, dimmer, when
+// it lies behind or well to the side. Nothing floats in the field for it: it is a strip of ticks faded away at both ends, over a soft
+// shade across the top of the picture (so that it reads against any sky, with no box to see), and the letter is set on it, outlined, as type.
+//
+// The points of the compass are not written as letters: N, E, S and W are Latin letters, and a Cyrillic С, В, Н, Е or Х beside them reads as
+// a direction. So north is a star, east, south and west are dots, the heading is a number, and the letter to be learnt is the only
+// letter on the bar, in a gold badge of its own.
+import * as THREE from 'three';
+
+const CSS = `
+.sf-compass-shade { position: fixed; left: 0; right: 0; top: 0; height: 9rem; z-index: 1; pointer-events: none; opacity: 0; transition: opacity 0.6s ease;
+  background: linear-gradient(180deg, rgba(8, 12, 18, 0.5) 0%, rgba(8, 12, 18, 0.24) 52%, rgba(8, 12, 18, 0) 100%); }
+.sf-compass-shade.on { opacity: 1; }
+.sf-compass { position: fixed; top: calc(0.5rem + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: min(62vw, 720px); height: 5.4rem; z-index: 1;
+  pointer-events: none; opacity: 0; transition: opacity 0.6s ease; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+.sf-compass.on { opacity: 1; }
+@media (max-width: 700px) { .sf-compass { width: 72vw; } }
+@media (prefers-reduced-motion: reduce) { .sf-compass, .sf-compass-shade { transition: none; } }`;
+
+const SANS = '"Source Sans 3 Variable", system-ui, sans-serif';
+const NAMES = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
+const SPAN = 170; // degrees across the bar
+const wrap = (a) => ((((a + 180) % 360) + 360) % 360) - 180;
+
+export function createCompass({ camera }) {
+  const style = document.createElement('style');
+  style.textContent = CSS;
+  document.head.append(style);
+  const shade = document.createElement('div');
+  shade.className = 'sf-compass-shade';
+  document.body.append(shade);
+  const bar = document.createElement('canvas');
+  bar.className = 'sf-compass';
+  bar.setAttribute('role', 'img');
+  document.body.append(bar);
+  const g = bar.getContext('2d');
+  const dir = new THREE.Vector3();
+  let on = false, w = 0, h = 0, dpr = 1, last = '';
+
+  const shown = (v) => { if (v !== on) { bar.classList.toggle('on', v); shade.classList.toggle('on', v); on = v; } };
+  function fit() {
+    const ratio = Math.min(devicePixelRatio || 1, 2), cw = bar.offsetWidth, ch = bar.offsetHeight;
+    if (cw === w && ch === h && ratio === dpr) return;
+    w = cw; h = ch; dpr = ratio;
+    bar.width = Math.round(w * dpr);
+    bar.height = Math.round(h * dpr);
+    last = '';
+  }
+  const text = (s, x, y, size, weight, fill, align = 'center', base = 'alphabetic', stroke = 'rgba(40, 24, 6, 0.75)', lw = 3) => {
+    g.font = `${weight} ${size}px ${SANS}`;
+    g.textAlign = align;
+    g.textBaseline = base;
+    g.lineJoin = 'round';
+    g.lineWidth = lw;
+    g.strokeStyle = stroke;
+    g.strokeText(s, x, y);
+    g.fillStyle = fill;
+    g.fillText(s, x, y);
+  };
+
+  // still: nothing is drawn (paused, or not begun). target: { dx, dz, dist, letter } from the tractor to what is pointed at, or null.
+  function update(still, target) {
+    if (still) return shown(false);
+    shown(true);
+    fit();
+    camera.getWorldDirection(dir);
+    let heading = (Math.atan2(dir.x, -dir.z) * 180) / Math.PI; // north is -z, east is +x
+    heading = (heading + 360) % 360;
+    const rel = target ? wrap((Math.atan2(target.dx, -target.dz) * 180) / Math.PI - heading) : null;
+    const m = target ? (target.dist < 100 ? Math.round(target.dist / 5) * 5 : Math.round(target.dist / 10) * 10) : 0;
+    const key = `${heading.toFixed(1)}|${rel === null ? '' : rel.toFixed(1)}|${m}|${target ? target.letter : ''}`;
+    if (key === last) return;
+    last = key;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const mid = w / 2, per = w / SPAN, ty = 21;
+    g.shadowColor = 'rgba(0, 0, 0, 0.45)';
+    g.shadowBlur = 3;
+    g.lineCap = 'round';
+    for (let b = Math.floor((heading - SPAN / 2) / 5) * 5; b <= heading + SPAN / 2; b += 5) {
+      const x = mid + (b - heading) * per, d = ((b % 360) + 360) % 360, point = d % 45 === 0, major = d % 15 === 0;
+      g.strokeStyle = `rgba(243, 234, 210, ${point ? 1 : major ? 0.85 : 0.55})`;
+      g.lineWidth = point ? 1.8 : 1.2;
+      g.beginPath();
+      g.moveTo(x, ty);
+      g.lineTo(x, ty + (point ? 10 : major ? 7 : 4));
+      g.stroke();
+      if (point) {
+        // north a star, east, south and west a dot; the points between have only the longer tick
+        g.fillStyle = d === 0 ? '#fff4d2' : 'rgba(243, 234, 210, 0.9)';
+        g.beginPath();
+        if (d === 0) {
+          const r = 6.5, q = 1.9;
+          g.moveTo(x, ty - 4 - r); g.lineTo(x + q, ty - 4 - q); g.lineTo(x + r, ty - 4); g.lineTo(x + q, ty - 4 + q);
+          g.lineTo(x, ty - 4 + r); g.lineTo(x - q, ty - 4 + q); g.lineTo(x - r, ty - 4); g.lineTo(x - q, ty - 4 - q);
+          g.closePath();
+        } else if (d % 90 === 0) g.arc(x, ty - 5, 2.7, 0, Math.PI * 2);
+        g.fill();
+      }
+    }
+    g.shadowBlur = 0;
+    // where the tractor faces: a small gold wedge
+    g.fillStyle = '#f3ead2';
+    g.beginPath();
+    g.moveTo(mid - 4.5, 0);
+    g.lineTo(mid + 4.5, 0);
+    g.lineTo(mid, 6);
+    g.fill();
+    // the next letter, on the bar at its bearing, and how far
+    if (target) {
+      const lim = (w / 2) * 0.74, raw = rel * per, edge = Math.abs(raw) > lim, x = mid + Math.max(-lim, Math.min(lim, raw)), sg = Math.sign(raw);
+      g.globalAlpha = edge ? 0.72 : 1;
+      // a small diamond on the ticks, at the exact bearing; the letter hangs under it, outlined, and how far is written beneath
+      g.shadowColor = 'rgba(0, 0, 0, 0.5)';
+      g.shadowBlur = 4;
+      g.fillStyle = '#ead9ac';
+      g.beginPath();
+      g.moveTo(x, ty + 11); g.lineTo(x + 4.5, ty + 16); g.lineTo(x, ty + 21); g.lineTo(x - 4.5, ty + 16);
+      g.closePath();
+      g.fill();
+      g.shadowBlur = 0;
+      text(target.letter, x, 56, 30, 600, '#f6efde', 'center', 'middle', 'rgba(10, 12, 16, 0.78)', 4.5);
+      text(`${m} m`, x, 79, 13, 600, 'rgba(246, 239, 222, 0.92)', 'center', 'middle', 'rgba(10, 12, 16, 0.75)', 3);
+      if (edge) {
+        g.fillStyle = '#f6efde';
+        const ax = x + sg * 26;
+        g.beginPath();
+        g.moveTo(ax, 56 - 6);
+        g.lineTo(ax + sg * 8, 56);
+        g.lineTo(ax, 56 + 6);
+        g.fill();
+      }
+      g.globalAlpha = 1;
+    }
+    bar.setAttribute('aria-label', target ? `facing ${NAMES[Math.round(heading / 45) % 8]}; next letter ${m} metres away` : `facing ${NAMES[Math.round(heading / 45) % 8]}`);
+  }
+  return { update, bar };
+}

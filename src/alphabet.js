@@ -99,31 +99,31 @@ const SPEAKER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5
 const CSS = `
 .sf-abc { zoom: var(--card, 1); position: fixed; left: calc(1.4rem + env(safe-area-inset-left, 0px)); top: 50%; transform: translateY(-50%) rotate(-0.6deg); z-index: 2; box-sizing: border-box; min-width: 11rem; max-width: min(26rem, 92vw);
   padding: 0.9rem 1.2rem 0.8rem; border-radius: 3px; background: #f3ead2; color: #2c2a22; box-shadow: 0 0.8rem 2rem rgba(0, 0, 0, 0.4), inset 0 0 3rem rgba(140, 110, 50, 0.14);
-  font-family: Georgia, 'Times New Roman', serif; text-align: center; opacity: 0; pointer-events: none; translate: 0 0.7rem; transition: opacity 0.35s ease, translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  font-family: var(--serif); text-align: center; opacity: 0; pointer-events: none; translate: 0 0.7rem; transition: opacity 0.35s ease, translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .sf-abc.on { opacity: 1; pointer-events: auto; translate: 0 0; }
-.sf-abc .uk { font: 700 4.2rem/1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.06em; }
-.sf-abc .is { margin-top: 0.35rem; font: italic 2rem/1.1 Georgia, serif; color: #8a5d00; }
+.sf-abc .uk { font: 700 4.2rem/1 var(--sans); letter-spacing: 0.06em; }
+.sf-abc .is { margin-top: 0.35rem; font: italic 2rem/1.1 var(--serif); color: #8a5d00; }
 .sf-abc .is::before { content: '≈ '; font-style: normal; opacity: 0.45; }
 /* what it is not: the Latin letter it looks like. This is the line that has most to teach, so it is set as large as the line above it,
    in the same hand, and struck through thinly enough for the letter under the stroke still to be read */
-.sf-abc .trap { margin-top: 0.25rem; font: italic 1.7rem/1.1 Georgia, serif; color: #a2371f; }
+.sf-abc .trap { margin-top: 0.25rem; font: italic 1.7rem/1.1 var(--serif); color: #a2371f; }
 .sf-abc .trap s { text-decoration-thickness: 0.06em; text-decoration-color: rgba(162, 55, 31, 0.75); }
 .sf-abc .trap::before { content: '≠ '; font-style: normal; opacity: 0.6; }
-.sf-abc .picture { font: italic 1.55rem/1.2 Georgia, 'Times New Roman', serif; letter-spacing: 0.02em; }
+.sf-abc .picture { font: italic 1.55rem/1.2 var(--serif); letter-spacing: 0.02em; }
 .sf-abc table { margin: 0.3rem auto 0; border-collapse: collapse; }
 .sf-abc td { padding: 0 0.22rem; text-align: center; }
-.sf-abc tr.w td { font: 700 2rem/1.15 "Helvetica Neue", Arial, sans-serif; }
-.sf-abc tr.l td { font: italic 1rem/1.2 Georgia, serif; color: #8a5d00; }
+.sf-abc tr.w td { font: 700 2rem/1.15 var(--sans); }
+.sf-abc tr.l td { font: italic 1rem/1.2 var(--serif); color: #8a5d00; }
 .sf-abc td.new { color: #a2371f; }
-.sf-abc .ask { font: 700 4.2rem/1 "Helvetica Neue", Arial, sans-serif; }
+.sf-abc .ask { font: 700 4.2rem/1 var(--sans); }
 .sf-abc .ask svg { width: 3.2rem; height: 3.2rem; }
 .sf-abc button.hear { padding: 0.5rem 1.1rem; gap: 0.6rem; border-radius: 0.8rem; }
 .sf-abc .opts { display: flex; justify-content: center; gap: 0.6rem; margin-top: 0.7rem; }
 .sf-abc button { font: inherit; color: inherit; background: rgba(120, 100, 60, 0.1); border: 1px solid rgba(60, 50, 30, 0.35); border-radius: 0.5rem; padding: 0.4rem 0.75rem; min-width: 3.4rem; min-height: 2.9rem; cursor: pointer;
   display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; touch-action: none; -webkit-tap-highlight-color: transparent; transition: background 0.2s, border-color 0.2s; }
-.sf-abc button b { font: 700 1.5rem/1 "Helvetica Neue", Arial, sans-serif; }
-.sf-abc button i { font: italic 1.5rem/1 Georgia, serif; }
-.sf-abc kbd { box-sizing: border-box; min-width: 1.5em; height: 1.5em; padding: 0 0.3em; display: inline-grid; place-items: center; font: 600 0.72rem/1 ui-rounded, system-ui, sans-serif; border: 1px solid rgba(60, 50, 30, 0.5); border-bottom-width: 2px; border-radius: 0.3em; opacity: 0.7; }
+.sf-abc button b { font: 700 1.5rem/1 var(--sans); }
+.sf-abc button i { font: italic 1.5rem/1 var(--serif); }
+.sf-abc kbd { box-sizing: border-box; min-width: 1.5em; height: 1.5em; padding: 0 0.3em; display: inline-grid; place-items: center; font: 600 0.875rem/1 var(--sans); border: 1px solid rgba(60, 50, 30, 0.5); border-bottom-width: 2px; border-radius: 0.3em; opacity: 0.7; }
 .sf-abc button.right { background: rgba(110, 170, 70, 0.35); border-color: #5f9a3a; }
 .sf-abc button.wrong { background: rgba(200, 80, 50, 0.22); border-color: #b3452b; opacity: 0.6; animation: sf-no 0.3s ease; }
 /* a press is answered at once: the right one swells and settles, a wrong one shakes its head, a letter set in its place drops in */
@@ -146,15 +146,15 @@ const CSS = `
 .sf-abc .steps i.now { animation: sf-yes 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) 0.15s; }
 .sf-abc .veil { visibility: hidden; }
 .sf-abc .slots { display: flex; justify-content: center; gap: 0.3rem; margin: 0.2rem 0 0.1rem; }
-.sf-abc .slots b { box-sizing: border-box; width: 2rem; height: 2.5rem; border-bottom: 2px solid rgba(60, 50, 30, 0.45); font: 700 1.9rem/2.3rem "Helvetica Neue", Arial, sans-serif; }
+.sf-abc .slots b { box-sizing: border-box; width: 2rem; height: 2.5rem; border-bottom: 2px solid rgba(60, 50, 30, 0.45); font: 700 1.9rem/2.3rem var(--sans); }
 .sf-abc .slots b.in { border-color: #5f9a3a; }
 .sf-abc .slots b.now { animation: sf-in 0.25s ease; }
 .sf-abc .tiles { flex-wrap: wrap; gap: 0.4rem; }
 .sf-abc .tiles button { min-width: 2.9rem; padding: 0.35rem 0.5rem; }
 .sf-abc button.used { visibility: hidden; }
-.sf-abc .days { position: absolute; left: 0.6rem; top: 0.45rem; font: 600 0.8rem/1 ui-rounded, system-ui, sans-serif; opacity: 0.75; }
+.sf-abc .days { position: absolute; left: 0.6rem; top: 0.45rem; font: 600 0.875rem/1 var(--sans); opacity: 0.75; }
 .sf-abc .ask.word { font-size: 2.6rem; letter-spacing: 0.04em; }
-.sf-abc .pic { font: italic 1.15rem/1.2 Georgia, 'Times New Roman', serif; }
+.sf-abc .pic { font: italic 1.15rem/1.2 var(--serif); }
 @media (pointer: coarse) { .sf-abc kbd { display: none; } .sf-abc { left: 50%; top: calc(9.8rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%) rotate(-0.6deg); padding: 0.6rem 1rem; } .sf-abc .uk, .sf-abc .ask { font-size: 3.2rem; } }
 /* a phone held sideways: the left thumb is driving, so the card goes under the right one, in the sky beside the pause,
    clear of the tractor, the road and the part of the screen the stick answers to (touch.js: the left 45%)
@@ -162,7 +162,7 @@ const CSS = `
    its place and its greatest width are divided by that, to stay where they are on the glass) */
 @media (pointer: coarse) and (orientation: landscape) { .sf-abc { left: auto; right: calc((5.6rem + env(safe-area-inset-right, 0px)) / var(--card, 1)); top: calc((0.6rem + env(safe-area-inset-top, 0px)) / var(--card, 1)); transform: rotate(-0.6deg); max-width: calc((55vw - 6rem) / var(--card, 1)); }
   .sf-abc .picture { font-size: 1.3rem; } .sf-abc .tiles { gap: 0.3rem; } }
-  color: #f7f0dc; font: 600 0.95rem/1.5 "Helvetica Neue", Arial, sans-serif; text-shadow: none; }
+  color: #f7f0dc; font: 600 0.95rem/1.5 var(--sans); text-shadow: none; }
 body:has(.sf-book.on) .sf-abc { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .sf-abc { transition: none; translate: none; } .sf-abc button.right, .sf-abc button.wrong, .sf-abc .slots b.now, .sf-abc .steps i.now { animation: none; } }
 `;
@@ -454,6 +454,12 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
   const following = () => {
     if (lesson) {
       if (queue.length) return queue.shift(); // (what is due is asked first, at the beacon: not on the road)
+      if (credit > 0) {
+        // the letter that has been gone to comes first: words left over from the one before wait behind it, so that each beacon shows its own letter
+        let j = next;
+        while (SEQUENCE[j] && SEQUENCE[j].kind === 'word') j++;
+        if (j > next && SEQUENCE[j]) SEQUENCE.splice(next, 0, ...SEQUENCE.splice(j, 1));
+      }
       const item = SEQUENCE[next];
       if (item && (item.kind === 'word' || credit > 0)) return bring(item);
       lesson = false;
@@ -486,7 +492,7 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     if (still) { if (shown) show(false); return; }
     keepUnder(at ? 'card' : 'driving');
     if (at && !shown) show(true); // back from a pause: the card that was up is up again
-    gone += Math.abs(state.speed) * dt;
+    gone += (lesson ? Math.max(Math.abs(state.speed), 4) : Math.abs(state.speed)) * dt; // (in a lesson the cards go by time: a tractor that has stopped does not hold them)
     if (!at) {
       // (with beacons, the road brings nothing: a card that has to be answered is in the way of the driving, and the beacon is what is being driven to)
       if (!roadCards && !lesson) gone = 0;
@@ -506,7 +512,7 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
       return;
     }
     if (at.kind === 'word' && held >= UNVEIL) unveil();
-    if (gone >= stay() && held >= HOLD) close();
+    if (gone >= stay() && held >= (lesson ? 3.5 : HOLD)) close();
   }
 
   // 1, 2, 3 answer a question; R says the letter again. Returns true if the key was taken.
@@ -539,12 +545,16 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
   // (skip: for trying it out from the console, the next card at once)
   // At a place: n new letters are earned, and the first is shown now, whatever was on the card.
   const arrive = (n) => {
-    credit = n;
+    credit += n;
     lesson = true;
-    at = question = null;
-    // the letters that have fallen due are asked, two at most, before the new one is shown
+    // a question that has not been answered is not taken from the player and made again (made again, its answers come in another order): it stays
+    // as it is, and what the beacon brings follows it. A card that only shows something gives way at once.
+    const holding = !!(at && question && !question.done);
+    // the letters that have fallen due are asked, two at most, before the new one is shown (not the one being asked now)
     queue = [];
-    if (gated) for (const l of due().slice(0, 2)) { const q = askLetter(l); if (q) queue.push({ kind: 'ask', q }); }
+    if (gated) for (const l of due().filter((x) => !(holding && question.letter === x)).slice(0, 2)) { const q = askLetter(l); if (q) queue.push({ kind: 'ask', q }); }
+    if (holding) return;
+    at = question = null;
     const item = following();
     if (item) open(item); else show(false);
   };

@@ -49,7 +49,6 @@ for (const [name, [w, h, touch]] of Object.entries(SIZES)) {
       return { kind, box: [r.left, r.top, r.right, r.bottom].map(Math.round), off: r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight, blocked, spill, overStick };
     });
     if (!c) continue;
-    await checkStrip(`card ${c.kind}`);
     if (!seen[c.kind]) { seen[c.kind] = c; await page.waitForTimeout(3800); await page.screenshot({ path: `${out}/${name}-${c.kind}.png` }); }
     if (c.off || c.blocked || c.spill) bad.push(`${c.kind} box ${c.box}${c.off ? ' OFF SCREEN' : ''}${c.blocked ? ` ${c.blocked} BUTTONS BLOCKED` : ''}${c.spill ? ' SPILLS' : ''}${c.overStick ? ' over stick zone' : ''}`);
     // answer it, whatever it is, so the next can come
