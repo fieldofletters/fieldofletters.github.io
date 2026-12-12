@@ -1,7 +1,7 @@
 // The letters, found.
 //
-// Each stands in a clearing of its own (world.js: BLOCK_SPOTS: nothing grows near the bale, and the flowers thin out towards it, as where something has been standing a long time), and sits on a round hay bale, so
-// that it is seen over the flowers and looks put there: a bale left in the field, and a child's block left on it.
+// Each is the little house of a bird feeder on a tall wooden post: the block under a gabled roof, a seed tray under it, the whole above the flowers. The
+// post is thin and stands where the crop is not (the verge, the meadow, the headland, the land beyond the field): nothing is cleared or flattened for it.
 //
 // A letter is a wooden block, such as a child's alphabet is made of, left out in the field and made a little large: a plain wood cube, the capital burned
 // into two faces and the small letter into two more. There are twenty-six, spread about the ground, the trickiest letters nearest
@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { BLOCK_SPOTS } from './world.js';
 
 const START = { x: 46, z: 0 };
-const SIZE = 1.4; // a child's block, made a little large: seen over the verge, and standing in a clearing of its own where there is crop
+const SIZE = 1.2; // a child's block, made a little large
 const ENGAGE = 9.5; // metres from it, and slowed (below SLOW m/s), at which it is met: a block is not found by driving past it
 const SLOW = 3.4;
 const NEAR = 15; // metres within which it says its name, once in a while, to whoever comes slowly
@@ -61,69 +61,53 @@ export function createBlocks({ scene, alphabet, tractor, heightAt, onCollect = (
     if (!made.has(letter.id)) made.set(letter.id, [new THREE.MeshLambertMaterial({ map: face(letter.uk[0], letter.uk[0].length > 1 ? 56 : 78) }), new THREE.MeshLambertMaterial({ map: face(letter.uk[1], 78) })]);
     return made.get(letter.id);
   };
-  // a soft shadow under the bale, to set it in the ground (no painted patch: the ground is the ground)
-  const shadowTex = (() => {
+  // the feeder: a weathered post, a tray, a pitched roof of shingles
+  const grain = (base, line) => {
     const c = document.createElement('canvas');
-    c.width = c.height = 128;
+    c.width = c.height = 64;
     const g = c.getContext('2d');
-    const k = g.createRadialGradient(64, 64, 6, 64, 64, 62);
-    k.addColorStop(0, 'rgba(20, 14, 6, 0.55)');
-    k.addColorStop(0.6, 'rgba(20, 14, 6, 0.22)');
-    k.addColorStop(1, 'rgba(20, 14, 6, 0)');
-    g.fillStyle = k;
-    g.fillRect(0, 0, 128, 128);
-    return new THREE.CanvasTexture(g.canvas);
-  })();
-  const patchMat = new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  // a round bale lying on its side: twine about its straw, and the rings of the roll on its ends
-  const baleSide = (() => {
-    const c = document.createElement('canvas');
-    c.width = 128; c.height = 64;
-    const g = c.getContext('2d');
-    g.fillStyle = '#c7a95a';
-    g.fillRect(0, 0, 128, 64);
-    for (let i = 0; i < 160; i++) { g.strokeStyle = hash(i) > 0.5 ? 'rgba(236, 214, 140, 0.5)' : 'rgba(120, 92, 36, 0.4)'; g.lineWidth = 1; const y = hash(i + 50) * 64; g.beginPath(); g.moveTo(hash(i + 7) * 128, y); g.lineTo(hash(i + 7) * 128 + 10 + hash(i + 9) * 40, y + (hash(i + 3) - 0.5) * 3); g.stroke(); }
-    g.fillStyle = 'rgba(70, 52, 20, 0.7)';
-    g.fillRect(30, 0, 3, 64); g.fillRect(96, 0, 3, 64);
+    g.fillStyle = base;
+    g.fillRect(0, 0, 64, 64);
+    g.strokeStyle = line;
+    for (let i = 0; i < 14; i++) { g.lineWidth = 0.8 + hash(i + 30) * 1.4; const x = hash(i + 31) * 64; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (hash(i + 32) - 0.5) * 5, 64); g.stroke(); }
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = THREE.RepeatWrapping;
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
     return t;
-  })();
-  const baleEnd = (() => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const g = c.getContext('2d');
-    g.fillStyle = '#d6b966';
-    g.fillRect(0, 0, 128, 128);
-    g.strokeStyle = 'rgba(120, 92, 36, 0.45)';
-    for (let r = 6; r < 64; r += 5) { g.lineWidth = 1; g.beginPath(); g.arc(64, 64, r, 0, Math.PI * 2); g.stroke(); }
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  })();
-  const baleMats = [new THREE.MeshLambertMaterial({ map: baleSide }), new THREE.MeshLambertMaterial({ map: baleEnd }), new THREE.MeshLambertMaterial({ map: baleEnd })];
-  const BALE_R = 0.85, BALE_L = 1.3;
-  const baleGeo = new THREE.CylinderGeometry(BALE_R, BALE_R, BALE_L, 28);
-  const patchGeo = new THREE.CircleGeometry(2.3, 36).rotateX(-Math.PI / 2);
+  };
+  const postMat = new THREE.MeshLambertMaterial({ map: grain('#8a6c46', 'rgba(52, 36, 18, 0.5)') });
+  const roofMat = new THREE.MeshLambertMaterial({ map: grain('#6b4a2c', 'rgba(30, 20, 10, 0.55)') });
+  const trayMat = new THREE.MeshLambertMaterial({ map: grain('#b79566', 'rgba(90, 62, 30, 0.4)') });
+  const POST = 3.3, ROOF = 0.6;
+  const postGeo = new THREE.BoxGeometry(0.17, POST, 0.17);
+  const trayGeo = new THREE.BoxGeometry(1.7, 0.07, 1.7);
+  const lipGeo = new THREE.BoxGeometry(1.7, 0.14, 0.05);
+  const L = 0.95 / Math.cos(ROOF);
+  const roofGeo = new THREE.BoxGeometry(1.8, 0.07, L);
+  const ridgeGeo = new THREE.BoxGeometry(1.84, 0.09, 0.14);
   const build = (b, i) => {
-    const patch = new THREE.Mesh(patchGeo, patchMat);
-    patch.position.set(b.x, heightAt(b.x, b.z) + 0.05, b.z);
-    scene.add(patch);
-    b.patch = patch;
-    // the bale (it stays where the block was taken from, with the clearing)
-    const yaw = hash(i + 11) * Math.PI;
-    const bale = new THREE.Mesh(baleGeo, baleMats);
-    bale.rotation.set(0, yaw, Math.PI / 2, 'YXZ');
-    bale.position.set(b.x, heightAt(b.x, b.z) + BALE_R - 0.05, b.z);
-    bale.castShadow = bale.receiveShadow = true;
-    scene.add(bale);
-    b.bale = bale;
+    const gy = heightAt(b.x, b.z);
+    const yaw = hash(i + 11) * Math.PI * 2;
+    // the feeder (it stays where the block was taken from, empty)
+    const f = new THREE.Group();
+    f.position.set(b.x, gy, b.z);
+    f.rotation.y = yaw;
+    const part = (geo, mat, x, y, z, rx = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.x = rx; m.castShadow = m.receiveShadow = true; f.add(m); return m; };
+    part(postGeo, postMat, 0, POST / 2, 0);
+    part(trayGeo, trayMat, 0, POST + 0.035, 0);
+    part(lipGeo, trayMat, 0, POST + 0.12, 0.83);
+    part(lipGeo, trayMat, 0, POST + 0.12, -0.83);
+    const top = POST + 0.07 + SIZE, yr = top + ROOF * 0.95;
+    part(roofGeo, roofMat, 0, yr - (L / 2) * Math.sin(ROOF), (L / 2) * Math.cos(ROOF), ROOF);
+    part(roofGeo, roofMat, 0, yr - (L / 2) * Math.sin(ROOF), -(L / 2) * Math.cos(ROOF), -ROOF);
+    part(ridgeGeo, roofMat, 0, yr + 0.02, 0);
+    scene.add(f);
+    b.patch = f;
     if (b.found) return;
     const [cap, small] = faces(b.letter);
     const m = new THREE.Mesh(geo, [small, small, plain, plain, cap, cap]); // +x, -x, +y, -y, +z, -z
-    m.position.set(b.x, heightAt(b.x, b.z) + BALE_R * 2 + SIZE * 0.5 - 0.1, b.z);
-    m.rotation.set((hash(i + 1) - 0.5) * 0.1, hash(i + 2) * Math.PI * 2, (hash(i + 3) - 0.5) * 0.1);
+    m.position.set(b.x, gy + POST + 0.07 + SIZE * 0.5, b.z);
+    m.rotation.set(0, yaw, 0);
     m.castShadow = m.receiveShadow = true;
     scene.add(m);
     b.mesh = m;
