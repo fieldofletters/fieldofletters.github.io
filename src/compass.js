@@ -13,7 +13,7 @@ const CSS = `
   background: linear-gradient(180deg, rgba(8, 12, 18, 0.5) 0%, rgba(8, 12, 18, 0.24) 52%, rgba(8, 12, 18, 0) 100%); }
 .sf-compass-shade.on { opacity: 1; }
 .sf-compass { position: fixed; top: calc(0.5rem + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); width: min(62vw, 720px); height: 5.4rem; z-index: 1;
-  pointer-events: none; opacity: 0; transition: opacity 0.6s ease; -webkit-mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); mask-image: linear-gradient(90deg, transparent, #000 16%, #000 84%, transparent); }
+  pointer-events: none; opacity: 0; transition: opacity 0.6s ease; }
 .sf-compass.on { opacity: 1; }
 @media (max-width: 700px) { .sf-compass { width: 72vw; } }
 @media (prefers-reduced-motion: reduce) { .sf-compass, .sf-compass-shade { transition: none; } }`;
@@ -36,7 +36,7 @@ export function createCompass({ camera }) {
   document.body.append(bar);
   const g = bar.getContext('2d');
   const dir = new THREE.Vector3();
-  let on = false, w = 0, h = 0, dpr = 1, last = '';
+  let on = false, w = 0, h = 0, dpr = 1, last = '', fadeGrad = null;
 
   const shown = (v) => { if (v !== on) { bar.classList.toggle('on', v); shade.classList.toggle('on', v); on = v; } };
   function fit() {
@@ -46,6 +46,7 @@ export function createCompass({ camera }) {
     bar.width = Math.round(w * dpr);
     bar.height = Math.round(h * dpr);
     last = '';
+    fadeGrad = null;
   }
   const text = (s, x, y, size, weight, fill, align = 'center', base = 'alphabetic', stroke = 'rgba(40, 24, 6, 0.75)', lw = 3) => {
     g.font = `${weight} ${size}px ${SANS}`;
@@ -133,6 +134,12 @@ export function createCompass({ camera }) {
       }
       g.globalAlpha = 1;
     }
+    // faded away at both ends
+    g.globalCompositeOperation = 'destination-in';
+    if (!fadeGrad) { fadeGrad = g.createLinearGradient(0, 0, w, 0); fadeGrad.addColorStop(0, 'rgba(0,0,0,0)'); fadeGrad.addColorStop(0.16, '#000'); fadeGrad.addColorStop(0.84, '#000'); fadeGrad.addColorStop(1, 'rgba(0,0,0,0)'); }
+    g.fillStyle = fadeGrad;
+    g.fillRect(0, 0, w, h);
+    g.globalCompositeOperation = 'source-over';
     bar.setAttribute('aria-label', target ? `facing ${NAMES[Math.round(heading / 45) % 8]}; next letter ${m} metres away` : `facing ${NAMES[Math.round(heading / 45) % 8]}`);
   }
   return { update, bar };

@@ -32,12 +32,7 @@ const PATH = [];
 const REACH = 3.2; // metres from the middle at which it is driven into
 const HEIGHT = 70; // the shaft
 const RING = 4.2; // the pool of light on the ground
-const EMBERS = 140;
-
-const NOISE = `
-  float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-  float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y); }`;
+const EMBERS = 90;
 
 // the shaft: soft at the edges as seen, a hot core, streaks climbing it, a bright foot, thinning out high up
 const SHAFT_VERT = `
@@ -49,13 +44,12 @@ const SHAFT_VERT = `
   }`;
 const SHAFT_FRAG = `
   uniform float uTime, uFade, uGain; uniform vec3 uColor, uCore; varying vec3 vN; varying vec3 vV; varying float vY; varying vec2 vUv;
-  ${NOISE}
   void main() {
     float face = abs(dot(normalize(vN), normalize(vV)));
     float prof = pow(face, 1.7);
     float h = clamp(vY / ${HEIGHT.toFixed(1)}, 0.0, 1.0);
     float ang = vUv.x * 6.2832;
-    float streak = vnoise(vec2(sin(ang) * 3.0 + cos(ang) * 3.0, vY * 0.07 - uTime * 0.8));
+    float streak = 0.5 + 0.25 * sin(ang * 5.0 + vY * 0.11 - uTime * 0.9) + 0.25 * sin(ang * 9.0 - vY * 0.07 + uTime * 0.6);
     float pulse = 0.88 + 0.12 * sin(vY * 0.3 - uTime * 2.2);
     float a = uGain * prof * (0.5 + 0.5 * streak) * pulse * (1.0 - smoothstep(0.3, 1.0, h)) * smoothstep(0.0, 0.025, h);
     a += uGain * 0.55 * pow(1.0 - h, 7.0) * prof;
@@ -112,10 +106,10 @@ export function createBeacons({ scene, alphabet, tractor, camera, heightAt, enab
     const g = new THREE.Group();
     g.position.set(at.x, heightAt(at.x, at.z), at.z);
     const shafts = [
-      new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.9, HEIGHT, 48, 1, true).translate(0, HEIGHT / 2, 0), new THREE.ShaderMaterial({ uniforms: uni({ uGain: { value: 0.5 } }), vertexShader: SHAFT_VERT, fragmentShader: SHAFT_FRAG, side: THREE.DoubleSide, ...additive })),
-      new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, HEIGHT, 24, 1, true).translate(0, HEIGHT / 2, 0), new THREE.ShaderMaterial({ uniforms: uni({ uGain: { value: 1.5 } }), vertexShader: SHAFT_VERT, fragmentShader: SHAFT_FRAG, side: THREE.DoubleSide, ...additive })),
+      new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.9, HEIGHT, 32, 1, true).translate(0, HEIGHT / 2, 0), new THREE.ShaderMaterial({ uniforms: uni({ uGain: { value: 0.5 } }), vertexShader: SHAFT_VERT, fragmentShader: SHAFT_FRAG, side: THREE.FrontSide, ...additive })),
+      new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.9, HEIGHT, 16, 1, true).translate(0, HEIGHT / 2, 0), new THREE.ShaderMaterial({ uniforms: uni({ uGain: { value: 1.5 } }), vertexShader: SHAFT_VERT, fragmentShader: SHAFT_FRAG, side: THREE.FrontSide, ...additive })),
     ];
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(RING, 72).rotateX(-Math.PI / 2).translate(0, 0.22, 0), new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, side: THREE.DoubleSide, ...additive }));
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(RING, 72).rotateX(-Math.PI / 2).translate(0, 0.22, 0), new THREE.ShaderMaterial({ uniforms: uni(), vertexShader: GROUND_VERT, fragmentShader: GROUND_FRAG, side: THREE.FrontSide, ...additive }));
     // embers
     const seed = new Float32Array(EMBERS * 4), pos = new Float32Array(EMBERS * 3);
     for (let i = 0; i < EMBERS; i++) { seed[i * 4] = Math.random(); seed[i * 4 + 1] = Math.random() ** 0.6; seed[i * 4 + 2] = Math.random(); seed[i * 4 + 3] = Math.random(); }
