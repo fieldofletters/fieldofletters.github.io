@@ -539,7 +539,8 @@ const toggleNotebook = () => !paused && notebook.toggle();
 // A trial, ?mow=1 (and not on a phone, which has no key for the mower): a new letter is learnt by mowing its shape into the hay meadow.
 const MOW = params.get('mow') === '1' && !coarse;
 // The screen is kept to what the learning needs: the card, the way to the next letter, and the pause. The fuel, the gear and the speed, the
-// notebook's captions and the phone's three extra buttons are put away (?learn=0 brings them back); the machine is not let run dry, and its gears change themselves.
+// notebook's captions and the phone's three extra buttons are put away, and the keys for the cab, the engine, the notebook and the gears are let alone (?learn=0 brings
+// them all back); the machine is not let run dry, and its gears change themselves. What is learnt is brought by the beacons and by nothing else.
 document.body.classList.toggle('learn', LEARN);
 const STOPS = params.get('stops') !== '0'; // (the letters are beacons driven into, one by one; ?stops=0 brings them along the road as before)
 const alphabet = createAlphabet({ store, getAudio: () => audio, traced: (letter) => MOW && !!STROKES[letter.id], gated: STOPS });
@@ -554,12 +555,12 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && paused && !e.repeat && !e.target.closest?.('button')) return gate.click();
   if (!paused && !e.repeat && tracing?.key(e.code)) return; // F: the mower
   if (!paused && !e.repeat && alphabet.key(e.code)) return; // 1 2 3 and R, while a card is up
-  if (e.code === 'KeyC' && !e.repeat) toggleCab();
-  if (e.code === 'KeyE' && !e.repeat) toggleEngine();
-  if (e.code === 'KeyN' && !e.repeat) toggleNotebook();
+  if (e.code === 'KeyC' && !e.repeat && !LEARN) toggleCab();
+  if (e.code === 'KeyE' && !e.repeat && !LEARN) toggleEngine();
+  if (e.code === 'KeyN' && !e.repeat && !LEARN) toggleNotebook();
   if (e.code === 'KeyX' && !e.repeat) changeGear(1);
   if (e.code === 'KeyZ' && !e.repeat) changeGear(-1);
-  if (e.code === 'KeyG' && !e.repeat && !paused) { manual = !manual; store.set('sf-gears', manual ? 'manual' : 'auto'); showGear(); }
+  if (e.code === 'KeyG' && !e.repeat && !paused && !LEARN) { manual = !manual; store.set('sf-gears', manual ? 'manual' : 'auto'); showGear(); }
   if (e.code === 'KeyP' && !e.repeat && PAINT) field.setPaint(field.paint ? 0 : PAINT); // (only where the trial was asked for)
   keys.add(e.code);
 });
