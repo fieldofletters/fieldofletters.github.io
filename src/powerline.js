@@ -96,18 +96,18 @@ export function createPowerLine(scene) {
   });
   for (const p of poles) addObstacle(p.x, p.z, 0.2);
 
-  // ---- the paint. A pole's number looks back along the line toward the track, where anyone
-  // reading it would be standing.
+  // ---- the paint. A pole's number looks across the line toward the track, which runs beside it, where anyone reading it would be.
   const decal = (p, mat, w, h, y) => {
-    const toward = p.s > 0 ? -1 : 1; // which way along the line the track lies
-    const face = 0.5 * (0.19 + (0.155 - 0.19) * (y / LINE.top)) + 0.004; // half the post's thickness at this height
+    const tx = -dz, tz = dx; // across the line
+    const sg = (0 - p.z) * tz + (0 - p.x) * tx >= 0 ? 1 : -1; // toward the track
+    const face = 0.5 * (0.28 + (0.23 - 0.28) * (y / LINE.top)) + 0.004; // half the post's width across the line, at this height
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat);
-    mesh.position.set(p.x + dx * toward * face, p.y + y, p.z + dz * toward * face);
-    mesh.rotation.y = Math.atan2(dx * toward, dz * toward);
+    mesh.position.set(p.x + tx * sg * face, p.y + y, p.z + tz * sg * face);
+    mesh.rotation.y = Math.atan2(tx * sg, tz * sg);
     group.add(mesh);
   };
   for (const p of poles) {
-    if (Math.abs(p.s) > 330) continue; // further off than anyone could make a 7 cm figure out
+    if (Math.abs(p.s) > 460) continue; // further off than anyone could make a 7 cm figure out
     decal(p, new THREE.MeshLambertMaterial({ map: numberStencil(p.number), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 }), 0.15, 0.3, 2.14);
   }
 

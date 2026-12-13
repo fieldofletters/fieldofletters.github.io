@@ -566,14 +566,13 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     for (const l of shuffle(LETTERS)) if (wrong.size < 2 && l.lat !== letter.lat && l.lat !== 'ʼ') wrong.add(l.lat);
     return { letter, meet: true, hear: false, options: shuffle([{ text: `<i lang="en">${letter.lat}</i>`, right: true }, ...[...wrong].slice(0, 2).map((w) => ({ text: `<i lang="en">${w}</i>`, right: false }))]) };
   };
-  // A letter found, in the field: that letter, whichever it is, and a word it has made readable. What has fallen due is asked first (two at most).
+  // A letter found, in the field: that letter, whichever it is, a word it has made readable, and then one letter that has fallen due.
   const teach = (letter) => {
     found = true;
     lesson = true;
     credit = 0;
     const holding = !!(at && question && !question.done);
     queue = [];
-    if (gated) for (const l of due().filter((x) => x !== letter && !(holding && question.letter === x)).slice(0, 2)) { const q = askLetter(l); if (q) queue.push({ kind: 'ask', q }); }
     if (!known[letter.id]) queue.push({ kind: 'ask', q: meetQuestion(letter) }); // (the first time: it is met before it is told)
     queue.push({ kind: 'letter', letter });
     // one word, if the letter has made one readable: every letter of it known
@@ -582,6 +581,8 @@ export function createAlphabet({ store, getAudio, traced = () => false, gated = 
     const readable = WORDS.filter((x) => !seenWords.includes(x[1]) && [...x[1]].every((ch) => knownAfter(byUpper.get(ch.toUpperCase()))));
     const w = readable.find((x) => x[1].toLowerCase().includes(letter.uk[1])) || readable[0];
     if (w) { queue.push({ kind: 'word', word: w[1], picture: w[2] }); seenWords.push(w[1]); save(); }
+    // a letter that has fallen due is asked last, one only, once the one that was come for has been seen: the card at a feeder is always about its letter
+    if (gated) for (const l of due().filter((x) => x !== letter && !(holding && question.letter === x)).slice(0, 1)) { const q = askLetter(l); if (q) queue.push({ kind: 'ask', q }); }
     if (holding) return;
     at = question = null;
     const item = queue.shift();

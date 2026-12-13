@@ -34,8 +34,8 @@ export const PLANT_SPACING = 0.28;
 
 // The power line (powerline.js draws it): a 10 kV line that crosses the field and the track at an angle.
 export const LINE = {
-  x: 100, z: 0, // where it crosses the track
-  dx: 0.766, dz: 0.643, // the way it runs (unit vector): 40° south of east
+  x: 0, z: -18, // a point on it: it runs alongside the track, 18 m to the north of it, as a line does by a road
+  dx: 1, dz: 0, // the way it runs (unit vector): due east and west, parallel to the track
   span: 70, // metres between poles
   reach: 1155, // how far it is built either way from the track (beyond that, south-east, a wood stands in its way)
   // the rest is the standard intermediate pole П10-1 (type design 3.407.1-143):
